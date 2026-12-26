@@ -1,19 +1,16 @@
 # D20 do Dia
 
-Aplicativo web mobile-first (PWA) com estética **Graphic Realism (Marathon)** hospedado no **Cloudflare Workers**. Combine um ritual diário de rolagem de D20 em 3D com um **Codex** colecionável de 400 frases e um **Modo Livre** para rolar o dado sempre que quiser.
+Aplicativo web mobile-first (PWA) com estética **Graphic Realism (Marathon)** hospedado no **Cloudflare Workers + Cloudflare D1**. Combine uma rolagem diária de D20 em 3D, um **Codex** colecionável de 400 frases, **Modo Livre** e sincronização segura na nuvem entre celular e PC.
 
 ## Recursos principais
-- **Estética Marathon (Graphic Realism):** tipografia condensada industrial (`Barlow Condensed` + `JetBrains Mono`), grid técnico, bordas secas e 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal` e `Archive Mono`) aplicadas na interface e no dado 3D.
-- **Dois modos de jogo:**
-  - **Rolagem diária:** 1 rolagem por dia com contagem regressiva, frase sorteada via RNG e desbloqueio permanente no Codex.
-  - **Modo livre:** rolagens ilimitadas do D20 3D exibindo apenas o número sorteado (sem frases e sem afetar o Codex).
-- **Codex de 400 frases (20 por face):** ao tocar em qualquer face (`1` a `20`), as frases já conquistadas aparecem desbloqueadas enquanto as não obtidas permanecem borradas com cadeado.
-- **Dado D20 3D com física real:** arraste, sacuda para carregar impulso (teto 100%), quique nas 4 bordas e parada natural exatamente onde o trajeto termina.
+- **Estética Marathon (Graphic Realism):** tipografia condensada industrial (`Barlow Condensed` + `JetBrains Mono`), 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal`, `Archive Mono`) integradas ao dado 3D e ao card PNG.
+- **Rolagem diária + Modo livre:** 1 rolagem por dia com RNG no Codex ou rolagens livres exibindo apenas o número.
+- **Codex de 400 frases (20 por face):** frases conquistadas visíveis e bloqueadas borradas com cadeado.
+- **Conta segura (`nick + senha`) + Cloud Sync (Cloudflare D1):** senhas com hash `PBKDF2-SHA256` (100k iterações + salt único), sessão em cookie `HttpOnly; Secure` assinado via `HMAC-SHA256`, proteção anti força bruta (rate limit) e código de recuperação único `UESC-XXXX-XXXX`.
 
-## Deploy no Cloudflare Workers (via GitHub)
-1. Suba os arquivos da raiz deste projeto para um repositório no GitHub.
-2. No Cloudflare, vá em **Workers & Pages → Create → Import a repository**.
-3. Mantenha **Build command** vazio e **Deploy command** como `npx wrangler deploy`.
-4. Abra a URL `.workers.dev` no celular e toque em **Adicionar à tela inicial**.
+## Configuração do Cloudflare D1 (Sincronização na Nuvem)
+1. No painel do Cloudflare, vá em **Storage & Databases → D1 SQL database → Create Database**, crie `d20-do-dia-db` e copie o **Database ID**.
+2. Em `wrangler.jsonc`, descomente o bloco `d1_databases` e cole seu `database_id` (o `worker.js` cria as tabelas SQL automaticamente no primeiro acesso).
+3. No Worker `d20-do-dia`, abra **Settings → Variables and Secrets → Add**, selecione **Secret**, nome `SESSION_SECRET` e defina uma chave longa aleatória (mín. 16 caracteres).
 
 Veja o histórico de versões em [CHANGELOG.md](./CHANGELOG.md).

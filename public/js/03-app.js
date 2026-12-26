@@ -1,5 +1,6 @@
 (function () {
   const STORAGE_KEY = 'd20_do_dia_3d_v2';
+  const PREVIEW_CLOUD_KEY = 'd20_preview_mock_cloud_v1';
   const DB = window.D20_MESSAGES || {};
   const VALID_THEMES = { volt: true, cobalt: true, signal: true, mono: true };
 
@@ -7,9 +8,9 @@
     theme: 'volt',
     sound: true,
     vibrate: true,
-    history: [],          // Daily rolls only: [{ date, ts, value, phraseIdx, bounces, isNew }]
-    discovered: {},       // { '13': count }
-    unlockedPhrases: {},  // { '13': [0, 4, 12] } -> Codex acumulado por RNG!
+    history: [],
+    discovered: {},
+    unlockedPhrases: {},
     lastPhraseByNum: {},
     streak: 0,
     bestStreak: 0,
@@ -17,14 +18,23 @@
   };
 
   let state = loadState();
-  let rollMode = 'daily'; // 'daily' | 'free'
-  let freeLastRoll = null; // { value, bounces }
-  let freeRecent = [];     // last 8 free roll numbers
+  let rollMode = 'daily';
+  let freeLastRoll = null;
+  let freeRecent = [];
   let historyFilter = 'all';
   let selectedFace = null;
   let audioCtx = null;
   let countdownInterval = null;
   let diceEngine = null;
+
+  // Cloud Sync / Auth state
+  let cloudState = {
+    mode: 'checking', // 'cloud' | 'unconfigured' | 'preview'
+    user: null,       // { nick }
+    lastSync: null,
+    authTab: 'login', // 'login' | 'register' | 'recover'
+    pendingRecoveryCode: null
+  };
 
   function loadState() {
     try {
@@ -37,19 +47,12 @@
         lastPhraseByNum: parsed.lastPhraseByNum || {},
         history: Array.isArray(parsed.history) ? parsed.history : []
       });
-      // Migrate old theme names to Marathon default 'volt'
       if (!VALID_THEMES[merged.theme]) merged.theme = 'volt';
-
-      // Backfill Codex unlockedPhrases from existing history so user keeps all progress
       merged.history.forEach(function (item) {
         const key = String(item.value);
-        if (!Array.isArray(merged.unlockedPhrases[key])) {
-          merged.unlockedPhrases[key] = [];
-        }
+        if (!Array.isArray(merged.unlockedPhrases[key])) merged.unlockedPhrases[key] = [];
         const idx = typeof item.phraseIdx === 'number' ? item.phraseIdx : 0;
-        if (merged.unlockedPhrases[key].indexOf(idx) === -1) {
-          merged.unlockedPhrases[key].push(idx);
-        }
+        if (merged.unlockedPhrases[key].indexOf(idx) === -1) merged.unlockedPhrases[key].push(idx);
       });
       return merged;
     } catch (e) {
@@ -58,9 +61,19 @@
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function applyCloudData(data) {
+    if (!data || typeof data !== 'object') return;
+    state = Object.assign({}, defaultState, data, {
+      discovered: data.discovered || {},
+      unlockedPhrases: data.unlockedPhrases || {},
+      lastPhraseByNum: data.lastPhraseByNum || {},
+      history: Array.isArray(data.history) ? data.history : []
+    });
+    if (!VALID_THEMES[state.theme]) state.theme = 'volt';
+    saveState();
   }
 
   function getTodayKey() {
@@ -93,10 +106,7 @@
     const entry = DB[num] || DB[10];
     const total = entry.phrases.length;
     const key = String(num);
-    const unlocked = Array.isArray(state.unlockedPhrases[key]) ? state.unlockedPhrases[key] : [];
     const lastIdx = state.lastPhraseByNum[key];
-
-    // Prefer locked phrases slightly less? Pure RNG with anti-repeat on lastIdx
     let idx;
     let tries = 0;
     do {
@@ -111,13 +121,9 @@
     } while (idx === lastIdx && total > 1 && tries < 6);
 
     state.lastPhraseByNum[key] = idx;
-    if (!Array.isArray(state.unlockedPhrases[key])) {
-      state.unlockedPhrases[key] = [];
-    }
+    if (!Array.isArray(state.unlockedPhrases[key])) state.unlockedPhrases[key] = [];
     const isNewPhrase = state.unlockedPhrases[key].indexOf(idx) === -1;
-    if (isNewPhrase) {
-      state.unlockedPhrases[key].push(idx);
-    }
+    if (isNewPhrase) state.unlockedPhrases[key].push(idx);
     return { idx: idx, isNewPhrase: isNewPhrase };
   }
 
@@ -164,9 +170,7 @@
 
   function vibrate(pattern) {
     if (!state.vibrate) return;
-    try {
-      if (navigator.vibrate) navigator.vibrate(pattern);
-    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
   }
 
   function showToast(msg) {
@@ -174,7 +178,206 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    el._t = setTimeout(function () { el.classList.remove('show'); }, 2300);
+  }
+
+  // -------------------------------------------------------------------------
+  // Cloud API Client (Real Cloudflare D1 Worker + seamless Preview Fallback)
+  // -------------------------------------------------------------------------
+  function isLiveHosted() {
+    return location.protocol === 'https:' && location.hostname && location.hostname.indexOf('usercontent') === -1 && location.hostname !== 'localhost';
+  }
+
+  function loadPreviewCloud() {
+    try {
+      const raw = localStorage.getItem(PREVIEW_CLOUD_KEY);
+      return raw ? JSON.parse(raw) : { users: {}, current: null };
+    } catch (e) { return { users: {}, current: null }; }
+  }
+
+  function savePreviewCloud(db) {
+    try { localStorage.setItem(PREVIEW_CLOUD_KEY, JSON.stringify(db)); } catch (e) {}
+  }
+
+  function makeMockCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return 'UESC-' + s.slice(0, 4) + '-' + s.slice(4, 8);
+  }
+
+  async function apiRequest(path, method, payload) {
+    if (!isLiveHosted() || cloudState.mode === 'preview') {
+      return handlePreviewMockApi(path, method, payload);
+    }
+    try {
+      const res = await fetch(path, {
+        method: method || 'GET',
+        credentials: 'same-origin',
+        headers: payload ? { 'Content-Type': 'application/json' } : {},
+        body: payload ? JSON.stringify(payload) : undefined
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) {
+        cloudState.mode = 'preview';
+        return handlePreviewMockApi(path, method, payload);
+      }
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data: data };
+    } catch (e) {
+      cloudState.mode = 'preview';
+      return handlePreviewMockApi(path, method, payload);
+    }
+  }
+
+  function handlePreviewMockApi(path, method, payload) {
+    cloudState.mode = 'preview';
+    const db = loadPreviewCloud();
+    if (path === '/api/auth/me') {
+      const nick = db.current;
+      if (!nick || !db.users[nick.toLowerCase()]) return { ok: true, data: { cloudReady: true, user: null } };
+      const u = db.users[nick.toLowerCase()];
+      return { ok: true, data: { cloudReady: true, user: { nick: u.nick }, data: u.data, updatedAt: u.updatedAt } };
+    }
+    if (path === '/api/auth/logout') {
+      db.current = null;
+      savePreviewCloud(db);
+      return { ok: true, data: { ok: true } };
+    }
+    if (path === '/api/auth/register') {
+      const nick = (payload.nick || '').trim();
+      if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(nick)) return { ok: false, data: { error: 'Nick deve ter 3 a 20 caracteres (letras, números, _ . -).' } };
+      if (!payload.password || payload.password.length < 6) return { ok: false, data: { error: 'Senha deve ter pelo menos 6 caracteres.' } };
+      const key = nick.toLowerCase();
+      if (db.users[key]) return { ok: false, data: { error: 'Este nick já está em uso.' } };
+      const code = makeMockCode();
+      db.users[key] = { nick: nick, pass: payload.password, code: code, data: payload.localData || state, updatedAt: Date.now() };
+      db.current = nick;
+      savePreviewCloud(db);
+      return { ok: true, data: { ok: true, user: { nick: nick }, recoveryCode: code, data: db.users[key].data, updatedAt: db.users[key].updatedAt } };
+    }
+    if (path === '/api/auth/login') {
+      const key = (payload.nick || '').trim().toLowerCase();
+      const u = db.users[key];
+      if (!u || u.pass !== payload.password) return { ok: false, data: { error: 'Nick ou senha incorretos.' } };
+      db.current = u.nick;
+      u.updatedAt = Date.now();
+      savePreviewCloud(db);
+      return { ok: true, data: { ok: true, user: { nick: u.nick }, data: u.data, updatedAt: u.updatedAt } };
+    }
+    if (path === '/api/auth/recover') {
+      const key = (payload.nick || '').trim().toLowerCase();
+      const u = db.users[key];
+      if (!u || u.code !== (payload.recoveryCode || '').trim().toUpperCase()) return { ok: false, data: { error: 'Nick ou código UESC inválido.' } };
+      if (!payload.newPassword || payload.newPassword.length < 6) return { ok: false, data: { error: 'Nova senha deve ter pelo menos 6 caracteres.' } };
+      u.pass = payload.newPassword;
+      u.code = makeMockCode();
+      u.updatedAt = Date.now();
+      db.current = u.nick;
+      savePreviewCloud(db);
+      return { ok: true, data: { ok: true, user: { nick: u.nick }, recoveryCode: u.code, data: u.data, updatedAt: u.updatedAt } };
+    }
+    if (path === '/api/sync') {
+      if (!db.current) return { ok: false, data: { error: 'Faça login para sincronizar.' } };
+      const u = db.users[db.current.toLowerCase()];
+      if (!u) return { ok: false, data: { error: 'Conta não encontrada.' } };
+      u.data = payload.data;
+      u.updatedAt = Date.now();
+      savePreviewCloud(db);
+      return { ok: true, data: { ok: true, data: u.data, updatedAt: u.updatedAt } };
+    }
+    return { ok: false, data: { error: 'Rota inválida.' } };
+  }
+
+  async function initCloudSession() {
+    const res = await apiRequest('/api/auth/me', 'GET');
+    if (res && res.data && res.data.cloudReady === false) {
+      cloudState.mode = 'unconfigured';
+      cloudState.user = null;
+    } else if (res && res.ok && res.data) {
+      if (cloudState.mode !== 'preview') cloudState.mode = 'cloud';
+      if (res.data.user) {
+        cloudState.user = res.data.user;
+        cloudState.lastSync = res.data.updatedAt || Date.now();
+        if (res.data.data) {
+          applyCloudData(res.data.data);
+          const t = getTodayRoll();
+          if (t && diceEngine) diceEngine.showFace(t.value, false);
+        }
+      }
+    }
+    renderAll();
+  }
+
+  async function syncToCloud(replaceMode) {
+    if (!cloudState.user) return;
+    const res = await apiRequest('/api/sync', 'POST', { data: state, replace: !!replaceMode });
+    if (res && res.ok && res.data && res.data.data) {
+      applyCloudData(res.data.data);
+      cloudState.lastSync = res.data.updatedAt || Date.now();
+      renderAccountUI();
+    }
+  }
+
+  function setAuthError(msg) {
+    const el = document.getElementById('authErrorBox');
+    if (!msg) {
+      el.textContent = '';
+      el.classList.remove('show');
+    } else {
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+  }
+
+  function renderAccountUI() {
+    const btn = document.getElementById('openAccountBtn');
+    const btnLabel = document.getElementById('accountBtnLabel');
+    if (cloudState.user) {
+      btn.classList.add('signed-in');
+      btnLabel.textContent = '@' + cloudState.user.nick;
+    } else {
+      btn.classList.remove('signed-in');
+      btnLabel.textContent = 'CONTA';
+    }
+
+    const loggedOutBox = document.getElementById('authLoggedOutView');
+    const loggedInBox = document.getElementById('authLoggedInView');
+    const recBox = document.getElementById('recoveryResultBox');
+    const unconfBox = document.getElementById('cloudUnconfiguredNotice');
+
+    unconfBox.style.display = cloudState.mode === 'unconfigured' ? 'block' : 'none';
+
+    if (cloudState.pendingRecoveryCode) {
+      loggedOutBox.style.display = 'none';
+      loggedInBox.style.display = 'none';
+      recBox.style.display = 'block';
+      document.getElementById('recoveryCodeDisplay').textContent = cloudState.pendingRecoveryCode;
+      return;
+    }
+
+    recBox.style.display = 'none';
+    if (cloudState.user) {
+      loggedOutBox.style.display = 'none';
+      loggedInBox.style.display = 'block';
+      document.getElementById('profileNickDisplay').textContent = '@' + cloudState.user.nick;
+      const syncTime = cloudState.lastSync
+        ? new Date(cloudState.lastSync).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        : 'AGORA';
+      const envLabel = cloudState.mode === 'preview' ? 'PREVIEW LOCAL (SIMULADO)' : 'CLOUDFLARE D1 // ATIVO';
+      document.getElementById('profileMetaDisplay').innerHTML =
+        'STATUS: ' + envLabel + '<br>' +
+        'ÚLTIMO SYNC: ' + syncTime + ' · ' + getTotalUnlockedPhrases() + '/400 LOGS NO CODEX';
+    } else {
+      loggedOutBox.style.display = 'block';
+      loggedInBox.style.display = 'none';
+      document.querySelectorAll('[data-auth-tab]').forEach(function (t) {
+        t.classList.toggle('active', t.getAttribute('data-auth-tab') === cloudState.authTab);
+      });
+      document.getElementById('formLogin').style.display = cloudState.authTab === 'login' ? 'block' : 'none';
+      document.getElementById('formRegister').style.display = cloudState.authTab === 'register' ? 'block' : 'none';
+      document.getElementById('formRecover').style.display = cloudState.authTab === 'recover' ? 'block' : 'none';
+    }
   }
 
   function canRollNow() {
@@ -194,17 +397,13 @@
       return;
     }
 
-    // Daily Mode: 1 roll per day, RNG phrase accumulated in Codex
     const today = getTodayKey();
     const wasNewFace = !state.discovered[String(value)];
     state.discovered[String(value)] = (state.discovered[String(value)] || 0) + 1;
 
     if (state.lastRollDate !== today) {
-      if (state.lastRollDate === getYesterdayKey()) {
-        state.streak += 1;
-      } else {
-        state.streak = 1;
-      }
+      if (state.lastRollDate === getYesterdayKey()) state.streak += 1;
+      else state.streak = 1;
       if (state.streak > state.bestStreak) state.bestStreak = state.streak;
       state.lastRollDate = today;
     }
@@ -220,12 +419,11 @@
       isNewPhrase: picked.isNewPhrase
     });
 
-    if (state.history.length > 365) {
-      state.history = state.history.slice(0, 365);
-    }
+    if (state.history.length > 365) state.history = state.history.slice(0, 365);
 
     saveState();
     renderAll();
+    syncToCloud(false);
   }
 
   function renderThemeAndSettings() {
@@ -242,7 +440,6 @@
     document.getElementById('todayDateLabel').textContent = formatLongDate(new Date());
     document.getElementById('headerStreak').textContent = state.streak + (state.streak === 1 ? ' DIA' : ' DIAS');
 
-    // Sync mode buttons
     document.querySelectorAll('[data-mode]').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-mode') === rollMode);
     });
@@ -283,14 +480,12 @@
         arenaBounces.classList.remove('visible');
       }
 
-      const recentWrap = document.getElementById('freeRecentRow');
-      recentWrap.innerHTML = freeRecent.map(function (n) {
+      document.getElementById('freeRecentRow').innerHTML = freeRecent.map(function (n) {
         return '<span class="free-chip">' + n + '</span>';
       }).join('');
       return;
     }
 
-    // DAILY MODE
     rollTitle.textContent = 'Rolagem diária';
     freePanel.style.display = 'none';
     dailyProgressBlock.style.display = 'block';
@@ -396,14 +591,12 @@
 
   function renderCodexView() {
     const grid = document.getElementById('facesGrid');
-    const totalUnlocked = getTotalUnlockedPhrases();
-    document.getElementById('facesProgressSub').textContent = totalUnlocked + ' / 400 DESBLOQUEADAS';
+    document.getElementById('facesProgressSub').textContent = getTotalUnlockedPhrases() + ' / 400 DESBLOQUEADAS';
 
     grid.innerHTML = '';
     for (let i = 1; i <= 20; i++) {
       const key = String(i);
-      const unlockedArr = Array.isArray(state.unlockedPhrases[key]) ? state.unlockedPhrases[key] : [];
-      const unlockedCount = unlockedArr.length;
+      const unlockedCount = Array.isArray(state.unlockedPhrases[key]) ? state.unlockedPhrases[key].length : 0;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'face-tile' + (unlockedCount > 0 ? ' discovered' : '') + (selectedFace === i ? ' selected' : '');
@@ -424,7 +617,7 @@
     if (selectedFace === null) {
       titleEl.textContent = 'SELECIONE UMA FACE';
       countEl.textContent = Object.keys(state.discovered).length + '/20 FACES';
-      listEl.innerHTML = '<div class="empty-state">TOQUE EM QUALQUER NÚMERO ACIMA PARA INSPECCIONAR AS FRASES ADQUIRIDAS NO CODEX.</div>';
+      listEl.innerHTML = '<div class="empty-state">TOQUE EM QUALQUER NÚMERO ACIMA PARA INSPECIONAR AS FRASES ADQUIRIDAS NO CODEX.</div>';
       return;
     }
 
@@ -436,13 +629,11 @@
 
     const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
-    // Sort: unlocked phrases first so user immediately sees acquired logs, followed by locked blurred entries
     const indices = entry.phrases.map(function (_, idx) { return idx; });
     indices.sort(function (a, b) {
       const aU = unlockedSet.has(a) ? 0 : 1;
       const bU = unlockedSet.has(b) ? 0 : 1;
-      if (aU !== bU) return aU - bU;
-      return a - b;
+      return aU !== bU ? aU - bU : a - b;
     });
 
     listEl.innerHTML = indices.map(function (idx) {
@@ -451,9 +642,7 @@
       if (isUnlocked) {
         return (
           '<div class="codex-entry unlocked">' +
-            '<div class="codex-entry-top">' +
-              '<span class="codex-code">' + code + ' // DECODIFICADO</span>' +
-            '</div>' +
+            '<div class="codex-entry-top"><span class="codex-code">' + code + ' // DECODIFICADO</span></div>' +
             '<p class="codex-text">' + entry.phrases[idx] + '</p>' +
           '</div>'
         );
@@ -472,6 +661,7 @@
 
   function renderAll() {
     renderThemeAndSettings();
+    renderAccountUI();
     renderRollView();
     renderHistoryView();
     renderCodexView();
@@ -489,7 +679,7 @@
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        showToast('TEXTO COPIADO');
+        showToast('COPIADO');
       }).catch(function () { fallbackCopy(text); });
     } else {
       fallbackCopy(text);
@@ -503,12 +693,7 @@
     ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
-    try {
-      document.execCommand('copy');
-      showToast('TEXTO COPIADO');
-    } catch (e) {
-      showToast('NÃO FOI POSSÍVEL COPIAR');
-    }
+    try { document.execCommand('copy'); showToast('COPIADO'); } catch (e) { showToast('ERRO AO COPIAR'); }
     document.body.removeChild(ta);
   }
 
@@ -530,11 +715,8 @@
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 720, 960);
-
-    // Marathon accent bar on left edge
     ctx.fillStyle = accent;
     ctx.fillRect(42, 48, 12, 864);
-
     ctx.strokeStyle = border;
     ctx.lineWidth = 2;
     ctx.strokeRect(54, 48, 624, 864);
@@ -543,12 +725,10 @@
     ctx.font = '800 34px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('D20 DO DIA // ARCHIVE LOG', 92, 114);
-
     ctx.fillStyle = secondary;
     ctx.font = '500 18px "JetBrains Mono", monospace';
     ctx.fillText(formatLongDate(new Date()), 92, 146);
 
-    // Geometric D20 emblem
     ctx.save();
     ctx.translate(366, 378);
     ctx.beginPath();
@@ -581,7 +761,6 @@
     ctx.fillText(String(todayRoll.value), 0, 14);
     ctx.restore();
 
-    // Tier pill
     const tierTxt = info.tier.toUpperCase();
     ctx.font = '700 16px "JetBrains Mono", monospace';
     const pillW = ctx.measureText(tierTxt).width + 28;
@@ -621,6 +800,7 @@
     return canvas.toDataURL('image/png');
   }
 
+  // Init 3D Engine
   diceEngine = window.createD20Engine({
     arenaEl: document.getElementById('arenaWrap'),
     canvasEl: document.getElementById('dice3dCanvas'),
@@ -661,11 +841,9 @@
   });
 
   const initialToday = getTodayRoll();
-  if (initialToday && diceEngine) {
-    diceEngine.showFace(initialToday.value, true);
-  }
+  if (initialToday && diceEngine) diceEngine.showFace(initialToday.value, true);
 
-  // Mode switcher events
+  // Mode switcher
   document.querySelectorAll('[data-mode]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       if (diceEngine && diceEngine.isBusy()) return;
@@ -683,7 +861,6 @@
   document.getElementById('rollCtaBtn').addEventListener('click', function () {
     if (diceEngine && !diceEngine.isBusy()) diceEngine.triggerRoll();
   });
-
   document.getElementById('freeRollCtaBtn').addEventListener('click', function () {
     if (diceEngine && !diceEngine.isBusy()) diceEngine.triggerRoll();
   });
@@ -707,6 +884,7 @@
       state.theme = btn.getAttribute('data-theme-opt');
       saveState();
       renderThemeAndSettings();
+      syncToCloud(false);
       showToast('TEMA ATUALIZADO');
     });
   });
@@ -718,6 +896,117 @@
     copyText('D20 do Dia — Tirei ' + todayRoll.value + ' (' + info.title + '): ' + info.msg);
   });
 
+  // Account Modal Wiring
+  const accountModal = document.getElementById('accountModal');
+  document.getElementById('openAccountBtn').addEventListener('click', function () {
+    setAuthError('');
+    renderAccountUI();
+    accountModal.classList.add('open');
+  });
+  document.getElementById('closeAccountBtn').addEventListener('click', function () {
+    cloudState.pendingRecoveryCode = null;
+    accountModal.classList.remove('open');
+    renderAccountUI();
+  });
+  accountModal.addEventListener('click', function (e) {
+    if (e.target === accountModal) {
+      cloudState.pendingRecoveryCode = null;
+      accountModal.classList.remove('open');
+      renderAccountUI();
+    }
+  });
+
+  document.querySelectorAll('[data-auth-tab]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      cloudState.authTab = tab.getAttribute('data-auth-tab');
+      setAuthError('');
+      renderAccountUI();
+    });
+  });
+
+  document.getElementById('formLogin').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    setAuthError('');
+    const nick = document.getElementById('loginNick').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const res = await apiRequest('/api/auth/login', 'POST', { nick: nick, password: password, localData: state });
+    if (!res.ok || !res.data || !res.data.ok) {
+      setAuthError((res.data && res.data.error) || 'Não foi possível entrar.');
+      return;
+    }
+    cloudState.user = res.data.user;
+    cloudState.lastSync = res.data.updatedAt || Date.now();
+    if (res.data.data) applyCloudData(res.data.data);
+    document.getElementById('loginPass').value = '';
+    const t = getTodayRoll();
+    if (t && diceEngine) diceEngine.showFace(t.value, false);
+    renderAll();
+    showToast('CONECTADO COMO @' + cloudState.user.nick);
+  });
+
+  document.getElementById('formRegister').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    setAuthError('');
+    const nick = document.getElementById('regNick').value.trim();
+    const password = document.getElementById('regPass').value;
+    const res = await apiRequest('/api/auth/register', 'POST', { nick: nick, password: password, localData: state });
+    if (!res.ok || !res.data || !res.data.ok) {
+      setAuthError((res.data && res.data.error) || 'Não foi possível criar conta.');
+      return;
+    }
+    cloudState.user = res.data.user;
+    cloudState.lastSync = res.data.updatedAt || Date.now();
+    cloudState.pendingRecoveryCode = res.data.recoveryCode || null;
+    if (res.data.data) applyCloudData(res.data.data);
+    document.getElementById('regPass').value = '';
+    renderAll();
+    showToast('CONTA CRIADA E SINCRONIZADA');
+  });
+
+  document.getElementById('formRecover').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    setAuthError('');
+    const nick = document.getElementById('recNick').value.trim();
+    const recoveryCode = document.getElementById('recCode').value.trim();
+    const newPassword = document.getElementById('recNewPass').value;
+    const res = await apiRequest('/api/auth/recover', 'POST', { nick: nick, recoveryCode: recoveryCode, newPassword: newPassword });
+    if (!res.ok || !res.data || !res.data.ok) {
+      setAuthError((res.data && res.data.error) || 'Não foi possível recuperar a conta.');
+      return;
+    }
+    cloudState.user = res.data.user;
+    cloudState.lastSync = res.data.updatedAt || Date.now();
+    cloudState.pendingRecoveryCode = res.data.recoveryCode || null;
+    if (res.data.data) applyCloudData(res.data.data);
+    document.getElementById('recNewPass').value = '';
+    renderAll();
+    showToast('SENHA REDEFINIDA');
+  });
+
+  document.getElementById('copyRecoveryBtn').addEventListener('click', function () {
+    if (cloudState.pendingRecoveryCode) copyText(cloudState.pendingRecoveryCode);
+  });
+
+  document.getElementById('doneRecoveryBtn').addEventListener('click', function () {
+    cloudState.pendingRecoveryCode = null;
+    renderAccountUI();
+  });
+
+  document.getElementById('syncNowBtn').addEventListener('click', async function () {
+    await syncToCloud(false);
+    renderAll();
+    showToast('SINCRONIZADO COM A NUVEM');
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async function () {
+    await apiRequest('/api/auth/logout', 'POST');
+    cloudState.user = null;
+    cloudState.lastSync = null;
+    renderAccountUI();
+    showToast('SESSÃO ENCERRADA');
+  });
+
+  // Config Modal
   const configModal = document.getElementById('configModal');
   document.getElementById('openConfigBtn').addEventListener('click', function () { configModal.classList.add('open'); });
   document.getElementById('closeConfigBtn').addEventListener('click', function () { configModal.classList.remove('open'); });
@@ -726,16 +1015,18 @@
   document.getElementById('toggleSound').addEventListener('change', function (e) {
     state.sound = e.target.checked;
     saveState();
+    syncToCloud(false);
   });
 
   document.getElementById('toggleVibrate').addEventListener('change', function (e) {
     state.vibrate = e.target.checked;
     saveState();
+    syncToCloud(false);
   });
 
   let confirmReset = false;
   const resetBtn = document.getElementById('resetDataBtn');
-  resetBtn.addEventListener('click', function () {
+  resetBtn.addEventListener('click', async function () {
     if (!confirmReset) {
       confirmReset = true;
       resetBtn.textContent = 'CONFIRMAR LIMPEZA TOTAL?';
@@ -757,10 +1048,12 @@
     saveState();
     if (diceEngine) diceEngine.showFace(20, true);
     renderAll();
+    await syncToCloud(true);
     configModal.classList.remove('open');
     showToast('DADOS RESETADOS');
   });
 
+  // Share Modal
   const shareModal = document.getElementById('shareModal');
   document.getElementById('openShareBtn').addEventListener('click', function () {
     const url = generateShareCard();
@@ -800,6 +1093,7 @@
   }
 
   renderAll();
+  initCloudSession();
   clearInterval(countdownInterval);
   countdownInterval = setInterval(updateCountdown, 1000);
 })();

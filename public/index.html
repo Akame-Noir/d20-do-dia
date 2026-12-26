@@ -27,6 +27,7 @@
       </div>
       <div class="topbar-right">
         <span class="streak-pill" id="headerStreak">0 DIAS</span>
+        <button type="button" class="acct-btn" id="openAccountBtn"><span class="sync-dot"></span><span id="accountBtnLabel">CONTA</span></button>
         <button type="button" class="icon-btn" id="openConfigBtn">CONFIG</button>
       </div>
     </header>
@@ -279,6 +280,97 @@
       <div style="display: flex; gap: 8px;">
         <button type="button" class="btn btn-secondary" id="downloadCardBtn">BAIXAR PNG</button>
         <button type="button" class="btn btn-primary" id="nativeShareBtn">COMPARTILHAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account / Cloud Sync Modal (v1.2.0) -->
+  <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="accountModalTitle">Conta // Cloud Sync</h3>
+        <button type="button" class="icon-btn" id="closeAccountBtn">FECHAR</button>
+      </div>
+
+      <div class="info-box" id="cloudUnconfiguredNotice" style="display:none; margin-bottom:12px;">
+        BANCO CLOUDFLARE D1 AINDA NÃO VINCULADO. ADICIONE O BINDING <strong>DB</strong> E O SEGREDO <strong>SESSION_SECRET</strong> NO PAINEL DO CLOUDFLARE PARA ATIVAR O SYNC NA NUVEM.
+      </div>
+
+      <div class="auth-error" id="authErrorBox"></div>
+
+      <!-- Logged Out Forms -->
+      <div id="authLoggedOutView">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-tab="login">Entrar</button>
+          <button type="button" class="auth-tab" data-auth-tab="register">Criar conta</button>
+          <button type="button" class="auth-tab" data-auth-tab="recover">Recuperar</button>
+        </div>
+
+        <form id="formLogin">
+          <div class="field-group">
+            <label class="field-label" for="loginNick">Nick</label>
+            <input class="field-input" id="loginNick" type="text" autocomplete="username" placeholder="ex: claudio_bh" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="loginPass">Senha</label>
+            <input class="field-input" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">ENTRAR E SINCRONIZAR</button>
+        </form>
+
+        <form id="formRegister" style="display:none;">
+          <div class="field-group">
+            <label class="field-label" for="regNick">Escolha seu nick (3–20 chars)</label>
+            <input class="field-input" id="regNick" type="text" autocomplete="username" placeholder="ex: claudio_bh" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="regPass">Crie uma senha (mín. 6)</label>
+            <input class="field-input" id="regPass" type="password" autocomplete="new-password" placeholder="••••••" required />
+          </div>
+          <p class="setting-desc" style="margin-bottom:11px;">Seu histórico e Codex atuais deste aparelho serão migrados automaticamente para a nuvem.</p>
+          <button type="submit" class="btn btn-primary" style="width:100%;">CRIAR CONTA SEGURA</button>
+        </form>
+
+        <form id="formRecover" style="display:none;">
+          <div class="field-group">
+            <label class="field-label" for="recNick">Nick</label>
+            <input class="field-input" id="recNick" type="text" placeholder="ex: claudio_bh" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="recCode">Código de recuperação UESC</label>
+            <input class="field-input" id="recCode" type="text" placeholder="UESC-XXXX-XXXX" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="recNewPass">Nova senha (mín. 6)</label>
+            <input class="field-input" id="recNewPass" type="password" autocomplete="new-password" placeholder="••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">REDEFINIR SENHA</button>
+        </form>
+      </div>
+
+      <!-- One-time Recovery Code Screen -->
+      <div id="recoveryResultBox" style="display:none;">
+        <div class="recovery-box">
+          <div class="field-label" style="margin-bottom:2px;">CÓDIGO DE RECUPERAÇÃO ÚNICO</div>
+          <div class="recovery-code" id="recoveryCodeDisplay">UESC-0000-0000</div>
+          <p class="setting-desc">Salve este código em um lugar seguro. Como não pedimos e-mail, ele é o único jeito de trocar sua senha se esquecer.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="copyRecoveryBtn">COPIAR CÓDIGO</button>
+          <button type="button" class="btn btn-primary" id="doneRecoveryBtn">JÁ ANOTEI</button>
+        </div>
+      </div>
+
+      <!-- Logged In Profile -->
+      <div id="authLoggedInView" style="display:none;">
+        <div class="profile-card">
+          <div class="profile-nick" id="profileNickDisplay">@USER</div>
+          <div class="profile-meta" id="profileMetaDisplay">STATUS: CLOUDFLARE D1 // ATIVO</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-primary" id="syncNowBtn">SINCRONIZAR AGORA</button>
+          <button type="button" class="btn btn-danger" id="logoutBtn">SAIR</button>
+        </div>
       </div>
     </div>
   </div>

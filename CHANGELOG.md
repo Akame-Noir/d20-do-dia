@@ -1,14 +1,18 @@
 # Changelog
 
+## v1.2.0 (2026-12-26)
+- Adicionada autenticação segura (`nick + senha`) e sincronização automática na nuvem entre celular e PC usando **Cloudflare D1** diretamente no `worker.js`.
+- Segurança no servidor: hash `PBKDF2-SHA256` (100.000 iterações + salt aleatório), cookie de sessão `HttpOnly; Secure; SameSite=Lax` assinado com `HMAC-SHA256`, proteção contra força bruta (limite de 5 tentativas/15 min) e código de recuperação único `UESC-XXXX-XXXX`.
+- Migração e merge automático do histórico e do Codex locais ao criar conta ou entrar em outro dispositivo, sem perder progresso.
+- Tela **Conta // Cloud Sync** na estética Marathon acessível direto da barra superior e bypass de cache para `/api/*` no Service Worker (`v1.2.0`).
+
 ## v1.1.0 (2026-12-26)
-- Redesign completo na estética **Marathon (Graphic Realism)**: tipografia condensada (`Barlow Condensed` + `JetBrains Mono`), HUD técnico e 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal`, `Archive Mono`) integradas também ao dado D20 3D e ao card de compartilhamento.
-- Remoção do Modo Teste e do botão temporário de teste, substituídos pelo seletor **Rolagem diária** (1x/dia com frase e Codex) e **Modo livre** (rolagens livres exibindo somente o número).
-- Transformação da aba Faces em **Codex**: removido o sorteio manual de frases; agora cada face exibe as frases já conquistadas por RNG e mantém as bloqueadas borradas com ícone de cadeado, migrando automaticamente o progresso salvo anteriormente.
-- Bump de cache do Service Worker para `d20-do-dia-v1.1.0`.
+- Redesign completo na estética **Marathon (Graphic Realism)** com 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal`, `Archive Mono`) e dado D20 3D atualizado.
+- Substituição do Modo Teste por **Rolagem diária** (1x/dia) e **Modo livre** (somente número).
+- Aba Faces transformada em **Codex** com frases desbloqueadas e bloqueadas borradas com cadeado.
 
 ## v1.0.1 (2026-12-25)
-- Dado 3D passa a parar exatamente no ponto final do trajeto, lendo a face natural voltada para a câmera sem trocar o número no final.
-- Trava diária real (1 rolagem por dia) ativada por padrão com botão temporário de teste.
+- Dado 3D para exatamente no ponto final do trajeto lendo a face natural voltada para a câmera.
 
 ## v1.0.0 (2026-12-25)
-- Lançamento inicial do **D20 do Dia** com dado 3D em Three.js, física de quique nas bordas, 400 frases únicas e estrutura PWA para Cloudflare Workers.
+- Lançamento inicial do **D20 do Dia** com D20 3D, física de quique e 400 frases únicas.

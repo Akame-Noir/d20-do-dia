@@ -1272,3 +1272,168 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Account / Cloud Sync UI (v1.2.0) */
+.acct-btn {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 9px;
+  border-radius: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acct-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.acct-btn.signed-in {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.acct-btn.signed-in .sync-dot {
+  background: var(--accent);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 3px;
+  margin-bottom: 14px;
+}
+
+.auth-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 7px 4px;
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.field-group {
+  margin-bottom: 11px;
+}
+
+.field-label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.field-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  padding: 10px 11px;
+  outline: none;
+}
+
+.field-input:focus {
+  border-color: var(--accent);
+}
+
+.auth-error {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--danger);
+  background: rgba(255, 59, 31, 0.1);
+  border: 1px solid var(--danger);
+  padding: 8px 10px;
+  margin-bottom: 11px;
+  display: none;
+}
+
+.auth-error.show {
+  display: block;
+}
+
+.recovery-box {
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-left: 3px solid var(--accent);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.recovery-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin: 8px 0;
+  text-align: center;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+}
+
+.profile-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.profile-nick {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.profile-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.5;
+}

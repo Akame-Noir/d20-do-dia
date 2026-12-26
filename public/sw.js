@@ -1,4 +1,4 @@
-const CACHE_NAME = 'd20-do-dia-v1.1.0';
+const CACHE_NAME = 'd20-do-dia-v1.2.0';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -26,6 +26,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.pathname.startsWith('/api/')) return; // Never cache auth/sync API
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
