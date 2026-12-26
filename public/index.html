@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070809" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>D20 do Dia</title>
+  <title>Protocolo D20</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
@@ -21,8 +21,8 @@
       <div class="brand">
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
-          <span class="brand-title">D20 DO DIA</span>
-          <span class="brand-sub">SYS // RNG-20</span>
+          <span class="brand-title">PROTOCOLO D20</span>
+          <span class="brand-sub">UESC // CICLO 12H</span>
         </div>
       </div>
       <div class="topbar-right">
@@ -61,7 +61,7 @@
 
         <!-- Daily Pre-Roll -->
         <div class="pre-roll-box" id="preRollBox">
-          <p class="pre-roll-text">1 ROLAGEM POR DIA. SEGURE O D20, SACUDA P/ CARREGAR FORÇA E JOGUE NAS BORDAS.</p>
+          <p class="pre-roll-text">2 ROLAGENS POR DIA (RESET ÀS 00:00 E 12:00). SEGURE O D20, SACUDA E JOGUE NAS BORDAS.</p>
           <button type="button" class="btn btn-primary" id="rollCtaBtn">ROLAR D20 DIÁRIO</button>
         </div>
 
@@ -190,11 +190,47 @@
             <div class="theme-name">Archive Mono</div>
             <div class="theme-desc">Monocromático técnico</div>
           </button>
+          <button type="button" class="theme-card" data-theme-opt="tauceti">
+            <div class="swatch-row">
+              <span class="swatch" style="background:#05090d"></span>
+              <span class="swatch" style="background:#00f0ff"></span>
+              <span class="swatch" style="background:#eef7fb"></span>
+            </div>
+            <div class="theme-name">Tau Ceti Cyan</div>
+            <div class="theme-desc">Abissal + visor ciano</div>
+          </button>
+          <button type="button" class="theme-card" data-theme-opt="glitch">
+            <div class="swatch-row">
+              <span class="swatch" style="background:#0a070d"></span>
+              <span class="swatch" style="background:#ff2a85"></span>
+              <span class="swatch" style="background:#00f0ff"></span>
+            </div>
+            <div class="theme-name">Glitch Magenta</div>
+            <div class="theme-desc">Sinal cromático neon</div>
+          </button>
+          <button type="button" class="theme-card" data-theme-opt="mida">
+            <div class="swatch-row">
+              <span class="swatch" style="background:#0b0907"></span>
+              <span class="swatch" style="background:#ffb000"></span>
+              <span class="swatch" style="background:#f7f3eb"></span>
+            </div>
+            <div class="theme-name">MIDA Amber</div>
+            <div class="theme-desc">Terminal tático âmbar</div>
+          </button>
+          <button type="button" class="theme-card" data-theme-opt="lab">
+            <div class="swatch-row">
+              <span class="swatch" style="background:#f3f5ef"></span>
+              <span class="swatch" style="background:#7ec800"></span>
+              <span class="swatch" style="background:#0c0e11"></span>
+            </div>
+            <div class="theme-name">UESC Lab</div>
+            <div class="theme-desc">Branco sintético + volt</div>
+          </button>
         </div>
 
         <div class="group-label">Protocolo do Codex</div>
         <div class="info-box">
-          O CODEX ACUMULA 400 FRASES ÚNICAS (20 POR FACE). SOMENTE A ROLAGEM DIÁRIA DESBLOQUEIA NOVAS ENTRADAS VIA RNG — AS RESTANTES PERMANECEM CRIPTOGRAFADAS ATÉ SEREM SORTEADAS.
+          O CODEX ACUMULA 400 LOGS ÚNICOS (20 POR FACE). VOCÊ TEM 2 ROLAGENS DIÁRIAS (RESET ÀS 00:00 E 12:00) E CADA FACE SÓ SORTEIA FRASES INÉDITAS ATÉ COMPLETAR 20/20.
         </div>
       </section>
     </main>

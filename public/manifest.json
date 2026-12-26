@@ -1,6 +1,6 @@
 {
-  "name": "D20 do Dia",
-  "short_name": "D20 do Dia",
+  "name": "Protocolo D20",
+  "short_name": "Protocolo D20",
   "description": "PWA minimalista estilo Marathon com D20 3D, Modo Livre e Codex de 400 frases.",
   "start_url": "/",
   "display": "standalone",

@@ -168,8 +168,8 @@ async function clearFailures(db, key) {
 
 function sanitizeData(raw) {
   const d = raw && typeof raw === 'object' ? raw : {};
-  const validThemes = { volt: true, cobalt: true, signal: true, mono: true };
-  const history = Array.isArray(d.history) ? d.history.slice(0, 365).filter((item) => {
+  const validThemes = { volt: true, cobalt: true, signal: true, mono: true, tauceti: true, glitch: true, mida: true, lab: true };
+  const history = Array.isArray(d.history) ? d.history.slice(0, 730).filter((item) => {
     return item && typeof item.date === 'string' && typeof item.value === 'number' && item.value >= 1 && item.value <= 20;
   }) : [];
 
@@ -208,11 +208,16 @@ function mergeProgress(cloudRaw, localRaw) {
   const c = sanitizeData(cloudRaw);
   const l = sanitizeData(localRaw);
 
-  // Deduplicate history by date (daily roll = 1 per date; prefer existing cloud record if same date, else add)
-  const byDate = new Map();
-  c.history.forEach((item) => { if (!byDate.has(item.date)) byDate.set(item.date, item); });
-  l.history.forEach((item) => { if (!byDate.has(item.date)) byDate.set(item.date, item); });
-  const mergedHistory = Array.from(byDate.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 365);
+  // Deduplicate history by 12h cycle slot (supports 2 daily rolls: 00:00 AM & 12:00 PM)
+  const slotOf = (item) => {
+    if (item.slot && typeof item.slot === 'string') return item.slot;
+    const h = item.ts ? new Date(item.ts).getUTCHours() : 0;
+    return item.date + '#' + (h < 12 ? 'AM' : 'PM');
+  };
+  const bySlot = new Map();
+  c.history.forEach((item) => { const k = slotOf(item); if (!bySlot.has(k)) bySlot.set(k, item); });
+  l.history.forEach((item) => { const k = slotOf(item); if (!bySlot.has(k)) bySlot.set(k, item); });
+  const mergedHistory = Array.from(bySlot.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 730);
 
   const unlockedPhrases = {};
   const discovered = {};

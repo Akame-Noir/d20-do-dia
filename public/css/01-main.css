@@ -67,6 +67,75 @@
   --grid-line: rgba(255, 255, 255, 0.03);
 }
 
+[data-theme="tauceti"] {
+  --bg: #05090d;
+  --surface: #0b131b;
+  --surface-2: #111d29;
+  --border: #1d3142;
+  --border-strong: #2d4c66;
+  --text: #eef7fb;
+  --text-secondary: #8ea9bc;
+  --text-muted: #506a7d;
+  --accent: #00f0ff;
+  --accent-ink: #05090d;
+  --accent-soft: rgba(0, 240, 255, 0.13);
+  --secondary-accent: #c2ff00;
+  --danger: #ff3b5c;
+  --grid-line: rgba(0, 240, 255, 0.045);
+}
+
+[data-theme="glitch"] {
+  --bg: #0a070d;
+  --surface: #130e19;
+  --surface-2: #1c1425;
+  --border: #2f223d;
+  --border-strong: #4a365f;
+  --text: #f7f1fb;
+  --text-secondary: #aa98bc;
+  --text-muted: #69577a;
+  --accent: #ff2a85;
+  --accent-ink: #0a070d;
+  --accent-soft: rgba(255, 42, 133, 0.14);
+  --secondary-accent: #00f0ff;
+  --danger: #ff2a85;
+  --grid-line: rgba(255, 42, 133, 0.045);
+}
+
+[data-theme="mida"] {
+  --bg: #0b0907;
+  --surface: #15120d;
+  --surface-2: #1e1a13;
+  --border: #332c20;
+  --border-strong: #4f4432;
+  --text: #f7f3eb;
+  --text-secondary: #afa594;
+  --text-muted: #6e6556;
+  --accent: #ffb000;
+  --accent-ink: #0b0907;
+  --accent-soft: rgba(255, 176, 0, 0.14);
+  --secondary-accent: #ff5522;
+  --danger: #ff4522;
+  --grid-line: rgba(255, 176, 0, 0.04);
+}
+
+[data-theme="lab"] {
+  --bg: #f3f5ef;
+  --surface: #ffffff;
+  --surface-2: #e7ebe0;
+  --border: #cfd6c5;
+  --border-strong: #9ea892;
+  --text: #0c0e11;
+  --text-secondary: #4c5347;
+  --text-muted: #7c8576;
+  --accent: #7ec800;
+  --accent-ink: #0c0e11;
+  --accent-soft: rgba(126, 200, 0, 0.15);
+  --secondary-accent: #0c0e11;
+  --danger: #d92d20;
+  --grid-line: rgba(12, 14, 17, 0.045);
+}
+
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -1437,3 +1506,13 @@ body {
   margin-top: 4px;
   line-height: 1.5;
 }
+
+
+/* v1.4.0 single-line topbar polish for PROTOCOLO D20 */
+.topbar { gap: 6px; padding: 12px 14px; }
+.brand { min-width: 0; gap: 8px; }
+.brand-title { font-size: 1.05rem; letter-spacing: 0.04em; white-space: nowrap; }
+.brand-sub { font-size: 0.6rem; white-space: nowrap; }
+.topbar-right { gap: 5px; flex-shrink: 0; }
+.streak-pill { white-space: nowrap; padding: 4px 7px; font-size: 0.66rem; }
+.acct-btn, .icon-btn { white-space: nowrap; padding: 5px 8px; font-size: 0.66rem; }

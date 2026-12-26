@@ -1,9 +1,13 @@
 (function () {
   const THEME_PALETTES = {
-    volt:   { bg: 0x0e1013, face: '#14171c', faceAlt: '#0f1216', edge: '#343c47', edgeHi: '#c2ff00', num: '#f3f4ef', accent: '#c2ff00' },
-    cobalt: { bg: 0xffffff, face: '#eeeee7', faceAlt: '#e4e4dc', edge: '#a5a79e', edgeHi: '#1232ff', num: '#0a0b0e', accent: '#1232ff' },
-    signal: { bg: 0x111317, face: '#181b21', faceAlt: '#13151a', edge: '#3a404c', edgeHi: '#ff3b1f', num: '#f5f5f2', accent: '#ff3b1f' },
-    mono:   { bg: 0x131519, face: '#1b1e24', faceAlt: '#15181d', edge: '#3d434e', edgeHi: '#e8eae4', num: '#f0f1ee', accent: '#e8eae4' }
+    volt:    { bg: 0x0e1013, face: '#14171c', faceAlt: '#0f1216', edge: '#343c47', edgeHi: '#c2ff00', num: '#f3f4ef', accent: '#c2ff00' },
+    cobalt:  { bg: 0xffffff, face: '#eeeee7', faceAlt: '#e4e4dc', edge: '#a5a79e', edgeHi: '#1232ff', num: '#0a0b0e', accent: '#1232ff' },
+    signal:  { bg: 0x111317, face: '#181b21', faceAlt: '#13151a', edge: '#3a404c', edgeHi: '#ff3b1f', num: '#f5f5f2', accent: '#ff3b1f' },
+    mono:    { bg: 0x131519, face: '#1b1e24', faceAlt: '#15181d', edge: '#3d434e', edgeHi: '#e8eae4', num: '#f0f1ee', accent: '#e8eae4' },
+    tauceti: { bg: 0x0b131b, face: '#111d29', faceAlt: '#0d1721', edge: '#2a455d', edgeHi: '#00f0ff', num: '#eef7fb', accent: '#00f0ff' },
+    glitch:  { bg: 0x130e19, face: '#1c1425', faceAlt: '#16101e', edge: '#46335b', edgeHi: '#ff2a85', num: '#f7f1fb', accent: '#ff2a85' },
+    mida:    { bg: 0x15120d, face: '#1f1a13', faceAlt: '#19150f', edge: '#4d4230', edgeHi: '#ffb000', num: '#f7f3eb', accent: '#ffb000' },
+    lab:     { bg: 0xffffff, face: '#edf1e7', faceAlt: '#e3e8dc', edge: '#9ea892', edgeHi: '#7ec800', num: '#0c0e11', accent: '#7ec800' }
   };
 
   function createFaceTexture(num, palette, alt) {

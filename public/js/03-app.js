@@ -2,7 +2,7 @@
   const STORAGE_KEY = 'd20_do_dia_3d_v2';
   const PREVIEW_CLOUD_KEY = 'd20_preview_mock_cloud_v1';
   const DB = window.D20_MESSAGES || {};
-  const VALID_THEMES = { volt: true, cobalt: true, signal: true, mono: true };
+  const VALID_THEMES = { volt: true, cobalt: true, signal: true, mono: true, tauceti: true, glitch: true, mida: true, lab: true };
 
   const defaultState = {
     theme: 'volt',
@@ -97,33 +97,74 @@
     return p.length === 3 ? p[2] + '/' + p[1] : dateKey;
   }
 
+  function getCurrentSlotInfo(nowObj) {
+    const now = nowObj || new Date();
+    const dateKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const period = now.getHours() < 12 ? 'AM' : 'PM';
+    return {
+      dateKey: dateKey,
+      period: period,
+      slotKey: dateKey + '#' + period,
+      cycleLabel: period === 'AM' ? 'CICLO 00H' : 'CICLO 12H',
+      nextResetLabel: period === 'AM' ? '12:00' : '00:00'
+    };
+  }
+
+  function getItemSlotKey(item) {
+    if (!item) return '';
+    if (item.slot && typeof item.slot === 'string') return item.slot;
+    const h = item.ts ? new Date(item.ts).getHours() : 0;
+    return item.date + '#' + (h < 12 ? 'AM' : 'PM');
+  }
+
+  let lastRenderedSlotKey = getCurrentSlotInfo().slotKey;
+
   function getTodayRoll() {
-    const today = getTodayKey();
-    return state.history.find(function (item) { return item.date === today; }) || null;
+    const info = getCurrentSlotInfo();
+    return state.history.find(function (item) {
+      return getItemSlotKey(item) === info.slotKey;
+    }) || null;
+  }
+
+  function secureRandInt(max) {
+    if (max <= 1) return 0;
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return arr[0] % max;
+    }
+    return Math.floor(Math.random() * max);
   }
 
   function pickRandomPhraseIndex(num) {
     const entry = DB[num] || DB[10];
     const total = entry.phrases.length;
     const key = String(num);
-    const lastIdx = state.lastPhraseByNum[key];
+    if (!Array.isArray(state.unlockedPhrases[key])) state.unlockedPhrases[key] = [];
+    const unlocked = state.unlockedPhrases[key];
+
+    // No-repeat pool: only pick uncollected phrases for this face until 20/20 are collected
+    const remaining = [];
+    for (let i = 0; i < total; i++) {
+      if (unlocked.indexOf(i) === -1) remaining.push(i);
+    }
+
     let idx;
-    let tries = 0;
-    do {
-      if (window.crypto && window.crypto.getRandomValues) {
-        const arr = new Uint32Array(1);
-        window.crypto.getRandomValues(arr);
-        idx = arr[0] % total;
-      } else {
-        idx = Math.floor(Math.random() * total);
-      }
-      tries++;
-    } while (idx === lastIdx && total > 1 && tries < 6);
+    if (remaining.length > 0) {
+      idx = remaining[secureRandInt(remaining.length)];
+    } else {
+      // Face 20/20 complete: all phrases re-enter RNG (avoiding immediate back-to-back repeat)
+      const lastIdx = state.lastPhraseByNum[key];
+      let tries = 0;
+      do {
+        idx = secureRandInt(total);
+        tries++;
+      } while (idx === lastIdx && total > 1 && tries < 6);
+    }
 
     state.lastPhraseByNum[key] = idx;
-    if (!Array.isArray(state.unlockedPhrases[key])) state.unlockedPhrases[key] = [];
-    const isNewPhrase = state.unlockedPhrases[key].indexOf(idx) === -1;
-    if (isNewPhrase) state.unlockedPhrases[key].push(idx);
+    const isNewPhrase = unlocked.indexOf(idx) === -1;
+    if (isNewPhrase) unlocked.push(idx);
     return { idx: idx, isNewPhrase: isNewPhrase };
   }
 
@@ -567,9 +608,11 @@
       state.lastRollDate = today;
     }
 
+    const slotInfo = getCurrentSlotInfo();
     const picked = pickRandomPhraseIndex(value);
     state.history.unshift({
       date: today,
+      slot: slotInfo.slotKey,
       ts: Date.now(),
       value: value,
       phraseIdx: picked.idx,
@@ -578,7 +621,7 @@
       isNewPhrase: picked.isNewPhrase
     });
 
-    if (state.history.length > 365) state.history = state.history.slice(0, 365);
+    if (state.history.length > 730) state.history = state.history.slice(0, 730);
 
     saveState();
     renderAll();
@@ -655,7 +698,7 @@
       preRollBox.style.display = 'none';
       resultCard.style.display = 'block';
       arenaWrap.classList.add('locked');
-      arenaStatus.textContent = 'REGISTRO DIÁRIO CONCLUÍDO // 1 POR DIA';
+      arenaStatus.textContent = getCurrentSlotInfo().cycleLabel + ' CONCLUÍDO // 2 POR DIA';
 
       document.getElementById('resNum').textContent = String(todayRoll.value);
       document.getElementById('resTier').textContent = info.tier;
@@ -700,17 +743,25 @@
   function updateCountdown() {
     const el = document.getElementById('countdownText');
     if (!el) return;
-    if (!getTodayRoll()) {
-      el.textContent = 'DISPONÍVEL AGORA';
+    const now = new Date();
+    const slotInfo = getCurrentSlotInfo(now);
+    if (slotInfo.slotKey !== lastRenderedSlotKey) {
+      lastRenderedSlotKey = slotInfo.slotKey;
+      renderRollView();
       return;
     }
-    const now = new Date();
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-    const diff = Math.max(0, Math.floor((tomorrow.getTime() - now.getTime()) / 1000));
+    const nextReset = now.getHours() < 12
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0)
+      : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    const diff = Math.max(0, Math.floor((nextReset.getTime() - now.getTime()) / 1000));
     const hh = String(Math.floor(diff / 3600)).padStart(2, '0');
     const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
     const ss = String(diff % 60).padStart(2, '0');
-    el.textContent = 'PRÓXIMA EM ' + hh + ':' + mm + ':' + ss;
+    if (!getTodayRoll()) {
+      el.textContent = 'LIBERADO · RESET ' + slotInfo.nextResetLabel + ' (' + hh + ':' + mm + ':' + ss + ')';
+    } else {
+      el.textContent = 'RESET ' + slotInfo.nextResetLabel + ' EM ' + hh + ':' + mm + ':' + ss;
+    }
   }
 
   function renderHistoryView() {
@@ -883,7 +934,7 @@
     ctx.fillStyle = text;
     ctx.font = '800 34px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('D20 DO DIA // ARCHIVE LOG', 92, 114);
+    ctx.fillText('PROTOCOLO D20 // ARCHIVE LOG', 92, 114);
     ctx.fillStyle = secondary;
     ctx.font = '500 18px "JetBrains Mono", monospace';
     ctx.fillText(formatLongDate(new Date()), 92, 146);
@@ -966,7 +1017,7 @@
     theme: state.theme,
     canInteract: function () {
       if (!canRollNow()) {
-        showToast('ROLAGEM DIÁRIA CONCLUÍDA — USE O MODO LIVRE P/ ROLAR');
+        showToast('CICLO ATUAL CONCLUÍDO — RESET ÀS 00H E 12H (OU USE MODO LIVRE)');
         return false;
       }
       return true;
