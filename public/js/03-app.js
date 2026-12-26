@@ -1,38 +1,57 @@
 (function () {
   const STORAGE_KEY = 'd20_do_dia_3d_v2';
   const DB = window.D20_MESSAGES || {};
+  const VALID_THEMES = { volt: true, cobalt: true, signal: true, mono: true };
 
   const defaultState = {
-    theme: 'grafite',
-    testMode: false,      // Trava diária real (1 rolagem/dia) por padrão
+    theme: 'volt',
     sound: true,
     vibrate: true,
-    history: [],          // [{ date, ts, value, phraseIdx, bounces, isNew }]
+    history: [],          // Daily rolls only: [{ date, ts, value, phraseIdx, bounces, isNew }]
     discovered: {},       // { '13': count }
-    lastPhraseByNum: {},  // { '13': 7 } -> anti-repeat RNG
+    unlockedPhrases: {},  // { '13': [0, 4, 12] } -> Codex acumulado por RNG!
+    lastPhraseByNum: {},
     streak: 0,
     bestStreak: 0,
     lastRollDate: null
   };
 
   let state = loadState();
+  let rollMode = 'daily'; // 'daily' | 'free'
+  let freeLastRoll = null; // { value, bounces }
+  let freeRecent = [];     // last 8 free roll numbers
   let historyFilter = 'all';
   let selectedFace = null;
   let audioCtx = null;
   let countdownInterval = null;
   let diceEngine = null;
-  let oneShotTestUnlocked = false; // Liberado ao clicar no botão de teste temporário
 
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return Object.assign({}, defaultState);
       const parsed = JSON.parse(raw);
-      return Object.assign({}, defaultState, parsed, {
+      const merged = Object.assign({}, defaultState, parsed, {
         discovered: parsed.discovered || {},
+        unlockedPhrases: parsed.unlockedPhrases || {},
         lastPhraseByNum: parsed.lastPhraseByNum || {},
         history: Array.isArray(parsed.history) ? parsed.history : []
       });
+      // Migrate old theme names to Marathon default 'volt'
+      if (!VALID_THEMES[merged.theme]) merged.theme = 'volt';
+
+      // Backfill Codex unlockedPhrases from existing history so user keeps all progress
+      merged.history.forEach(function (item) {
+        const key = String(item.value);
+        if (!Array.isArray(merged.unlockedPhrases[key])) {
+          merged.unlockedPhrases[key] = [];
+        }
+        const idx = typeof item.phraseIdx === 'number' ? item.phraseIdx : 0;
+        if (merged.unlockedPhrases[key].indexOf(idx) === -1) {
+          merged.unlockedPhrases[key].push(idx);
+        }
+      });
+      return merged;
     } catch (e) {
       return Object.assign({}, defaultState);
     }
@@ -56,8 +75,8 @@
   }
 
   function formatLongDate(dateObj) {
-    const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    return dateObj.getDate() + ' de ' + months[dateObj.getMonth()];
+    const months = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+    return String(dateObj.getDate()).padStart(2, '0') + ' ' + months[dateObj.getMonth()] + ' ' + dateObj.getFullYear();
   }
 
   function formatShortDate(dateKey) {
@@ -73,7 +92,11 @@
   function pickRandomPhraseIndex(num) {
     const entry = DB[num] || DB[10];
     const total = entry.phrases.length;
-    const lastIdx = state.lastPhraseByNum[String(num)];
+    const key = String(num);
+    const unlocked = Array.isArray(state.unlockedPhrases[key]) ? state.unlockedPhrases[key] : [];
+    const lastIdx = state.lastPhraseByNum[key];
+
+    // Prefer locked phrases slightly less? Pure RNG with anti-repeat on lastIdx
     let idx;
     let tries = 0;
     do {
@@ -87,8 +110,15 @@
       tries++;
     } while (idx === lastIdx && total > 1 && tries < 6);
 
-    state.lastPhraseByNum[String(num)] = idx;
-    return idx;
+    state.lastPhraseByNum[key] = idx;
+    if (!Array.isArray(state.unlockedPhrases[key])) {
+      state.unlockedPhrases[key] = [];
+    }
+    const isNewPhrase = state.unlockedPhrases[key].indexOf(idx) === -1;
+    if (isNewPhrase) {
+      state.unlockedPhrases[key].push(idx);
+    }
+    return { idx: idx, isNewPhrase: isNewPhrase };
   }
 
   function getPhraseData(num, phraseIdx) {
@@ -101,6 +131,15 @@
       index: safeIdx + 1,
       total: entry.phrases.length
     };
+  }
+
+  function getTotalUnlockedPhrases() {
+    let total = 0;
+    for (let i = 1; i <= 20; i++) {
+      const arr = state.unlockedPhrases[String(i)];
+      if (Array.isArray(arr)) total += arr.length;
+    }
+    return total;
   }
 
   function playTone(freq, dur, vol) {
@@ -139,14 +178,26 @@
   }
 
   function canRollNow() {
-    return !getTodayRoll() || state.testMode || oneShotTestUnlocked;
+    if (rollMode === 'free') return true;
+    return !getTodayRoll();
   }
 
   function handleRollComplete(value, bounces) {
+    playTone(value === 20 ? 540 : value === 1 ? 150 : 340, 0.1, 0.07);
+    vibrate(value === 20 ? [20, 40, 25] : 18);
+
+    if (rollMode === 'free') {
+      freeLastRoll = { value: value, bounces: bounces || 0 };
+      freeRecent.unshift(value);
+      if (freeRecent.length > 10) freeRecent = freeRecent.slice(0, 10);
+      renderRollView();
+      return;
+    }
+
+    // Daily Mode: 1 roll per day, RNG phrase accumulated in Codex
     const today = getTodayKey();
-    const wasNew = !state.discovered[String(value)];
+    const wasNewFace = !state.discovered[String(value)];
     state.discovered[String(value)] = (state.discovered[String(value)] || 0) + 1;
-    oneShotTestUnlocked = false;
 
     if (state.lastRollDate !== today) {
       if (state.lastRollDate === getYesterdayKey()) {
@@ -158,23 +209,22 @@
       state.lastRollDate = today;
     }
 
-    const phraseIdx = pickRandomPhraseIndex(value);
+    const picked = pickRandomPhraseIndex(value);
     state.history.unshift({
       date: today,
       ts: Date.now(),
       value: value,
-      phraseIdx: phraseIdx,
+      phraseIdx: picked.idx,
       bounces: bounces || 0,
-      isNew: wasNew
+      isNew: wasNewFace,
+      isNewPhrase: picked.isNewPhrase
     });
 
-    if (state.history.length > 250) {
-      state.history = state.history.slice(0, 250);
+    if (state.history.length > 365) {
+      state.history = state.history.slice(0, 365);
     }
 
     saveState();
-    playTone(value === 20 ? 520 : value === 1 ? 155 : 330, 0.1, 0.07);
-    vibrate(value === 20 ? [20, 40, 25] : 18);
     renderAll();
   }
 
@@ -183,7 +233,6 @@
     document.querySelectorAll('[data-theme-opt]').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-theme-opt') === state.theme);
     });
-    document.getElementById('toggleTestMode').checked = !!state.testMode;
     document.getElementById('toggleSound').checked = !!state.sound;
     document.getElementById('toggleVibrate').checked = !!state.vibrate;
     if (diceEngine) diceEngine.setTheme(state.theme);
@@ -191,60 +240,94 @@
 
   function renderRollView() {
     document.getElementById('todayDateLabel').textContent = formatLongDate(new Date());
-    document.getElementById('headerStreak').textContent = state.streak + (state.streak === 1 ? ' dia' : ' dias');
+    document.getElementById('headerStreak').textContent = state.streak + (state.streak === 1 ? ' DIA' : ' DIAS');
 
-    const todayRoll = getTodayRoll();
+    // Sync mode buttons
+    document.querySelectorAll('[data-mode]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-mode') === rollMode);
+    });
+
+    const rollTitle = document.getElementById('rollTitleHeading');
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
+    const freePanel = document.getElementById('freePanel');
+    const dailyProgressBlock = document.getElementById('dailyProgressBlock');
     const arenaWrap = document.getElementById('arenaWrap');
     const arenaStatus = document.getElementById('arenaStatus');
     const arenaBounces = document.getElementById('arenaBounces');
-    const testRerollBtn = document.getElementById('testRerollBtn');
 
+    if (rollMode === 'free') {
+      rollTitle.textContent = 'Modo livre';
+      preRollBox.style.display = 'none';
+      resultCard.style.display = 'none';
+      dailyProgressBlock.style.display = 'none';
+      freePanel.style.display = 'block';
+      arenaWrap.classList.remove('locked');
+      arenaStatus.textContent = 'MODO LIVRE // SEM FRASES — JOGUE QUANDO QUISER';
+
+      if (freeLastRoll) {
+        document.getElementById('freeNumDisplay').textContent = String(freeLastRoll.value);
+        document.getElementById('freeSubDisplay').textContent =
+          freeLastRoll.bounces > 0
+            ? freeLastRoll.bounces + (freeLastRoll.bounces === 1 ? ' QUIQUE NA ARENA' : ' QUIQUES NA ARENA')
+            : 'ROLAGEM DIRETA';
+        if (freeLastRoll.bounces > 0) {
+          arenaBounces.textContent = freeLastRoll.bounces + (freeLastRoll.bounces === 1 ? ' QUIQUE' : ' QUIQUES');
+          arenaBounces.classList.add('visible');
+        } else {
+          arenaBounces.classList.remove('visible');
+        }
+      } else {
+        document.getElementById('freeNumDisplay').textContent = '--';
+        document.getElementById('freeSubDisplay').textContent = 'ARRASTE, SACUDA E LANCE';
+        arenaBounces.classList.remove('visible');
+      }
+
+      const recentWrap = document.getElementById('freeRecentRow');
+      recentWrap.innerHTML = freeRecent.map(function (n) {
+        return '<span class="free-chip">' + n + '</span>';
+      }).join('');
+      return;
+    }
+
+    // DAILY MODE
+    rollTitle.textContent = 'Rolagem diária';
+    freePanel.style.display = 'none';
+    dailyProgressBlock.style.display = 'block';
+
+    const todayRoll = getTodayRoll();
     if (todayRoll) {
       const info = getPhraseData(todayRoll.value, todayRoll.phraseIdx);
       preRollBox.style.display = 'none';
       resultCard.style.display = 'block';
+      arenaWrap.classList.add('locked');
+      arenaStatus.textContent = 'REGISTRO DIÁRIO CONCLUÍDO // 1 POR DIA';
 
       document.getElementById('resNum').textContent = String(todayRoll.value);
       document.getElementById('resTier').textContent = info.tier;
       document.getElementById('resTitle').textContent = info.title;
       document.getElementById('resMsg').textContent = info.msg;
-      document.getElementById('resPhraseIdx').textContent = 'frase ' + info.index + '/' + info.total;
-      document.getElementById('resNewBadge').style.display = todayRoll.isNew ? 'inline' : 'none';
+      document.getElementById('resPhraseIdx').textContent = 'LOG #' + String(info.index).padStart(2, '0') + '/' + info.total;
+      document.getElementById('resNewBadge').style.display = todayRoll.isNewPhrase ? 'inline' : 'none';
 
       if (todayRoll.bounces > 0) {
-        arenaBounces.textContent = todayRoll.bounces + (todayRoll.bounces === 1 ? ' quique' : ' quiques');
+        arenaBounces.textContent = todayRoll.bounces + (todayRoll.bounces === 1 ? ' QUIQUE' : ' QUIQUES');
         arenaBounces.classList.add('visible');
       } else {
         arenaBounces.classList.remove('visible');
-      }
-
-      // Sempre deixa o botão temporário de teste acessível após a rolagem do dia
-      testRerollBtn.style.display = 'inline-block';
-
-      if (state.testMode || oneShotTestUnlocked) {
-        arenaWrap.classList.remove('locked');
-        arenaStatus.textContent = oneShotTestUnlocked
-          ? 'Teste liberado — arraste e jogue o dado'
-          : 'Modo teste — arraste e jogue novamente';
-        testRerollBtn.textContent = 'Rolar agora (botão teste)';
-      } else {
-        arenaWrap.classList.add('locked');
-        arenaStatus.textContent = 'Rolagem de hoje concluída (1 por dia)';
-        testRerollBtn.textContent = 'Liberar rolagem de teste';
       }
     } else {
       preRollBox.style.display = 'block';
       resultCard.style.display = 'none';
       arenaWrap.classList.remove('locked');
-      arenaStatus.textContent = 'Arraste, sacuda e solte o dado';
+      arenaStatus.textContent = 'ARRASTE, SACUDA E SOLTE O D20';
       arenaBounces.classList.remove('visible');
-      testRerollBtn.style.display = 'none';
     }
 
     const discCount = Object.keys(state.discovered).length;
     document.getElementById('discoveredCount').textContent = String(discCount);
+    document.getElementById('codexSummaryCount').textContent = getTotalUnlockedPhrases() + '/400 LOGS';
+
     const faceBar = document.getElementById('faceBar');
     faceBar.innerHTML = '';
     for (let i = 1; i <= 20; i++) {
@@ -255,15 +338,16 @@
       faceBar.appendChild(pip);
     }
 
-    const diasTxt = state.streak === 1 ? '1 dia seguido' : state.streak + ' dias seguidos';
-    document.getElementById('ritualStats').textContent = diasTxt + ' • recorde ' + state.bestStreak;
+    const diasTxt = state.streak === 1 ? '1 DIA SEGUIDO' : state.streak + ' DIAS SEGUIDOS';
+    document.getElementById('ritualStats').textContent = diasTxt + ' // REC ' + state.bestStreak;
     updateCountdown();
   }
 
   function updateCountdown() {
     const el = document.getElementById('countdownText');
+    if (!el) return;
     if (!getTodayRoll()) {
-      el.textContent = 'Disponível agora';
+      el.textContent = 'DISPONÍVEL AGORA';
       return;
     }
     const now = new Date();
@@ -272,7 +356,7 @@
     const hh = String(Math.floor(diff / 3600)).padStart(2, '0');
     const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
     const ss = String(diff % 60).padStart(2, '0');
-    el.textContent = 'Próxima rolagem em ' + hh + ':' + mm + ':' + ss;
+    el.textContent = 'PRÓXIMA EM ' + hh + ':' + mm + ':' + ss;
   }
 
   function renderHistoryView() {
@@ -285,10 +369,10 @@
     });
 
     document.getElementById('historyCountLabel').textContent =
-      filtered.length + (filtered.length === 1 ? ' registro' : ' registros');
+      filtered.length + (filtered.length === 1 ? ' REGISTRO' : ' REGISTROS');
 
     if (filtered.length === 0) {
-      listEl.innerHTML = '<div class="empty-state">Nenhuma rolagem nessa faixa ainda.<br>Volte em <strong>Rolar</strong> e jogue o D20.</div>';
+      listEl.innerHTML = '<div class="empty-state">NENHUM REGISTRO NESSA FAIXA.<br>FAÇA SUA ROLAGEM DIÁRIA PARA INICIAR O LOG.</div>';
       return;
     }
 
@@ -310,54 +394,87 @@
     }).join('');
   }
 
-  function renderFacesView() {
+  function renderCodexView() {
     const grid = document.getElementById('facesGrid');
-    const count = Object.keys(state.discovered).length;
-    document.getElementById('facesProgressSub').textContent = count + ' / 20';
+    const totalUnlocked = getTotalUnlockedPhrases();
+    document.getElementById('facesProgressSub').textContent = totalUnlocked + ' / 400 DESBLOQUEADAS';
 
     grid.innerHTML = '';
     for (let i = 1; i <= 20; i++) {
-      const times = state.discovered[String(i)] || 0;
+      const key = String(i);
+      const unlockedArr = Array.isArray(state.unlockedPhrases[key]) ? state.unlockedPhrases[key] : [];
+      const unlockedCount = unlockedArr.length;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'face-tile' + (times > 0 ? ' discovered' : '') + (selectedFace === i ? ' selected' : '');
+      btn.className = 'face-tile' + (unlockedCount > 0 ? ' discovered' : '') + (selectedFace === i ? ' selected' : '');
       btn.innerHTML =
         '<span class="face-tile-num">' + i + '</span>' +
-        '<span class="face-tile-count">' + (times > 0 ? times + 'x' : '—') + '</span>';
+        '<span class="face-tile-count">' + unlockedCount + '/20</span>';
       btn.addEventListener('click', function () {
         selectedFace = i;
-        renderFacesView();
+        renderCodexView();
       });
       grid.appendChild(btn);
     }
 
-    const detailTitle = document.getElementById('faceDetailTitle');
-    const detailMsg = document.getElementById('faceDetailMsg');
-    const previewBtn = document.getElementById('facePreviewRngBtn');
+    const titleEl = document.getElementById('codexFaceTitle');
+    const countEl = document.getElementById('codexFaceCount');
+    const listEl = document.getElementById('codexList');
 
     if (selectedFace === null) {
-      detailTitle.textContent = 'Selecione uma face';
-      detailMsg.textContent = 'Cada número tem 20 frases próprias sorteadas por RNG. Toque em uma face descoberta para explorar.';
-      previewBtn.style.display = 'none';
-    } else if (!state.discovered[String(selectedFace)]) {
-      detailTitle.textContent = 'Face ' + selectedFace + ' — Não descoberta';
-      detailMsg.textContent = 'Jogue o D20 para desbloquear as 20 frases desta face.';
-      previewBtn.style.display = 'none';
-    } else {
-      const lastIdx = state.lastPhraseByNum[String(selectedFace)] || 0;
-      const info = getPhraseData(selectedFace, lastIdx);
-      const times = state.discovered[String(selectedFace)];
-      detailTitle.textContent = selectedFace + ' · ' + info.title + ' (' + times + 'x · frase ' + info.index + '/20)';
-      detailMsg.textContent = info.msg;
-      previewBtn.style.display = 'inline-flex';
+      titleEl.textContent = 'SELECIONE UMA FACE';
+      countEl.textContent = Object.keys(state.discovered).length + '/20 FACES';
+      listEl.innerHTML = '<div class="empty-state">TOQUE EM QUALQUER NÚMERO ACIMA PARA INSPECCIONAR AS FRASES ADQUIRIDAS NO CODEX.</div>';
+      return;
     }
+
+    const entry = DB[selectedFace];
+    const key = String(selectedFace);
+    const unlockedSet = new Set(Array.isArray(state.unlockedPhrases[key]) ? state.unlockedPhrases[key] : []);
+    titleEl.textContent = String(selectedFace).padStart(2, '0') + ' // ' + entry.title;
+    countEl.textContent = unlockedSet.size + ' / ' + entry.phrases.length + ' ADQUIRIDAS';
+
+    const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+    // Sort: unlocked phrases first so user immediately sees acquired logs, followed by locked blurred entries
+    const indices = entry.phrases.map(function (_, idx) { return idx; });
+    indices.sort(function (a, b) {
+      const aU = unlockedSet.has(a) ? 0 : 1;
+      const bU = unlockedSet.has(b) ? 0 : 1;
+      if (aU !== bU) return aU - bU;
+      return a - b;
+    });
+
+    listEl.innerHTML = indices.map(function (idx) {
+      const isUnlocked = unlockedSet.has(idx);
+      const code = 'LOG #' + String(idx + 1).padStart(2, '0');
+      if (isUnlocked) {
+        return (
+          '<div class="codex-entry unlocked">' +
+            '<div class="codex-entry-top">' +
+              '<span class="codex-code">' + code + ' // DECODIFICADO</span>' +
+            '</div>' +
+            '<p class="codex-text">' + entry.phrases[idx] + '</p>' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="codex-entry locked">' +
+          '<div class="codex-entry-top">' +
+            '<span class="codex-code">' + code + ' // BLOQUEADO</span>' +
+            '<span class="codex-lock-badge">' + lockIcon + ' BLOQUEADO</span>' +
+          '</div>' +
+          '<p class="codex-text" aria-hidden="true">Dados criptografados aguardando rolagem diária para desbloqueio no arquivo UESC.</p>' +
+        '</div>'
+      );
+    }).join('');
   }
 
   function renderAll() {
     renderThemeAndSettings();
     renderRollView();
     renderHistoryView();
-    renderFacesView();
+    renderCodexView();
   }
 
   function switchTab(tabName) {
@@ -372,7 +489,7 @@
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        showToast('Texto copiado');
+        showToast('TEXTO COPIADO');
       }).catch(function () { fallbackCopy(text); });
     } else {
       fallbackCopy(text);
@@ -388,9 +505,9 @@
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('Texto copiado');
+      showToast('TEXTO COPIADO');
     } catch (e) {
-      showToast('Não foi possível copiar');
+      showToast('NÃO FOI POSSÍVEL COPIAR');
     }
     document.body.removeChild(ta);
   }
@@ -403,33 +520,42 @@
     const ctx = canvas.getContext('2d');
     const styles = getComputedStyle(document.documentElement);
 
-    const bg = styles.getPropertyValue('--bg').trim() || '#0c0e11';
-    const surface = styles.getPropertyValue('--surface').trim() || '#14171c';
-    const border = styles.getPropertyValue('--border').trim() || '#232831';
-    const text = styles.getPropertyValue('--text').trim() || '#eceef2';
-    const secondary = styles.getPropertyValue('--text-secondary').trim() || '#8a929e';
-    const accent = styles.getPropertyValue('--accent').trim() || '#c7b897';
+    const bg = styles.getPropertyValue('--bg').trim() || '#070809';
+    const surface = styles.getPropertyValue('--surface').trim() || '#0e1013';
+    const border = styles.getPropertyValue('--border-strong').trim() || '#37404c';
+    const text = styles.getPropertyValue('--text').trim() || '#f3f4ef';
+    const secondary = styles.getPropertyValue('--text-secondary').trim() || '#98a0ac';
+    const accent = styles.getPropertyValue('--accent').trim() || '#c2ff00';
+    const accentInk = styles.getPropertyValue('--accent-ink').trim() || '#070809';
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 720, 960);
+
+    // Marathon accent bar on left edge
+    ctx.fillStyle = accent;
+    ctx.fillRect(42, 48, 12, 864);
+
     ctx.strokeStyle = border;
     ctx.lineWidth = 2;
-    ctx.strokeRect(48, 48, 624, 864);
+    ctx.strokeRect(54, 48, 624, 864);
+
+    ctx.fillStyle = text;
+    ctx.font = '800 34px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('D20 DO DIA // ARCHIVE LOG', 92, 114);
 
     ctx.fillStyle = secondary;
-    ctx.font = '600 20px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('D20 DO DIA', 360, 122);
-    ctx.font = '400 18px JetBrains Mono, monospace';
-    ctx.fillText(formatLongDate(new Date()).toUpperCase(), 360, 158);
+    ctx.font = '500 18px "JetBrains Mono", monospace';
+    ctx.fillText(formatLongDate(new Date()), 92, 146);
 
+    // Geometric D20 emblem
     ctx.save();
-    ctx.translate(360, 385);
+    ctx.translate(366, 378);
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI / 3) * i - Math.PI / 2;
-      const x = Math.cos(a) * 142;
-      const y = Math.sin(a) * 142;
+      const x = Math.cos(a) * 144;
+      const y = Math.sin(a) * 144;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.closePath();
@@ -440,51 +566,57 @@
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(0, -96);
-    ctx.lineTo(92, 60);
-    ctx.lineTo(-92, 60);
+    ctx.moveTo(0, -98);
+    ctx.lineTo(94, 62);
+    ctx.lineTo(-94, 62);
     ctx.closePath();
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 4;
     ctx.stroke();
 
-    ctx.fillStyle = text;
-    ctx.font = '500 74px JetBrains Mono, monospace';
+    ctx.fillStyle = accent;
+    ctx.font = '800 96px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(todayRoll.value), 0, 14);
     ctx.restore();
 
+    // Tier pill
+    const tierTxt = info.tier.toUpperCase();
+    ctx.font = '700 16px "JetBrains Mono", monospace';
+    const pillW = ctx.measureText(tierTxt).width + 28;
     ctx.fillStyle = accent;
-    ctx.font = '600 18px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(info.tier.toUpperCase(), 360, 600);
+    ctx.fillRect(92, 566, pillW, 30);
+    ctx.fillStyle = accentInk;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tierTxt, 106, 581);
 
     ctx.fillStyle = text;
-    ctx.font = '600 36px Inter, sans-serif';
-    ctx.fillText(info.title, 360, 654);
+    ctx.font = '800 44px "Barlow Condensed", sans-serif';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(info.title.toUpperCase(), 92, 650);
 
     ctx.fillStyle = secondary;
-    ctx.font = '400 25px Inter, sans-serif';
+    ctx.font = '400 24px Inter, sans-serif';
     const words = info.msg.split(' ');
     let line = '';
-    let y = 710;
+    let y = 702;
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n] + ' ';
-      if (ctx.measureText(testLine).width > 520 && n > 0) {
-        ctx.fillText(line.trim(), 360, y);
+      if (ctx.measureText(testLine).width > 540 && n > 0) {
+        ctx.fillText(line.trim(), 92, y);
         line = words[n] + ' ';
-        y += 36;
+        y += 35;
       } else {
         line = testLine;
       }
     }
-    ctx.fillText(line.trim(), 360, y);
+    ctx.fillText(line.trim(), 92, y);
 
     ctx.fillStyle = secondary;
-    ctx.font = '400 17px JetBrains Mono, monospace';
-    const disc = Object.keys(state.discovered).length;
-    ctx.fillText(disc + '/20 faces  •  ' + state.streak + ' dias seguidos', 360, 868);
+    ctx.font = '500 16px "JetBrains Mono", monospace';
+    ctx.fillText('CODEX ' + getTotalUnlockedPhrases() + '/400  //  ' + state.streak + ' DIAS SEGUIDOS', 92, 870);
 
     return canvas.toDataURL('image/png');
   }
@@ -495,7 +627,7 @@
     theme: state.theme,
     canInteract: function () {
       if (!canRollNow()) {
-        showToast('Limite diário atingido. Use "Liberar rolagem de teste" abaixo.');
+        showToast('ROLAGEM DIÁRIA CONCLUÍDA — USE O MODO LIVRE P/ ROLAR');
         return false;
       }
       return true;
@@ -519,7 +651,7 @@
         playTone(260 + Math.min(count, 6) * 18, 0.045, 0.055);
         vibrate(10);
         const bEl = document.getElementById('arenaBounces');
-        bEl.textContent = count + (count === 1 ? ' quique' : ' quiques');
+        bEl.textContent = count + (count === 1 ? ' QUIQUE' : ' QUIQUES');
         bEl.classList.add('visible');
       }
     },
@@ -533,20 +665,27 @@
     diceEngine.showFace(initialToday.value, true);
   }
 
+  // Mode switcher events
+  document.querySelectorAll('[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (diceEngine && diceEngine.isBusy()) return;
+      rollMode = btn.getAttribute('data-mode');
+      if (rollMode === 'daily') {
+        const t = getTodayRoll();
+        if (t && diceEngine) diceEngine.showFace(t.value, false);
+      } else if (freeLastRoll && diceEngine) {
+        diceEngine.showFace(freeLastRoll.value, false);
+      }
+      renderRollView();
+    });
+  });
+
   document.getElementById('rollCtaBtn').addEventListener('click', function () {
     if (diceEngine && !diceEngine.isBusy()) diceEngine.triggerRoll();
   });
 
-  // Botão temporário de teste: 1º clique libera a arena para arrastar/jogar; 2º clique rola direto
-  document.getElementById('testRerollBtn').addEventListener('click', function () {
-    if (!diceEngine || diceEngine.isBusy()) return;
-    if (!state.testMode && !oneShotTestUnlocked) {
-      oneShotTestUnlocked = true;
-      renderRollView();
-      showToast('Teste liberado — arraste e jogue o D20');
-    } else {
-      diceEngine.triggerRoll();
-    }
+  document.getElementById('freeRollCtaBtn').addEventListener('click', function () {
+    if (diceEngine && !diceEngine.isBusy()) diceEngine.triggerRoll();
   });
 
   document.querySelectorAll('.nav-btn').forEach(function (btn) {
@@ -568,15 +707,8 @@
       state.theme = btn.getAttribute('data-theme-opt');
       saveState();
       renderThemeAndSettings();
-      showToast('Tema atualizado');
+      showToast('TEMA ATUALIZADO');
     });
-  });
-
-  document.getElementById('facePreviewRngBtn').addEventListener('click', function () {
-    if (selectedFace === null) return;
-    pickRandomPhraseIndex(selectedFace);
-    saveState();
-    renderFacesView();
   });
 
   document.getElementById('copyResultBtn').addEventListener('click', function () {
@@ -590,14 +722,6 @@
   document.getElementById('openConfigBtn').addEventListener('click', function () { configModal.classList.add('open'); });
   document.getElementById('closeConfigBtn').addEventListener('click', function () { configModal.classList.remove('open'); });
   configModal.addEventListener('click', function (e) { if (e.target === configModal) configModal.classList.remove('open'); });
-
-  document.getElementById('toggleTestMode').addEventListener('change', function (e) {
-    state.testMode = e.target.checked;
-    if (!state.testMode) oneShotTestUnlocked = false;
-    saveState();
-    renderRollView();
-    showToast(state.testMode ? 'Modo teste contínuo ativado' : 'Trava de 1 rolagem/dia ativada');
-  });
 
   document.getElementById('toggleSound').addEventListener('change', function (e) {
     state.sound = e.target.checked;
@@ -614,25 +738,27 @@
   resetBtn.addEventListener('click', function () {
     if (!confirmReset) {
       confirmReset = true;
-      resetBtn.textContent = 'Confirmar limpeza?';
-      setTimeout(function () { confirmReset = false; resetBtn.textContent = 'Limpar histórico'; }, 3000);
+      resetBtn.textContent = 'CONFIRMAR LIMPEZA TOTAL?';
+      setTimeout(function () { confirmReset = false; resetBtn.textContent = 'LIMPAR HISTÓRICO E CODEX'; }, 3000);
       return;
     }
     confirmReset = false;
-    resetBtn.textContent = 'Limpar histórico';
+    resetBtn.textContent = 'LIMPAR HISTÓRICO E CODEX';
     state.history = [];
     state.discovered = {};
+    state.unlockedPhrases = {};
     state.lastPhraseByNum = {};
     state.streak = 0;
     state.bestStreak = 0;
     state.lastRollDate = null;
+    freeLastRoll = null;
+    freeRecent = [];
     selectedFace = null;
-    oneShotTestUnlocked = false;
     saveState();
     if (diceEngine) diceEngine.showFace(20, true);
     renderAll();
     configModal.classList.remove('open');
-    showToast('Histórico limpo');
+    showToast('DADOS RESETADOS');
   });
 
   const shareModal = document.getElementById('shareModal');
@@ -654,7 +780,7 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    showToast('Imagem baixada');
+    showToast('CARD SALVO');
   });
 
   document.getElementById('nativeShareBtn').addEventListener('click', function () {

@@ -1,13 +1,14 @@
 # Changelog
 
+## v1.1.0 (2026-12-26)
+- Redesign completo na estética **Marathon (Graphic Realism)**: tipografia condensada (`Barlow Condensed` + `JetBrains Mono`), HUD técnico e 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal`, `Archive Mono`) integradas também ao dado D20 3D e ao card de compartilhamento.
+- Remoção do Modo Teste e do botão temporário de teste, substituídos pelo seletor **Rolagem diária** (1x/dia com frase e Codex) e **Modo livre** (rolagens livres exibindo somente o número).
+- Transformação da aba Faces em **Codex**: removido o sorteio manual de frases; agora cada face exibe as frases já conquistadas por RNG e mantém as bloqueadas borradas com ícone de cadeado, migrando automaticamente o progresso salvo anteriormente.
+- Bump de cache do Service Worker para `d20-do-dia-v1.1.0`.
+
 ## v1.0.1 (2026-12-25)
-- Dado 3D agora permanece exatamente no ponto onde termina o trajeto do lançamento, sem ser puxado de volta ao centro da tela.
-- Resultado passa a ler diretamente a face natural voltada para a câmera ao parar, eliminando qualquer troca de número no final da animação.
-- Trava diária real (1 rolagem por dia) ativada por padrão, mantendo o botão temporário `Liberar rolagem de teste` para validação antes da remoção na versão final.
-- Atualização do `README.md` com documentação completa para o repositório no GitHub e bump de cache do Service Worker (`v1.0.1`).
+- Dado 3D passa a parar exatamente no ponto final do trajeto, lendo a face natural voltada para a câmera sem trocar o número no final.
+- Trava diária real (1 rolagem por dia) ativada por padrão com botão temporário de teste.
 
 ## v1.0.0 (2026-12-25)
-- Lançamento inicial do **D20 do Dia** com visual fosco minimalista e 4 temas (`Grafite`, `Ardósia`, `Areia`, `Papel`).
-- Dado D20 3D em Three.js com 20 faces numeradas ao vivo, mecânica de arrastar/sacudir com limite de força (cap 100%) e física de quique nas bordas da arena.
-- Banco com 400 frases únicas (20 por número de 1 a 20) com sorteio RNG anti-repetição.
-- Histórico com filtro por faixa, coleção das 20 faces, card PNG para compartilhar e estrutura pronta para PWA no Cloudflare Workers.
+- Lançamento inicial do **D20 do Dia** com dado 3D em Three.js, física de quique nas bordas, 400 frases únicas e estrutura PWA para Cloudflare Workers.

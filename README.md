@@ -1,39 +1,19 @@
 # D20 do Dia
 
-Aplicativo web mobile-first (PWA) minimalista hospedado no **Cloudflare Workers**. A proposta é um ritual rápido e diário: abrir no celular, lançar um **D20 3D fosco** (arrastando, sacudindo para ganhar força e quicando nas bordas) e receber uma mensagem sorteada para o dia.
+Aplicativo web mobile-first (PWA) com estética **Graphic Realism (Marathon)** hospedado no **Cloudflare Workers**. Combine um ritual diário de rolagem de D20 em 3D com um **Codex** colecionável de 400 frases e um **Modo Livre** para rolar o dado sempre que quiser.
 
 ## Recursos principais
-- **Dado D20 3D real (Three.js):** 20 faces numeradas ao vivo, visual fosco minimalista e física com quique nas 4 bordas da arena. O dado para exatamente onde termina o trajeto, mantendo a face natural voltada para a tela.
-- **Mecânica de força limitada:** quanto mais você sacode antes de soltar, mais forte o lançamento — com teto rígido em `100%` para evitar quebras na física.
-- **400 frases únicas com RNG:** banco com 20 frases exclusivas para cada número (`1` a `20`) e sorteio anti-repetição.
-- **Trava de 1 rolagem por dia:** ativa por padrão, com contagem regressiva até a meia-noite e botão temporário de teste (`Liberar rolagem de teste`) para validação antes da versão final.
-- **4 temas foscos:** `Grafite`, `Ardósia`, `Areia` e `Papel` (modo claro), histórico filtrado por faixa, coleção das 20 faces e gerador de card PNG.
-
-## Estrutura do projeto
-```text
-d20-do-dia/
-├── README.md
-├── CHANGELOG.md
-├── wrangler.jsonc
-├── worker.js
-└── public/
-    ├── index.html
-    ├── manifest.json
-    ├── sw.js
-    ├── icon.svg
-    ├── css/
-    │   └── 01-main.css
-    └── js/
-        ├── 01-messages.js
-        ├── 02-dice3d.js
-        └── 03-app.js
-```
+- **Estética Marathon (Graphic Realism):** tipografia condensada industrial (`Barlow Condensed` + `JetBrains Mono`), grid técnico, bordas secas e 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal` e `Archive Mono`) aplicadas na interface e no dado 3D.
+- **Dois modos de jogo:**
+  - **Rolagem diária:** 1 rolagem por dia com contagem regressiva, frase sorteada via RNG e desbloqueio permanente no Codex.
+  - **Modo livre:** rolagens ilimitadas do D20 3D exibindo apenas o número sorteado (sem frases e sem afetar o Codex).
+- **Codex de 400 frases (20 por face):** ao tocar em qualquer face (`1` a `20`), as frases já conquistadas aparecem desbloqueadas enquanto as não obtidas permanecem borradas com cadeado.
+- **Dado D20 3D com física real:** arraste, sacuda para carregar impulso (teto 100%), quique nas 4 bordas e parada natural exatamente onde o trajeto termina.
 
 ## Deploy no Cloudflare Workers (via GitHub)
-1. Suba o conteúdo da pasta `d20-do-dia/` para um repositório no GitHub.
-2. No painel do Cloudflare, acesse **Workers & Pages → Create → Import a repository**.
-3. Selecione o repositório, mantenha **Build command** vazio e **Deploy command** como `npx wrangler deploy`.
-4. Abra o endereço `.workers.dev` no celular e use **Adicionar à tela inicial** para instalar como PWA em tela cheia.
+1. Suba os arquivos da raiz deste projeto para um repositório no GitHub.
+2. No Cloudflare, vá em **Workers & Pages → Create → Import a repository**.
+3. Mantenha **Build command** vazio e **Deploy command** como `npx wrangler deploy`.
+4. Abra a URL `.workers.dev` no celular e toque em **Adicionar à tela inicial**.
 
-## Histórico de versões
-Consulte o arquivo [CHANGELOG.md](./CHANGELOG.md).
+Veja o histórico de versões em [CHANGELOG.md](./CHANGELOG.md).

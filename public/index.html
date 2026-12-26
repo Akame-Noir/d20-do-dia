@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="grafite">
+<html lang="pt-BR" data-theme="volt">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0c0e11" />
+  <meta name="theme-color" content="#070809" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>D20 do Dia</title>
@@ -12,81 +12,103 @@
   <link rel="apple-touch-icon" href="/icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/01-main.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-          <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"></polygon>
-          <polygon points="12,6 18,16 6,16"></polygon>
-          <line x1="12" y1="2" x2="12" y2="6"></line>
-          <line x1="21" y1="7" x2="18" y2="16"></line>
-          <line x1="3" y1="7" x2="6" y2="16"></line>
-        </svg>
-        <span class="brand-title">D20 do Dia</span>
+        <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="brand-stack">
+          <span class="brand-title">D20 DO DIA</span>
+          <span class="brand-sub">SYS // RNG-20</span>
+        </div>
       </div>
       <div class="topbar-right">
-        <span class="streak-pill" id="headerStreak">0 dias</span>
-        <button type="button" class="icon-btn" id="openConfigBtn">Config</button>
+        <span class="streak-pill" id="headerStreak">0 DIAS</span>
+        <button type="button" class="icon-btn" id="openConfigBtn">CONFIG</button>
       </div>
     </header>
 
     <main class="main-content">
       <!-- TAB 1: ROLAR -->
       <section class="view active" id="view-roll">
+        <div class="mode-switch" role="tablist" aria-label="Modo de rolagem">
+          <button type="button" class="mode-btn active" data-mode="daily">Rolagem diária</button>
+          <button type="button" class="mode-btn" data-mode="free">Modo livre</button>
+        </div>
+
         <div class="roll-header">
+          <h1 class="roll-title" id="rollTitleHeading">Rolagem diária</h1>
           <div class="date-label" id="todayDateLabel"></div>
-          <h1 class="roll-title">Rolagem de hoje</h1>
         </div>
 
         <div class="arena-wrap" id="arenaWrap">
           <canvas class="arena-canvas" id="dice3dCanvas"></canvas>
           <div class="arena-hud-top">
-            <span class="arena-status" id="arenaStatus">Arraste, sacuda e solte o dado</span>
+            <span class="arena-status" id="arenaStatus">ARRASTE, SACUDA E SOLTE O D20</span>
             <span class="arena-bounces" id="arenaBounces"></span>
           </div>
         </div>
 
         <div class="force-row">
-          <span class="force-label">Força</span>
+          <span class="force-label">IMPULSO</span>
           <div class="force-track"><div class="force-fill" id="forceFill"></div></div>
           <span class="force-val" id="forceVal">0%</span>
         </div>
 
+        <!-- Daily Pre-Roll -->
         <div class="pre-roll-box" id="preRollBox">
-          <p class="pre-roll-text">Segure o D20 3D, sacuda para carregar força e jogue nas bordas — ou toque abaixo para rolar direto.</p>
-          <button type="button" class="btn btn-primary" id="rollCtaBtn">Rolar D20</button>
+          <p class="pre-roll-text">1 ROLAGEM POR DIA. SEGURE O D20, SACUDA P/ CARREGAR FORÇA E JOGUE NAS BORDAS.</p>
+          <button type="button" class="btn btn-primary" id="rollCtaBtn">ROLAR D20 DIÁRIO</button>
         </div>
 
+        <!-- Daily Result Card -->
         <div class="result-card" id="resultCard" style="display: none;">
           <div class="result-top">
-            <div class="result-number" id="resNum">—</div>
+            <div class="result-number" id="resNum">--</div>
             <div class="result-body">
               <div class="result-meta">
-                <span class="tier-badge" id="resTier">Equilíbrio</span>
-                <span class="phrase-index-badge" id="resPhraseIdx">frase 1/20</span>
-                <span class="new-badge" id="resNewBadge" style="display: none;">Nova face</span>
+                <span class="tier-badge" id="resTier">EQUILÍBRIO</span>
+                <span class="phrase-index-badge" id="resPhraseIdx">LOG #01/20</span>
+                <span class="new-badge" id="resNewBadge" style="display: none;">NOVO NO CODEX</span>
               </div>
               <div class="result-heading" id="resTitle">—</div>
               <p class="result-message" id="resMsg">—</p>
             </div>
           </div>
           <div class="result-actions">
-            <button type="button" class="btn btn-secondary" id="copyResultBtn">Copiar texto</button>
-            <button type="button" class="btn btn-primary" id="openShareBtn">Card p/ compartilhar</button>
+            <button type="button" class="btn btn-secondary" id="copyResultBtn">COPIAR TEXTO</button>
+            <button type="button" class="btn btn-primary" id="openShareBtn">GERAR CARD</button>
           </div>
         </div>
 
-        <div class="progress-block">
-          <div class="progress-label"><strong id="discoveredCount">0</strong> / 20 faces descobertas</div>
+        <!-- Free Mode Panel (Number Only — No Phrases) -->
+        <div id="freePanel" style="display: none;">
+          <div class="free-card">
+            <div class="free-num-block">
+              <div class="free-num" id="freeNumDisplay">--</div>
+              <div class="free-meta-col">
+                <span class="free-tag">MODO LIVRE // SEM FRASES</span>
+                <span class="free-sub" id="freeSubDisplay">ARRASTE, SACUDA E LANCE</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="freeRollCtaBtn" style="flex: 0 0 auto; padding: 10px 16px;">ROLAR</button>
+          </div>
+          <div class="free-recent-row" id="freeRecentRow"></div>
+        </div>
+
+        <!-- Daily Progress Footer -->
+        <div class="progress-block" id="dailyProgressBlock">
+          <div class="progress-row-head">
+            <span>FACES <strong id="discoveredCount">0</strong>/20</span>
+            <span id="codexSummaryCount">0/400 LOGS</span>
+          </div>
           <div class="face-bar" id="faceBar"></div>
           <div class="ritual-meta">
-            <span id="ritualStats">0 dias seguidos • recorde 0</span>
+            <span id="ritualStats">0 DIAS SEGUIDOS // REC 0</span>
             <span class="countdown" id="countdownText"></span>
-            <button type="button" class="text-link-btn" id="testRerollBtn" style="display: none;">Rolar novamente (modo teste)</button>
           </div>
         </div>
       </section>
@@ -95,30 +117,30 @@
       <section class="view" id="view-history">
         <div class="section-head">
           <h2 class="section-title">Histórico</h2>
-          <span class="section-sub" id="historyCountLabel">0 registros</span>
+          <span class="section-sub" id="historyCountLabel">0 REGISTROS</span>
         </div>
         <div class="filter-row" id="historyFilters">
           <button type="button" class="filter-pill active" data-filter="all">Todos</button>
-          <button type="button" class="filter-pill" data-filter="low">1–6</button>
-          <button type="button" class="filter-pill" data-filter="mid">7–13</button>
+          <button type="button" class="filter-pill" data-filter="low">01–06</button>
+          <button type="button" class="filter-pill" data-filter="mid">07–13</button>
           <button type="button" class="filter-pill" data-filter="high">14–20</button>
         </div>
         <div class="history-list" id="historyList"></div>
       </section>
 
-      <!-- TAB 3: FACES -->
-      <section class="view" id="view-faces">
+      <!-- TAB 3: CODEX -->
+      <section class="view" id="view-codex">
         <div class="section-head">
-          <h2 class="section-title">Faces</h2>
-          <span class="section-sub" id="facesProgressSub">0 / 20</span>
+          <h2 class="section-title">Codex</h2>
+          <span class="section-sub" id="facesProgressSub">0 / 400 DESBLOQUEADAS</span>
         </div>
         <div class="faces-grid" id="facesGrid"></div>
-        <div class="face-detail-card" id="faceDetailCard">
-          <div class="result-heading" id="faceDetailTitle">Selecione uma face</div>
-          <p class="result-message" id="faceDetailMsg">Cada número tem 20 frases próprias sorteadas por RNG.</p>
-          <div style="margin-top: 12px;">
-            <button type="button" class="btn btn-secondary" id="facePreviewRngBtn" style="display: none;">Sortear outra frase deste número</button>
+        <div class="codex-panel">
+          <div class="codex-header">
+            <div class="codex-title" id="codexFaceTitle">SELECIONE UMA FACE</div>
+            <div class="codex-count" id="codexFaceCount">0/20 FACES</div>
           </div>
+          <div class="codex-list" id="codexList"></div>
         </div>
       </section>
 
@@ -126,83 +148,83 @@
       <section class="view" id="view-style">
         <div class="section-head">
           <h2 class="section-title">Estilo</h2>
-          <span class="section-sub">fosco &amp; limpo</span>
+          <span class="section-sub">GRAPHIC REALISM</span>
         </div>
 
-        <div class="group-label">Tema visual</div>
+        <div class="group-label">Paleta Marathon</div>
         <div class="theme-grid" id="themeGrid">
-          <button type="button" class="theme-card" data-theme-opt="grafite">
+          <button type="button" class="theme-card" data-theme-opt="volt">
             <div class="swatch-row">
-              <span class="swatch" style="background:#0c0e11"></span>
-              <span class="swatch" style="background:#14171c"></span>
-              <span class="swatch" style="background:#c7b897"></span>
+              <span class="swatch" style="background:#070809"></span>
+              <span class="swatch" style="background:#c2ff00"></span>
+              <span class="swatch" style="background:#f3f4ef"></span>
             </div>
-            <div class="theme-name">Grafite</div>
-            <div class="theme-desc">Escuro fosco padrão</div>
+            <div class="theme-name">UESC Volt</div>
+            <div class="theme-desc">Preto + verde ácido</div>
           </button>
-          <button type="button" class="theme-card" data-theme-opt="ardosia">
+          <button type="button" class="theme-card" data-theme-opt="cobalt">
             <div class="swatch-row">
-              <span class="swatch" style="background:#0e1318"></span>
-              <span class="swatch" style="background:#151c24"></span>
-              <span class="swatch" style="background:#9bb4c9"></span>
+              <span class="swatch" style="background:#f4f4ee"></span>
+              <span class="swatch" style="background:#1232ff"></span>
+              <span class="swatch" style="background:#0a0b0e"></span>
             </div>
-            <div class="theme-name">Ardósia</div>
-            <div class="theme-desc">Cinza-azulado frio</div>
+            <div class="theme-name">Shell Cobalt</div>
+            <div class="theme-desc">Branco clínico + azul</div>
           </button>
-          <button type="button" class="theme-card" data-theme-opt="areia">
+          <button type="button" class="theme-card" data-theme-opt="signal">
             <div class="swatch-row">
-              <span class="swatch" style="background:#12110f"></span>
-              <span class="swatch" style="background:#1b1916"></span>
-              <span class="swatch" style="background:#cfb997"></span>
+              <span class="swatch" style="background:#08090b"></span>
+              <span class="swatch" style="background:#ff3b1f"></span>
+              <span class="swatch" style="background:#f5f5f2"></span>
             </div>
-            <div class="theme-name">Areia</div>
-            <div class="theme-desc">Escuro quente suave</div>
+            <div class="theme-name">Runner Signal</div>
+            <div class="theme-desc">Preto + laranja sinal</div>
           </button>
-          <button type="button" class="theme-card" data-theme-opt="papel">
+          <button type="button" class="theme-card" data-theme-opt="mono">
             <div class="swatch-row">
-              <span class="swatch" style="background:#f4f3ef"></span>
-              <span class="swatch" style="background:#ffffff"></span>
-              <span class="swatch" style="background:#3d3b36"></span>
+              <span class="swatch" style="background:#0b0c0e"></span>
+              <span class="swatch" style="background:#e8eae4"></span>
+              <span class="swatch" style="background:#5a606a"></span>
             </div>
-            <div class="theme-name">Papel</div>
-            <div class="theme-desc">Claro minimalista</div>
+            <div class="theme-name">Archive Mono</div>
+            <div class="theme-desc">Monocromático técnico</div>
           </button>
         </div>
 
-        <div class="group-label">Sobre o banco de mensagens</div>
+        <div class="group-label">Protocolo do Codex</div>
         <div class="info-box">
-          São <strong>400 frases únicas</strong> (20 para cada número de 1 a 20). Toda vez que um número cai, o sistema sorteia uma frase aleatória com proteção anti-repetição para não repetir a última exibida naquele número.
+          O CODEX ACUMULA 400 FRASES ÚNICAS (20 POR FACE). SOMENTE A ROLAGEM DIÁRIA DESBLOQUEIA NOVAS ENTRADAS VIA RNG — AS RESTANTES PERMANECEM CRIPTOGRAFADAS ATÉ SEREM SORTEADAS.
         </div>
       </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Navegação principal">
       <button type="button" class="nav-btn active" data-tab="roll">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
           <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"></polygon>
           <polygon points="12,7 17,15 7,15"></polygon>
         </svg>
         <span>Rolar</span>
       </button>
       <button type="button" class="nav-btn" data-tab="history">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <line x1="4" y1="6" x2="20" y2="6"></line>
           <line x1="4" y1="12" x2="16" y2="12"></line>
           <line x1="4" y1="18" x2="12" y2="18"></line>
         </svg>
         <span>Histórico</span>
       </button>
-      <button type="button" class="nav-btn" data-tab="faces">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      <button type="button" class="nav-btn" data-tab="codex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
         </svg>
-        <span>Faces</span>
+        <span>Codex</span>
       </button>
       <button type="button" class="nav-btn" data-tab="style">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path>
         </svg>
@@ -211,27 +233,17 @@
     </nav>
   </div>
 
-  <!-- Config Modal -->
+  <!-- Config Modal (Sem Modo Teste!) -->
   <div class="modal-backdrop" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configModalTitle">
     <div class="modal-sheet">
       <div class="modal-head">
         <h3 class="modal-title" id="configModalTitle">Configurações</h3>
-        <button type="button" class="icon-btn" id="closeConfigBtn">Fechar</button>
-      </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-title">Modo teste</div>
-          <div class="setting-desc">Libera rolagens ilimitadas para testar o 3D e as 400 frases agora.</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="toggleTestMode" />
-          <span class="slider"></span>
-        </label>
+        <button type="button" class="icon-btn" id="closeConfigBtn">FECHAR</button>
       </div>
       <div class="setting-row">
         <div>
           <div class="setting-title">Som discreto</div>
-          <div class="setting-desc">Toque suave ao sacudir, quicar nas bordas e parar.</div>
+          <div class="setting-desc">Toques táteis ao sacudir, quicar e finalizar o dado.</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggleSound" />
@@ -241,7 +253,7 @@
       <div class="setting-row">
         <div>
           <div class="setting-title">Vibração no celular</div>
-          <div class="setting-desc">Resposta tátil curta nos quiques e no resultado.</div>
+          <div class="setting-desc">Pulso curto nas batidas de borda e no resultado.</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggleVibrate" />
@@ -249,7 +261,7 @@
         </label>
       </div>
       <div style="margin-top: 16px; display: flex; gap: 8px;">
-        <button type="button" class="btn btn-danger" id="resetDataBtn">Limpar histórico</button>
+        <button type="button" class="btn btn-danger" id="resetDataBtn">LIMPAR HISTÓRICO E CODEX</button>
       </div>
     </div>
   </div>
@@ -259,14 +271,14 @@
     <div class="modal-sheet">
       <div class="modal-head">
         <h3 class="modal-title" id="shareModalTitle">Card do dia</h3>
-        <button type="button" class="icon-btn" id="closeShareBtn">Fechar</button>
+        <button type="button" class="icon-btn" id="closeShareBtn">FECHAR</button>
       </div>
       <div class="share-canvas-wrap">
         <img id="sharePreviewImg" class="share-preview-img" alt="Card da rolagem do dia" />
       </div>
       <div style="display: flex; gap: 8px;">
-        <button type="button" class="btn btn-secondary" id="downloadCardBtn">Baixar PNG</button>
-        <button type="button" class="btn btn-primary" id="nativeShareBtn">Compartilhar</button>
+        <button type="button" class="btn btn-secondary" id="downloadCardBtn">BAIXAR PNG</button>
+        <button type="button" class="btn btn-primary" id="nativeShareBtn">COMPARTILHAR</button>
       </div>
     </div>
   </div>

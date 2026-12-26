@@ -1,9 +1,9 @@
 (function () {
   const THEME_PALETTES = {
-    grafite: { bg: 0x14171c, face: '#1c2129', faceAlt: '#171b22', edge: '#3a4250', num: '#eceef2', accent: '#c7b897' },
-    ardosia: { bg: 0x151c24, face: '#1e2834', faceAlt: '#18212b', edge: '#3d5064', num: '#edf3f8', accent: '#9bb4c9' },
-    areia:   { bg: 0x1b1916, face: '#26221d', faceAlt: '#201d19', edge: '#4a433a', num: '#f2efe9', accent: '#cfb997' },
-    papel:   { bg: 0xffffff, face: '#eae7df', faceAlt: '#e1ddd3', edge: '#b5b1a5', num: '#181817', accent: '#3d3b36' }
+    volt:   { bg: 0x0e1013, face: '#14171c', faceAlt: '#0f1216', edge: '#343c47', edgeHi: '#c2ff00', num: '#f3f4ef', accent: '#c2ff00' },
+    cobalt: { bg: 0xffffff, face: '#eeeee7', faceAlt: '#e4e4dc', edge: '#a5a79e', edgeHi: '#1232ff', num: '#0a0b0e', accent: '#1232ff' },
+    signal: { bg: 0x111317, face: '#181b21', faceAlt: '#13151a', edge: '#3a404c', edgeHi: '#ff3b1f', num: '#f5f5f2', accent: '#ff3b1f' },
+    mono:   { bg: 0x131519, face: '#1b1e24', faceAlt: '#15181d', edge: '#3d434e', edgeHi: '#e8eae4', num: '#f0f1ee', accent: '#e8eae4' }
   };
 
   function createFaceTexture(num, palette, alt) {
@@ -16,24 +16,32 @@
     ctx.fillStyle = alt ? palette.faceAlt : palette.face;
     ctx.fillRect(0, 0, size, size);
 
+    // Outer technical triangle border
     ctx.beginPath();
     ctx.moveTo(size * 0.5, size * 0.06);
     ctx.lineTo(size * 0.06, size * 0.86);
     ctx.lineTo(size * 0.94, size * 0.86);
     ctx.closePath();
-    ctx.strokeStyle = palette.edge;
-    ctx.lineWidth = 4;
+    const isExtreme = (num === 20 || num === 1);
+    ctx.strokeStyle = isExtreme ? palette.edgeHi : palette.edge;
+    ctx.lineWidth = isExtreme ? 6 : 4;
     ctx.stroke();
 
-    const isExtreme = (num === 20 || num === 1);
+    // Micro Marathon apex tick mark
+    ctx.fillStyle = isExtreme ? palette.accent : palette.edge;
+    ctx.fillRect(size * 0.5 - 3, size * 0.16, 6, 12);
+
+    // Bold condensed Marathon-style numeral
     ctx.fillStyle = isExtreme ? palette.accent : palette.num;
-    ctx.font = '600 74px "JetBrains Mono", monospace';
+    ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(num), size * 0.5, size * 0.585);
 
+    // Clear bar under 6 and 9
     if (num === 6 || num === 9) {
-      ctx.fillRect(size * 0.5 - 16, size * 0.725, 32, 4);
+      ctx.fillStyle = palette.accent;
+      ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -52,9 +60,9 @@
     const onRollEnd = options.onRollEnd || function () {};
     const canInteract = options.canInteract || function () { return true; };
 
-    let palette = THEME_PALETTES[options.theme] || THEME_PALETTES.grafite;
+    let palette = THEME_PALETTES[options.theme] || THEME_PALETTES.volt;
     let width = arenaEl.clientWidth || 360;
-    let height = arenaEl.clientHeight || 278;
+    let height = arenaEl.clientHeight || 274;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(palette.bg);
@@ -71,12 +79,12 @@
       return createFallback2DEngine(options);
     }
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.82);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.86);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.34);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.3);
     keyLight.position.set(4, 6, 8);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0xffffff, 0.16);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.14);
     rimLight.position.set(-5, -4, 4);
     scene.add(rimLight);
 
@@ -139,32 +147,16 @@
 
     const dieMesh = new THREE.Mesh(nonIndexed, materials);
     const edgesGeom = new THREE.EdgesGeometry(nonIndexed, 1);
-    const edgesMat = new THREE.LineBasicMaterial({ color: palette.edge, transparent: true, opacity: 0.7 });
+    const edgesMat = new THREE.LineBasicMaterial({ color: palette.edgeHi, transparent: true, opacity: 0.42 });
     const edgeLines = new THREE.LineSegments(edgesGeom, edgesMat);
     dieMesh.add(edgeLines);
     scene.add(dieMesh);
 
     let boundX = 2.6;
     let boundY = 1.9;
-    function updateBounds() {
-      width = arenaEl.clientWidth || 360;
-      height = arenaEl.clientHeight || 278;
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height, false);
-
-      const vFovRad = (camera.fov * Math.PI) / 180;
-      const halfH = Math.tan(vFovRad / 2) * camera.position.z;
-      const halfW = halfH * camera.aspect;
-      boundX = Math.max(0.8, halfW - RADIUS * 1.06);
-      boundY = Math.max(0.6, halfH - RADIUS * 1.06);
-      posX = Math.max(-boundX, Math.min(boundX, posX));
-      posY = Math.max(-boundY, Math.min(boundY, posY));
-    }
-
     const MAX_CHARGE = 1.0;
     const MAX_SPEED = 24.0;
-    let mode = 'idle'; // 'idle' | 'dragging' | 'throwing' | 'settling'
+    let mode = 'idle';
     let posX = 0, posY = 0;
     let velX = 0, velY = 0;
     let angX = 0, angY = 0, angZ = 0;
@@ -179,6 +171,22 @@
     let totalDragDist = 0;
     let lastShakeTick = 0;
     let settleTimer = 0;
+
+    function updateBounds() {
+      width = arenaEl.clientWidth || 360;
+      height = arenaEl.clientHeight || 274;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+
+      const vFovRad = (camera.fov * Math.PI) / 180;
+      const halfH = Math.tan(vFovRad / 2) * camera.position.z;
+      const halfW = halfH * camera.aspect;
+      boundX = Math.max(0.8, halfW - RADIUS * 1.06);
+      boundY = Math.max(0.6, halfH - RADIUS * 1.06);
+      posX = Math.max(-boundX, Math.min(boundX, posX));
+      posY = Math.max(-boundY, Math.min(boundY, posY));
+    }
 
     updateBounds();
     dieMesh.quaternion.copy(faceQuats[20]);
@@ -241,7 +249,7 @@
       angZ = (Math.random() - 0.5) * spinBoost;
 
       onRollStart(clampedEnergy);
-      onStatus('Rolando...');
+      onStatus('EXECUTANDO ROLAGEM...');
     }
 
     arenaEl.addEventListener('pointerdown', function (e) {
@@ -263,7 +271,7 @@
       lastPy = w.y;
       lastPt = performance.now();
       onChargeChange(charge);
-      onStatus('Sacuda para ganhar força e solte');
+      onStatus('CARREGANDO IMPULSO — SOLTE P/ LANÇAR');
     });
 
     arenaEl.addEventListener('pointermove', function (e) {
@@ -382,7 +390,6 @@
         const speed = Math.hypot(velX, velY);
         const spin = Math.hypot(angX, angY, angZ);
         if (speed < 0.75 && spin < 2.2) {
-          // Lock the EXACT face currently facing the camera — never changes number!
           landedFace = detectFrontFace();
           targetQuat = faceQuats[landedFace].clone();
           velX = 0;
@@ -392,9 +399,7 @@
         }
       } else if (mode === 'settling') {
         settleTimer += dt;
-        // Stay right at (posX, posY) — only straighten the winning face gently in place
         dieMesh.quaternion.slerp(targetQuat, Math.min(1, dt * 11.0));
-
         const angleDiff = dieMesh.quaternion.angleTo(targetQuat);
         if (angleDiff < 0.015 || settleTimer > 0.65) {
           dieMesh.quaternion.copy(targetQuat);
@@ -405,13 +410,24 @@
         }
       }
 
-      // Always keep the die where it actually stopped
       dieMesh.position.set(posX, posY, 0);
       renderer.render(scene, camera);
     }
 
     requestAnimationFrame(animate);
     window.addEventListener('resize', updateBounds);
+
+    // Re-render face textures once webfonts finish loading so Barlow Condensed renders crisp on the 3D die
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        for (let i = 0; i < materials.length; i++) {
+          const oldMap = materials[i].map;
+          materials[i].map = createFaceTexture(i + 1, palette, i % 2 === 1);
+          materials[i].needsUpdate = true;
+          if (oldMap) oldMap.dispose();
+        }
+      });
+    }
 
     return {
       triggerRoll: function () {
@@ -429,9 +445,9 @@
         dieMesh.quaternion.copy(targetQuat);
       },
       setTheme: function (themeKey) {
-        palette = THEME_PALETTES[themeKey] || THEME_PALETTES.grafite;
+        palette = THEME_PALETTES[themeKey] || THEME_PALETTES.volt;
         scene.background = new THREE.Color(palette.bg);
-        edgesMat.color.set(palette.edge);
+        edgesMat.color.set(palette.edgeHi);
         for (let i = 0; i < materials.length; i++) {
           const oldMap = materials[i].map;
           materials[i].map = createFaceTexture(i + 1, palette, i % 2 === 1);
@@ -451,10 +467,10 @@
     let currentNum = 20;
     function draw() {
       const w = canvas.width = options.arenaEl.clientWidth || 360;
-      const h = canvas.height = options.arenaEl.clientHeight || 278;
+      const h = canvas.height = options.arenaEl.clientHeight || 274;
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#eceef2';
-      ctx.font = '600 44px JetBrains Mono, monospace';
+      ctx.fillStyle = '#c2ff00';
+      ctx.font = '800 56px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(currentNum), w / 2, h / 2);

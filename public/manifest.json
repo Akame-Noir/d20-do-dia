@@ -1,12 +1,12 @@
 {
   "name": "D20 do Dia",
   "short_name": "D20 do Dia",
-  "description": "Role um D20 3D por dia e receba sua mensagem diária.",
+  "description": "PWA minimalista estilo Marathon com D20 3D, Modo Livre e Codex de 400 frases.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0c0e11",
-  "theme_color": "#0c0e11",
+  "background_color": "#070809",
+  "theme_color": "#070809",
   "icons": [
     {
       "src": "/icon.svg",
