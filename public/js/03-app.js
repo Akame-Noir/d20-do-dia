@@ -148,23 +148,182 @@
     return total;
   }
 
-  function playTone(freq, dur, vol) {
-    if (!state.sound) return;
+  let noiseBuffer = null;
+  let currentCharge = 0;
+
+  function getAudioCtx() {
+    if (!state.sound) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC) return null;
       if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      if (!noiseBuffer) {
+        const len = Math.floor(audioCtx.sampleRate * 0.25);
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playMarathonShakeTick(charge) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const c = Math.max(0, Math.min(1, charge || 0));
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2400 + c * 1800, now);
+      bp.Q.setValueAtTime(3.2, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.032, now);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.018);
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.frequency.setValueAtTime(760 + c * 920 + Math.random() * 90, now);
+      osc.frequency.exponentialRampToValueAtTime(520 + c * 620, now + 0.022);
+      gain.gain.setValueAtTime(0.022, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.026);
+    } catch (e) {}
+  }
+
+  function playMarathonLaunch() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(520, now);
+      bp.frequency.exponentialRampToValueAtTime(2100, now + 0.085);
+      bp.Q.setValueAtTime(1.8, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.055, now);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.1);
+
+      const sub = ctx.createOscillator();
+      const sGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(165, now);
+      sub.frequency.exponentialRampToValueAtTime(62, now + 0.07);
+      sGain.gain.setValueAtTime(0.06, now);
+      sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+      sub.connect(sGain);
+      sGain.connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.08);
+    } catch (e) {}
+  }
+
+  function playMarathonBounce(count) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const step = Math.min(count || 1, 7);
+      const pitchBoost = 1 + step * 0.055;
+
+      // 1) Ceramic/carbon composite shell impact transient
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1750 * pitchBoost, now);
+      bp.Q.setValueAtTime(2.6, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.095, now);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.032);
+
+      // 2) Hollow synth-polymer body resonance (Marathon shell clack)
+      const body = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(340 * pitchBoost, now);
+      body.frequency.exponentialRampToValueAtTime(135 * pitchBoost, now + 0.055);
+      bGain.gain.setValueAtTime(0.075, now);
+      bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      body.connect(bGain);
+      bGain.connect(ctx.destination);
+      body.start(now);
+      body.stop(now + 0.065);
+
+      // 3) Crisp HUD telemetry hit-marker micro-ping
+      const ping = ctx.createOscillator();
+      const pGain = ctx.createGain();
+      ping.type = 'sine';
+      ping.frequency.setValueAtTime(1920 * pitchBoost, now + 0.004);
+      ping.frequency.exponentialRampToValueAtTime(1480 * pitchBoost, now + 0.032);
+      pGain.gain.setValueAtTime(0.028, now + 0.004);
+      pGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+      ping.connect(pGain);
+      pGain.connect(ctx.destination);
+      ping.start(now + 0.004);
+      ping.stop(now + 0.04);
+    } catch (e) {}
+  }
+
+  function playMarathonLock(value) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const playPip = function (freq, startOffset, dur, vol, type) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(vol, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur + 0.005);
+      };
+
+      if (value === 20) {
+        playPip(880, 0.0, 0.075, 0.055, 'triangle');
+        playPip(1318.5, 0.055, 0.085, 0.06, 'triangle');
+        playPip(1760, 0.115, 0.18, 0.065, 'sine');
+        playPip(2637, 0.12, 0.14, 0.025, 'sine');
+      } else if (value === 1) {
+        playPip(310, 0.0, 0.07, 0.055, 'sawtooth');
+        playPip(185, 0.065, 0.09, 0.055, 'sawtooth');
+        playPip(105, 0.14, 0.14, 0.06, 'triangle');
+      } else {
+        playPip(125, 0.0, 0.045, 0.05, 'triangle');
+        playPip(920, 0.01, 0.042, 0.04, 'sine');
+        playPip(1380, 0.058, 0.068, 0.045, 'sine');
+      }
     } catch (e) {}
   }
 
@@ -386,7 +545,7 @@
   }
 
   function handleRollComplete(value, bounces) {
-    playTone(value === 20 ? 540 : value === 1 ? 150 : 340, 0.1, 0.07);
+    playMarathonLock(value);
     vibrate(value === 20 ? [20, 40, 25] : 18);
 
     if (rollMode === 'free') {
@@ -813,6 +972,7 @@
       return true;
     },
     onChargeChange: function (val) {
+      currentCharge = val || 0;
       const pct = Math.round(val * 100);
       document.getElementById('forceFill').style.width = pct + '%';
       document.getElementById('forceVal').textContent = pct + '%';
@@ -822,13 +982,13 @@
     },
     onRollStart: function () {
       document.getElementById('arenaBounces').classList.remove('visible');
-      playTone(230, 0.04, 0.04);
+      playMarathonLaunch();
     },
     onBounce: function (count, isShakeTick) {
       if (isShakeTick) {
-        playTone(170 + Math.random() * 50, 0.02, 0.025);
+        playMarathonShakeTick(currentCharge);
       } else {
-        playTone(260 + Math.min(count, 6) * 18, 0.045, 0.055);
+        playMarathonBounce(count);
         vibrate(10);
         const bEl = document.getElementById('arenaBounces');
         bEl.textContent = count + (count === 1 ? ' QUIQUE' : ' QUIQUES');
