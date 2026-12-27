@@ -144,6 +144,25 @@
               <button type="button" class="btn btn-secondary rogue-mini-btn" id="rogueRestartMiniBtn" title="Reiniciar Run">NOVA RUN</button>
             </div>
 
+            <!-- Terminal de Sangue: troque vidas excedentes por poder -->
+            <div class="blood-terminal">
+              <div class="bt-head">TERMINAL DE SANGUE // TROQUE VIDAS POR PODER</div>
+              <div class="bt-grid">
+                <button type="button" class="bt-btn" id="bloodOverdriveBtn" title="Dobra os pontos da próxima rolagem">
+                  <span class="bt-name">⚡ SOBRECARGA ×2</span>
+                  <span class="bt-cost">-3 VIDAS</span>
+                </button>
+                <button type="button" class="bt-btn" id="bloodShieldBtn" title="Forja 1 Escudo Anti-Wipe (máx. 3)">
+                  <span class="bt-name">🛡 FORJAR ESCUDO</span>
+                  <span class="bt-cost">-4 VIDAS</span>
+                </button>
+                <button type="button" class="bt-btn bt-legend" id="bloodCapsuleBtn" title="Abre draft extra só com cartas Épicas, Caos ou Lendárias">
+                  <span class="bt-name">★ CÁPSULA RARA</span>
+                  <span class="bt-cost">-5 VIDAS</span>
+                </button>
+              </div>
+            </div>
+
             <div class="rogue-gameover-card" id="rogueGameOver" style="display:none;">
               <div class="rgo-title" id="rogueGoTitle">FALHA CRÍTICA [1] // WIPE DE RUN</div>
               <div class="rgo-meta" id="rogueGoMeta">RODADAS: 0 · PONTOS: 0</div>
@@ -193,24 +212,24 @@
               <div class="ric-title">COMO FUNCIONA // PROTOCOLO ROGUELIKE</div>
               <div class="ric-grid">
                 <div class="ric-item">
-                  <strong>1. VIDAS EXPANSÍVEIS (COMEÇA COM 5)</strong>
-                  <p>Cada lançamento do D20 consome <b>1 Vida</b>. Cartas de cura podem aumentar suas vidas sem limite máximo (6, 10, 15...). Se suas vidas chegarem a 0, a run termina.</p>
+                  <strong>1. PRESSÃO DOS SETORES (ESCALADA DE RISCO)</strong>
+                  <p>A cada <b>5 rodadas</b> você sobe de Setor. No Setor 1 cada lance custa <b>1 Vida</b>; no Setor 2 custa <b>2 Vidas</b>; no Setor 3 custa <b>3 Vidas</b> e assim por diante! Fechar um Setor garante <b>+1 Reroll</b> e um draft de alta raridade.</p>
                 </div>
                 <div class="ric-item">
-                  <strong>2. REGRA DO 1 (WIPE) &amp; ESCUDO ANTI-1</strong>
-                  <p>Se o D20 principal cair em <b>1</b>, sua run é resetada imediatamente — a menos que você tenha um <b>Escudo Anti-1</b>. O escudo quebra, anula o wipe e você continua vivo!</p>
+                  <strong>2. ZONA DE WIPE &amp; TETO DE 3 ESCUDOS</strong>
+                  <p>Nos Setores 1–2, cair em <b>[1]</b> dá wipe na run. Nos Setores 3–4 a zona cresce para <b>[1–2]</b>, e no Setor 5+ para <b>[1–3]</b>! Um <b>Escudo Anti-Wipe</b> (máx. <b>3/3</b>) quebra e salva sua run.</p>
                 </div>
                 <div class="ric-item">
-                  <strong>3. PONTUAÇÃO = DADOS × BUFFS</strong>
-                  <p>Os pontos da rodada são exatamente a <b>soma dos números sorteados nos dados</b>. Para alcançar pontuações altas, combine cartas de <b>dados simultâneos</b> (2×D20, D12, 2×D6) com cartas de <b>multiplicador</b>.</p>
+                  <strong>3. TERMINAL DE SANGUE (GASTE VIDAS POR PODER)</strong>
+                  <p>Sobrou vida? Queime no <b>Terminal de Sangue</b> antes de rolar: <b>-3 Vidas</b> ativa <b>×2 na rodada</b>, <b>-4 Vidas</b> forja <b>+1 Escudo</b> e <b>-5 Vidas</b> abre uma <b>Cápsula Rara</b> (draft extra só com cartas Épicas/Caos/Lendárias)!</p>
                 </div>
                 <div class="ric-item">
-                  <strong>4. DRAFT DE 3 CARTAS + REROLL</strong>
-                  <p>Após cada rodada sobrevivida, escolha <b>1 entre 3 cartas</b>: a primeira é sempre a carta exclusiva da face sorteada + 2 aleatórias do catálogo de 36 cartas. Você começa toda run com <b>1 Troca (Reroll)</b> para renovar as 3 opções.</p>
+                  <strong>4. PONTUAÇÃO = DADOS × BUFFS</strong>
+                  <p>A pontuação da rodada é exatamente a <b>soma dos dados lançados</b> multiplicada pelos seus buffs. Combine dados extras (2×D20, D12, 2×D6) com cartas de multiplicador e Sobrecarga de Sangue.</p>
                 </div>
                 <div class="ric-item">
                   <strong>5. PLACAR GLOBAL TOP 10</strong>
-                  <p>Logado na sua <b>CONTA</b>, seu maior recorde de pontos e a rodada alcançada entram automaticamente no <b>Placar Top 10</b> para disputar com outros jogadores.</p>
+                  <p>Logado na sua <b>CONTA</b>, seu maior recorde de pontos e a rodada alcançada entram automaticamente no <b>Placar Top 10</b>.</p>
                 </div>
               </div>
             </div>

@@ -787,7 +787,7 @@ async function handleApi(request, env, url) {
     const round = Math.max(0, Math.floor(Number(body.round) || 0));
     const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
 
-    if (score <= 0 || round <= 0 || score > 50000000 || round > 5000) {
+    if (score <= 0 || round <= 0 || score > 999999999999 || round > 5000) {
       return jsonRes({ error: 'Pontuação inválida.' }, 400);
     }
 

@@ -2635,3 +2635,67 @@ body {
   0%, 55% { left: -120%; }
   100% { left: 160%; }
 }
+
+
+/* ==================== BLOOD TERMINAL (v2.0.0) ==================== */
+.blood-terminal {
+  background: var(--surface);
+  border: 1px solid rgba(255, 45, 78, 0.35);
+  padding: 8px;
+  margin-bottom: 9px;
+}
+.bt-head {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
+  color: #fb7185;
+  margin-bottom: 6px;
+}
+.bt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.bt-btn {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 7px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.14s, background 0.14s, transform 0.12s;
+}
+.bt-btn:hover:not(:disabled) {
+  border-color: #fb7185;
+  background: rgba(255, 45, 78, 0.1);
+  transform: translateY(-1px);
+}
+.bt-btn.armed {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+}
+.bt-btn.bt-legend:hover:not(:disabled) {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.1);
+}
+.bt-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+.bt-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.bt-cost {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  color: #fb7185;
+  font-weight: 600;
+}
+.bt-btn.armed .bt-cost { color: var(--accent); }
