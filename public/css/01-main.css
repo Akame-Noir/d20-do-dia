@@ -2699,3 +2699,47 @@ body {
   font-weight: 600;
 }
 .bt-btn.armed .bt-cost { color: var(--accent); }
+
+/* ==================== BLOOD TERMINAL v2.1.0 + OVERLOAD DRAIN + TOP 10 SYNC ==================== */
+.bt-btn.bt-eternal {
+  border-color: rgba(249, 115, 22, 0.45);
+}
+.bt-btn.bt-eternal .bt-name {
+  color: #fb923c;
+}
+.blood-terminal.overload {
+  border-color: #f97316;
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.22);
+}
+.blood-terminal.overload .bt-head {
+  color: #fb923c;
+  font-weight: 700;
+}
+.rogue-stat.overload {
+  border-color: #f97316;
+  background: rgba(249, 115, 22, 0.10);
+}
+.rogue-stat.overload .rstat-val {
+  color: #fb923c;
+}
+.rgo-sync {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  margin: 6px 0 10px;
+  color: var(--accent);
+}
+.rgo-sync.err {
+  color: #fb7185;
+}
+.rgo-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.rogue-lb-btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}

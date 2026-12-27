@@ -7,6 +7,7 @@
 (function () {
   const ROGUE_SAVE_KEY = 'd20_roguelike_run_v4';
   const MAX_SHIELDS = 3;
+  const LIFE_SAFE_CAP = 10;
 
   const ICONS = {
     phoenix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/><path d="M12 8v5m-2.5-2.5h5"/></svg>',
@@ -96,6 +97,8 @@
       mult: 1,
       nextMultBoost: 1,
       bloodOverdrive: false,
+      bloodExtraD20: 0,
+      bloodWipeImmune: false,
       lastMainVal: 0,
       emergencyCharges: 0,
       cards: {},
@@ -134,13 +137,21 @@
     return (run.cards && run.cards[id]) ? run.cards[id] : 0;
   }
 
-  // Sector Pressure System (every 5 rounds = next Sector!)
+  // Sector Pressure + High-Life Overload Drain (>10 lives = +1 drain per 4 excess lives)
+  function getExcessLifeDrain(livesCount) {
+    const lv = typeof livesCount === 'number' ? livesCount : run.lives;
+    if (lv <= LIFE_SAFE_CAP) return 0;
+    return Math.ceil((lv - LIFE_SAFE_CAP) / 4);
+  }
+
   function getSectorInfo(nextRoundNum) {
     const r = typeof nextRoundNum === 'number' ? nextRoundNum : (run.round + 1);
     const sector = Math.floor((r - 1) / 5) + 1;
     const rollCost = sector; // Setor 1 = 1 vida, Setor 2 = 2 vidas, Setor 3 = 3 vidas...
+    const excessDrain = getExcessLifeDrain(run.lives);
+    const totalCost = rollCost + excessDrain;
     const wipeMaxFace = sector >= 5 ? 3 : sector >= 3 ? 2 : 1; // Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3]
-    return { sector: sector, rollCost: rollCost, wipeMaxFace: wipeMaxFace };
+    return { sector: sector, rollCost: rollCost, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace };
   }
 
   function addShields(amount) {
@@ -339,6 +350,44 @@
       return;
     }
 
+    if (action === 'extra_d20') {
+      if (run.lives <= 3) {
+        if (bridge && bridge.showToast) bridge.showToast('PRECISA DE PELO MENOS 4 VIDAS (CUSTA 3)');
+        return;
+      }
+      run.lives -= 3;
+      run.bloodExtraD20 = (run.bloodExtraD20 || 0) + 1;
+      saveRun();
+      if (bridge) {
+        if (bridge.playExtraDice) bridge.playExtraDice(1);
+        if (bridge.triggerGlitch) bridge.triggerGlitch('normal');
+        if (bridge.showToast) bridge.showToast('SANGUE QUEIMADO (-3 VIDAS): +' + run.bloodExtraD20 + ' D20 EXTRA NA PRÓXIMA!');
+      }
+      render();
+      return;
+    }
+
+    if (action === 'immunity') {
+      if (run.bloodWipeImmune) {
+        if (bridge && bridge.showToast) bridge.showToast('IMUNIDADE A WIPE JÁ ESTÁ ARMADA!');
+        return;
+      }
+      if (run.lives <= 4) {
+        if (bridge && bridge.showToast) bridge.showToast('PRECISA DE PELO MENOS 5 VIDAS (CUSTA 4)');
+        return;
+      }
+      run.lives -= 4;
+      run.bloodWipeImmune = true;
+      saveRun();
+      if (bridge) {
+        if (bridge.playShield) bridge.playShield();
+        if (bridge.triggerGlitch) bridge.triggerGlitch('normal');
+        if (bridge.showToast) bridge.showToast('IMUNIDADE A WIPE ARMADA (-4 VIDAS)!');
+      }
+      render();
+      return;
+    }
+
     if (action === 'capsule') {
       if (run.lives <= 5) {
         if (bridge && bridge.showToast) bridge.showToast('PRECISA DE PELO MENOS 6 VIDAS (CUSTA 5)');
@@ -356,6 +405,23 @@
       }
       render();
       openDraftModal();
+      return;
+    }
+
+    if (action === 'perm_mult') {
+      if (run.lives <= 6) {
+        if (bridge && bridge.showToast) bridge.showToast('PRECISA DE PELO MENOS 7 VIDAS (CUSTA 6)');
+        return;
+      }
+      run.lives -= 6;
+      run.mult = Number((run.mult + 0.5).toFixed(2));
+      saveRun();
+      if (bridge) {
+        if (bridge.playCombo) bridge.playCombo();
+        if (bridge.triggerGlitch) bridge.triggerGlitch('crit');
+        if (bridge.showToast) bridge.showToast('SANGUE ETERNO (-6 VIDAS): MULT BASE AGORA ' + fmtMult(run.mult) + '!');
+      }
+      render();
     }
   }
 
@@ -368,7 +434,8 @@
     run.round += 1;
     const sec = getSectorInfo(run.round);
 
-    // 1. Sector Life Cost vs Eco de Reembolso
+    // 1. Sector Life Cost (refundable) + Excess Life Overload Drain (non-refundable)
+    const excessDrain = getExcessLifeDrain(run.lives);
     const refundStacks = countCard('echo_refund');
     const refundChance = Math.min(0.70, refundStacks * 0.35);
     const refunded = refundStacks > 0 && Math.random() < refundChance;
@@ -380,10 +447,20 @@
         events.push({ icon: 'chaos', text: 'PRESSÃO SETOR ' + sec.sector + ': -' + sec.rollCost + ' VIDAS NO LANCE', kind: 'buff' });
       }
     }
+    if (excessDrain > 0) {
+      run.lives = Math.max(0, run.lives - excessDrain);
+      events.push({ icon: 'fang', text: 'SOBRECARGA DE SHELL (>10 VIDAS): -' + excessDrain + (excessDrain === 1 ? ' VIDA DRENADA' : ' VIDAS DRENADAS') + '!', kind: 'danger' });
+    }
 
-    // 2. Check Wipe Zone (Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3])
+    // 2. Check Wipe Zone (Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3]) vs Blood Immunity / Shields
+    const hadWipeImmunity = !!run.bloodWipeImmune;
+    run.bloodWipeImmune = false;
     if (rawValue <= sec.wipeMaxFace) {
-      if (run.shields > 0) {
+      if (hadWipeImmunity) {
+        events.push({ icon: 'shield', text: 'IMUNIDADE DE SANGUE: ZONA DE WIPE [' + rawValue + '] ANULADA!', kind: 'save' });
+        if (bridge && bridge.playShield) bridge.playShield();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      } else if (run.shields > 0) {
         run.shields -= 1;
         events.push({ icon: 'shield', text: 'ESCUDO QUEBROU NA FACE [' + rawValue + ']: WIPE ANULADO!', kind: 'save' });
         if (bridge && bridge.playShield) bridge.playShield();
@@ -447,7 +524,11 @@
 
     // 4. Simultaneous Extra Dice
     const diceCfg = getTotalDicePerRoll();
-    let extraD20Count = diceCfg.d20 - 1;
+    let extraD20Count = (diceCfg.d20 - 1) + (run.bloodExtraD20 || 0);
+    if (run.bloodExtraD20 > 0) {
+      events.push({ icon: 'twinDice', text: 'TERMINAL DE SANGUE: +' + run.bloodExtraD20 + ' D20 EXTRA LANÇADO!', kind: 'chaos' });
+      run.bloodExtraD20 = 0;
+    }
     let roundMult = run.mult;
 
     if (run.bloodOverdrive) {
@@ -856,15 +937,34 @@
 
   let lastSubmittedScore = 0;
   let lbPollTimer = null;
+  let lbLastError = '';
+  let lbLastSyncTime = '';
+  let lastRunSyncText = '';
+  let lastRunSyncErr = false;
+
+  function fmtNowClock() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+  }
+
+  function formatApiFailMsg(res) {
+    if (!res) return 'Sem resposta do servidor.';
+    if (res.status === 404) return 'worker.js desatualizado no servidor (404) — atualize o worker.js na raiz do GitHub!';
+    if (res.status === 401) return 'Sessão expirada — entre novamente na sua CONTA.';
+    return (res.data && res.data.error) ? res.data.error : ('Erro HTTP ' + (res.status || 0));
+  }
 
   async function loadLeaderboard() {
     if (!bridge || !bridge.apiRequest || bridge.isPreview()) {
       leaderboardCache = getSortedPreviewLb();
+      lbLastError = '';
       renderLeaderboard();
       return;
     }
     const res = await bridge.apiRequest('/api/roguelike/leaderboard?t=' + Date.now(), 'GET');
     if (res && res.ok && res.data && res.data.ok) {
+      lbLastError = '';
+      lbLastSyncTime = fmtNowClock();
       leaderboardCache = res.data.leaderboard || [];
       const me = res.data.me;
       if (me) {
@@ -874,43 +974,69 @@
           saveRun();
           render();
         } else if (run.bestScore > me.bestScore && run.bestScore > 0) {
-          // Push local best score up to D1 automatically once logged in!
           submitScoreIfRecord(run.bestScore, Math.max(1, run.bestRound || run.round || 1), run.totalCards || 0, false);
         }
       }
+      renderLeaderboard();
+    } else {
+      lbLastError = formatApiFailMsg(res);
       renderLeaderboard();
     }
   }
 
   async function submitScoreIfRecord(score, round, totalCards, isRunEnd) {
     const sc = Math.floor(Number(score) || 0);
-    const rd = Math.max(1, Math.floor(Number(round) || 0));
+    const rd = Math.max(1, Math.floor(Number(round) || 1));
     const cd = Math.max(0, Math.floor(Number(totalCards) || 0));
-    if (sc <= 0) return;
+    if (sc <= 0) {
+      if (isRunEnd) {
+        lastRunSyncText = 'RUN ENCERRADA COM 0 PTS (NÃO ENTRA NO TOP 10)';
+        lastRunSyncErr = false;
+        renderGameOverSync();
+      }
+      return;
+    }
     if (!isRunEnd && sc <= lastSubmittedScore) return;
 
     if (!bridge || !bridge.apiRequest || bridge.isPreview()) {
       lastSubmittedScore = Math.max(lastSubmittedScore, sc);
       const myNick = (bridge && bridge.getNick && bridge.getNick()) || 'Akame';
       let found = previewLeaderboard.find(function (u) { return u.nick.toLowerCase() === myNick.toLowerCase(); });
+      let isNew = false;
       if (!found) {
         found = { nick: myNick, bestScore: sc, bestRound: rd, bestCards: cd };
         previewLeaderboard.push(found);
+        isNew = true;
       } else if (sc > found.bestScore || (sc === found.bestScore && rd > found.bestRound)) {
         found.bestScore = sc;
         found.bestRound = rd;
         found.bestCards = cd;
+        isNew = true;
       }
       leaderboardCache = getSortedPreviewLb();
+      if (isRunEnd) {
+        lastRunSyncText = isNew ? '✓ RECORDE SALVO NO TOP 10 (PREVIEW)' : '✓ RUN REGISTRADA · RECORDE ATUAL: ' + found.bestScore.toLocaleString('pt-BR') + ' PTS';
+        lastRunSyncErr = false;
+        renderGameOverSync();
+      }
       renderLeaderboard();
       return;
     }
 
     if (!bridge.getNick || !bridge.getNick()) {
-      if (isRunEnd && bridge.showToast) {
-        bridge.showToast('ENTRE NA CONTA PARA SALVAR NO TOP 10');
+      if (isRunEnd) {
+        lastRunSyncText = '⚠ ENTRE NA SUA CONTA PARA SALVAR NO TOP 10 GLOBAL';
+        lastRunSyncErr = true;
+        renderGameOverSync();
+        if (bridge.showToast) bridge.showToast('ENTRE NA CONTA PARA SALVAR NO TOP 10');
       }
       return;
+    }
+
+    if (isRunEnd) {
+      lastRunSyncText = 'SINCRONIZANDO COM TOP 10 GLOBAL...';
+      lastRunSyncErr = false;
+      renderGameOverSync();
     }
 
     const res = await bridge.apiRequest('/api/roguelike/score', 'POST', {
@@ -919,6 +1045,8 @@
       cards: cd
     });
     if (res && res.ok && res.data && res.data.ok) {
+      lbLastError = '';
+      lbLastSyncTime = fmtNowClock();
       lastSubmittedScore = Math.max(lastSubmittedScore, sc);
       if (Array.isArray(res.data.leaderboard)) {
         leaderboardCache = res.data.leaderboard;
@@ -926,9 +1054,39 @@
       } else {
         loadLeaderboard();
       }
-      if (isRunEnd && res.data.isNewRecord && bridge.showToast) {
-        bridge.showToast('NOVO RECORDE SALVO NO TOP 10!');
+      if (isRunEnd) {
+        if (res.data.isNewRecord) {
+          lastRunSyncText = '✓ NOVO RECORDE SALVO NO TOP 10 GLOBAL! (' + sc.toLocaleString('pt-BR') + ' PTS)';
+          if (bridge.showToast) bridge.showToast('NOVO RECORDE SALVO NO TOP 10!');
+        } else {
+          const bestD1 = Number(res.data.bestScore || sc);
+          lastRunSyncText = '✓ RUN REGISTRADA · SEU RECORDE NO TOP 10 É ' + bestD1.toLocaleString('pt-BR') + ' PTS';
+        }
+        lastRunSyncErr = false;
+        renderGameOverSync();
       }
+    } else {
+      const errMsg = formatApiFailMsg(res);
+      lbLastError = errMsg;
+      if (isRunEnd) {
+        lastRunSyncText = '⚠ FALHA AO SALVAR NO TOP 10: ' + errMsg;
+        lastRunSyncErr = true;
+        renderGameOverSync();
+        if (bridge.showToast) bridge.showToast('ERRO NO TOP 10: ' + errMsg);
+      }
+      renderLeaderboard();
+    }
+  }
+
+  function renderGameOverSync() {
+    const el = document.getElementById('rogueGoSync');
+    const retryBtn = document.getElementById('rogueRetrySyncBtn');
+    if (el) {
+      el.textContent = lastRunSyncText || '';
+      el.classList.toggle('err', !!lastRunSyncErr);
+    }
+    if (retryBtn) {
+      retryBtn.style.display = lastRunSyncErr ? 'inline-flex' : 'none';
     }
   }
 
@@ -948,12 +1106,18 @@
     const myNick = (bridge && bridge.getNick && bridge.getNick()) || (bridge && bridge.isPreview && bridge.isPreview() ? 'Akame' : null);
 
     if (subEl) {
-      if (bridge && bridge.isPreview && bridge.isPreview()) {
+      if (lbLastError) {
+        subEl.textContent = '⚠ ' + lbLastError;
+        subEl.style.color = '#fb7185';
+      } else if (bridge && bridge.isPreview && bridge.isPreview()) {
         subEl.textContent = 'TOP 10 SIMULADO · PONTOS = DADOS × BUFFS';
+        subEl.style.color = '';
       } else if (myNick) {
-        subEl.textContent = 'RANKING GLOBAL D1 · LOGADO COMO @' + myNick;
+        subEl.textContent = 'RANKING GLOBAL D1 · @' + myNick + (lbLastSyncTime ? ' · ATUALIZADO ' + lbLastSyncTime : '');
+        subEl.style.color = '';
       } else {
         subEl.textContent = 'ENTRE EM CONTA PARA SALVAR SEU RECORDE NO TOP 10';
+        subEl.style.color = '';
       }
     }
 
@@ -1036,36 +1200,68 @@
     const nextSec = getSectorInfo(run.round + 1);
     const wipeTxt = nextSec.wipeMaxFace === 1 ? 'WIPE [1]' : 'WIPE [1–' + nextSec.wipeMaxFace + ']';
 
-    livesEl.textContent = String(run.lives);
-    livesEl.parentElement.classList.toggle('low', run.lives <= nextSec.rollCost);
+    livesEl.textContent = nextSec.excessDrain > 0 ? (run.lives + ' (-' + nextSec.excessDrain + ')') : String(run.lives);
+    livesEl.parentElement.classList.toggle('low', run.lives <= nextSec.totalCost);
+    livesEl.parentElement.classList.toggle('overload', nextSec.excessDrain > 0);
     document.getElementById('rogueShieldsVal').textContent = run.shields + '/' + MAX_SHIELDS;
     animateScoreTo(run.score);
 
     const arenaDiceBadge = document.getElementById('rogueArenaDiceBadge');
     if (arenaDiceBadge) {
-      const hasExtra = (diceInfo.d20 > 1 || diceInfo.d12 > 0 || diceInfo.d6 > 0);
-      arenaDiceBadge.textContent = diceDesc;
+      const totalD20Now = diceInfo.d20 + (run.bloodExtraD20 || 0);
+      const liveDesc = formatDiceSummary({ d20: totalD20Now, d12: diceInfo.d12, d6: diceInfo.d6 });
+      const hasExtra = (totalD20Now > 1 || diceInfo.d12 > 0 || diceInfo.d6 > 0);
+      arenaDiceBadge.textContent = liveDesc;
       arenaDiceBadge.classList.toggle('visible', hasExtra);
     }
 
+    const armedTags = [];
+    if (run.bloodOverdrive) armedTags.push('×2');
+    if (run.bloodExtraD20 > 0) armedTags.push('+' + run.bloodExtraD20 + 'D20');
+    if (run.bloodWipeImmune) armedTags.push('IMUNE WIPE');
+    const armedStr = armedTags.length ? ' [' + armedTags.join(' · ') + ']' : '';
+    const drainStr = nextSec.excessDrain > 0 ? ' · ⚠ DRENO +' + nextSec.excessDrain : '';
+
     document.getElementById('rogueTelemetryLine').textContent =
-      'SETOR ' + nextSec.sector + ' (ROD ' + run.round + ') · ' + wipeTxt + ' · MULT ' + fmtMult(run.mult) + (run.bloodOverdrive ? ' [×2 SANGUE]' : '') + ' · REC ' + run.bestScore.toLocaleString('pt-BR');
+      'SETOR ' + nextSec.sector + ' (ROD ' + run.round + ') · ' + wipeTxt + drainStr + ' · MULT ' + fmtMult(run.mult) + armedStr + ' · REC ' + run.bestScore.toLocaleString('pt-BR');
     document.getElementById('rogueDeckCount').textContent = String(run.totalCards);
 
-    // Blood Terminal buttons state
+    // Blood Terminal header & 6 buttons state
+    const btBox = document.getElementById('bloodTerminalBox');
+    const btHead = document.getElementById('bloodTerminalHead');
+    if (btBox) btBox.classList.toggle('overload', nextSec.excessDrain > 0);
+    if (btHead) {
+      btHead.textContent = nextSec.excessDrain > 0
+        ? '⚠ SOBRECARGA (>10 VIDAS): DRENO +' + nextSec.excessDrain + '/LANCE · QUEIME VIDAS AQUI!'
+        : 'TERMINAL DE SANGUE // TROQUE VIDAS POR PODER';
+    }
     const bOver = document.getElementById('bloodOverdriveBtn');
+    const bExtraD20 = document.getElementById('bloodExtraDieBtn');
     const bShield = document.getElementById('bloodShieldBtn');
+    const bImm = document.getElementById('bloodImmunityBtn');
     const bCap = document.getElementById('bloodCapsuleBtn');
+    const bPerm = document.getElementById('bloodPermMultBtn');
     const isActive = run.status === 'active';
     if (bOver) {
       bOver.disabled = !isActive || run.lives <= 3 || run.bloodOverdrive;
       bOver.classList.toggle('armed', !!run.bloodOverdrive);
     }
+    if (bExtraD20) {
+      bExtraD20.disabled = !isActive || run.lives <= 3;
+      bExtraD20.classList.toggle('armed', (run.bloodExtraD20 || 0) > 0);
+    }
     if (bShield) {
       bShield.disabled = !isActive || run.lives <= 4 || run.shields >= MAX_SHIELDS;
     }
+    if (bImm) {
+      bImm.disabled = !isActive || run.lives <= 4 || run.bloodWipeImmune;
+      bImm.classList.toggle('armed', !!run.bloodWipeImmune);
+    }
     if (bCap) {
       bCap.disabled = !isActive || run.lives <= 5;
+    }
+    if (bPerm) {
+      bPerm.disabled = !isActive || run.lives <= 6;
     }
 
     document.querySelectorAll('[data-rsub]').forEach(function (b) {
@@ -1090,15 +1286,20 @@
         run.status === 'dead_one' ? 'ZONA DE WIPE // RUN ENCERRADA' : 'VIDAS ESGOTADAS // SHELL PERDIDO';
       document.getElementById('rogueGoMeta').textContent =
         'SETOR ' + getSectorInfo(run.round).sector + ' · RODADA ' + run.round + ' · ' + run.score.toLocaleString('pt-BR') + ' PTS · RECORDE ' + run.bestScore.toLocaleString('pt-BR');
+      renderGameOverSync();
     } else if (run.status === 'draft') {
       rollBtn.style.display = 'none';
       draftReopenBtn.style.display = 'inline-flex';
       gameOverBox.style.display = 'none';
     } else {
       rollBtn.style.display = 'inline-flex';
-      const costLbl = '-' + nextSec.rollCost + (nextSec.rollCost === 1 ? ' VIDA' : ' VIDAS');
-      rollBtn.textContent = (diceInfo.d20 > 1 || diceInfo.d12 > 0 || diceInfo.d6 > 0)
-        ? 'LANÇAR ' + diceDesc + ' (' + costLbl + ')'
+      const totalD20Btn = diceInfo.d20 + (run.bloodExtraD20 || 0);
+      const liveBtnDesc = formatDiceSummary({ d20: totalD20Btn, d12: diceInfo.d12, d6: diceInfo.d6 });
+      const costLbl = nextSec.excessDrain > 0
+        ? ('-' + nextSec.totalCost + ' VIDAS: S' + nextSec.sector + '+DRENO ' + nextSec.excessDrain)
+        : ('-' + nextSec.rollCost + (nextSec.rollCost === 1 ? ' VIDA' : ' VIDAS'));
+      rollBtn.textContent = (totalD20Btn > 1 || diceInfo.d12 > 0 || diceInfo.d6 > 0)
+        ? 'LANÇAR ' + liveBtnDesc + ' (' + costLbl + ')'
         : 'ROLAR D20 (' + costLbl + ')';
       draftReopenBtn.style.display = 'none';
       gameOverBox.style.display = 'none';
@@ -1181,10 +1382,38 @@
 
     const bOver = document.getElementById('bloodOverdriveBtn');
     if (bOver) bOver.addEventListener('click', function () { useBloodAction('overdrive'); });
+    const bExtraD20 = document.getElementById('bloodExtraDieBtn');
+    if (bExtraD20) bExtraD20.addEventListener('click', function () { useBloodAction('extra_d20'); });
     const bShield = document.getElementById('bloodShieldBtn');
     if (bShield) bShield.addEventListener('click', function () { useBloodAction('shield'); });
+    const bImm = document.getElementById('bloodImmunityBtn');
+    if (bImm) bImm.addEventListener('click', function () { useBloodAction('immunity'); });
     const bCap = document.getElementById('bloodCapsuleBtn');
     if (bCap) bCap.addEventListener('click', function () { useBloodAction('capsule'); });
+    const bPerm = document.getElementById('bloodPermMultBtn');
+    if (bPerm) bPerm.addEventListener('click', function () { useBloodAction('perm_mult'); });
+
+    const retrySyncBtn = document.getElementById('rogueRetrySyncBtn');
+    if (retrySyncBtn) {
+      retrySyncBtn.addEventListener('click', function () {
+        if (bridge && bridge.playStatic) bridge.playStatic();
+        submitScoreIfRecord(Math.max(run.score, run.bestScore), Math.max(1, run.round || run.bestRound), run.totalCards, true);
+      });
+    }
+
+    const lbSyncBtn = document.getElementById('rogueLbSyncBtn');
+    if (lbSyncBtn) {
+      lbSyncBtn.addEventListener('click', function () {
+        if (bridge && bridge.playStatic) bridge.playStatic();
+        const bestSc = Math.max(run.score, run.bestScore);
+        const bestRd = Math.max(1, run.round, run.bestRound);
+        if (bestSc <= 0) {
+          if (bridge && bridge.showToast) bridge.showToast('JOGUE UMA RUN PRIMEIRO PARA TER RECORDE');
+          return;
+        }
+        submitScoreIfRecord(bestSc, bestRd, run.totalCards, true);
+      });
+    }
 
     document.querySelectorAll('[data-rsub]').forEach(function (btn) {
       btn.addEventListener('click', function () {

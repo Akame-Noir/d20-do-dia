@@ -136,6 +136,19 @@ function getServerSlotInfo(nowMs) {
   return { dateKey, yestKey, period, slotKey: `${dateKey}#${period}` };
 }
 
+async function runRogueMigrations(db) {
+  const migrations = [
+    "ALTER TABLE users ADD COLUMN flags_json TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE users ADD COLUMN rogue_best_score INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN rogue_best_round INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN rogue_best_cards INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN rogue_updated_at INTEGER NOT NULL DEFAULT 0"
+  ];
+  for (const sql of migrations) {
+    try { await db.prepare(sql).run(); } catch (e) {}
+  }
+}
+
 async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch([
@@ -158,17 +171,8 @@ async function ensureSchema(db) {
       window_start INTEGER NOT NULL
     )`)
   ]);
-  // Safe migrations for existing databases (v1.7.0 & v1.8.1)
-  const migrations = [
-    "ALTER TABLE users ADD COLUMN flags_json TEXT NOT NULL DEFAULT '[]'",
-    "ALTER TABLE users ADD COLUMN rogue_best_score INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN rogue_best_round INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN rogue_best_cards INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN rogue_updated_at INTEGER NOT NULL DEFAULT 0"
-  ];
-  for (const sql of migrations) {
-    try { await db.prepare(sql).run(); } catch (e) {}
-  }
+  // Safe migrations for existing databases (v1.7.0 - v2.1.0)
+  await runRogueMigrations(db);
   schemaReady = true;
 }
 
@@ -740,16 +744,25 @@ async function handleApi(request, env, url) {
   }
 
 
-  // ==================== ROGUELIKE TOP 10 LEADERBOARD (v1.8.1) ====================
-  if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
-    const { results } = await env.DB.prepare(
+  // ==================== ROGUELIKE TOP 10 LEADERBOARD (v2.1.0) ====================
+  async function queryRogueLeaderboard() {
+    const runQ = () => env.DB.prepare(
       `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
        FROM users
        WHERE rogue_best_score > 0
        ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
        LIMIT 10`
     ).all();
-    const leaderboard = (results || []).map((r, i) => ({
+    let res;
+    try {
+      res = await runQ();
+    } catch (e) {
+      schemaReady = false;
+      await runRogueMigrations(env.DB);
+      schemaReady = true;
+      res = await runQ();
+    }
+    return (res.results || []).map((r, i) => ({
       rank: i + 1,
       nick: r.nick,
       bestScore: Number(r.rogue_best_score || 0),
@@ -757,7 +770,10 @@ async function handleApi(request, env, url) {
       bestCards: Number(r.rogue_best_cards || 0),
       updatedAt: Number(r.rogue_updated_at || 0)
     }));
+  }
 
+  if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
+    const leaderboard = await queryRogueLeaderboard();
     let me = null;
     const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (session && session.uid) {
@@ -773,7 +789,7 @@ async function handleApi(request, env, url) {
         };
       }
     }
-    return jsonRes({ ok: true, leaderboard, me });
+    return jsonRes({ ok: true, leaderboard, me, serverTime: Date.now() });
   }
 
   if (path === '/api/roguelike/score' && request.method === 'POST') {
@@ -784,16 +800,25 @@ async function handleApi(request, env, url) {
     let body = {};
     try { body = await request.json(); } catch (e) {}
     const score = Math.max(0, Math.floor(Number(body.score) || 0));
-    const round = Math.max(0, Math.floor(Number(body.round) || 0));
+    const round = Math.max(1, Math.floor(Number(body.round) || 1));
     const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
 
-    if (score <= 0 || round <= 0 || score > 999999999999 || round > 5000) {
+    if (score <= 0 || score > 999999999999 || round > 5000) {
       return jsonRes({ error: 'Pontuação inválida.' }, 400);
     }
 
-    const row = await env.DB.prepare(
+    const fetchUser = () => env.DB.prepare(
       'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
     ).bind(session.uid).first();
+    let row;
+    try {
+      row = await fetchUser();
+    } catch (e) {
+      schemaReady = false;
+      await runRogueMigrations(env.DB);
+      schemaReady = true;
+      row = await fetchUser();
+    }
     if (!row) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
 
     const prevScore = Number(row.rogue_best_score || 0);
@@ -806,29 +831,16 @@ async function handleApi(request, env, url) {
       ).bind(score, round, cards, Date.now(), row.id).run();
     }
 
-    const { results } = await env.DB.prepare(
-      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
-       FROM users
-       WHERE rogue_best_score > 0
-       ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
-       LIMIT 10`
-    ).all();
-    const leaderboard = (results || []).map((r, i) => ({
-      rank: i + 1,
-      nick: r.nick,
-      bestScore: Number(r.rogue_best_score || 0),
-      bestRound: Number(r.rogue_best_round || 0),
-      bestCards: Number(r.rogue_best_cards || 0),
-      updatedAt: Number(r.rogue_updated_at || 0)
-    }));
-
+    const leaderboard = await queryRogueLeaderboard();
     return jsonRes({
       ok: true,
       isNewRecord,
       bestScore: isNewRecord ? score : prevScore,
       bestRound: isNewRecord ? round : prevRound,
       bestCards: isNewRecord ? cards : Number(row.rogue_best_cards || 0),
-      leaderboard
+      prevScore,
+      leaderboard,
+      serverTime: Date.now()
     });
   }
 
@@ -839,7 +851,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
-      return handleApi(request, env, url);
+      try {
+        return await handleApi(request, env, url);
+      } catch (err) {
+        return jsonRes({ error: 'Erro no servidor: ' + (err && err.message ? err.message : 'falha interna') }, 500);
+      }
     }
     const res = await env.ASSETS.fetch(request);
     if (res.status === 404 && request.method === 'GET') {

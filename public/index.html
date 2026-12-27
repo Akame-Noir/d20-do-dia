@@ -144,21 +144,33 @@
               <button type="button" class="btn btn-secondary rogue-mini-btn" id="rogueRestartMiniBtn" title="Reiniciar Run">NOVA RUN</button>
             </div>
 
-            <!-- Terminal de Sangue: troque vidas excedentes por poder -->
-            <div class="blood-terminal">
-              <div class="bt-head">TERMINAL DE SANGUE // TROQUE VIDAS POR PODER</div>
+            <!-- Terminal de Sangue v2.1.0: 6 opções táticas para queimar vidas excedentes -->
+            <div class="blood-terminal" id="bloodTerminalBox">
+              <div class="bt-head" id="bloodTerminalHead">TERMINAL DE SANGUE // TROQUE VIDAS POR PODER</div>
               <div class="bt-grid">
                 <button type="button" class="bt-btn" id="bloodOverdriveBtn" title="Dobra os pontos da próxima rolagem">
                   <span class="bt-name">⚡ SOBRECARGA ×2</span>
+                  <span class="bt-cost">-3 VIDAS</span>
+                </button>
+                <button type="button" class="bt-btn" id="bloodExtraDieBtn" title="Lança +1 dado D20 extra na próxima rolagem">
+                  <span class="bt-name">🎲 +1 D20 EXTRA</span>
                   <span class="bt-cost">-3 VIDAS</span>
                 </button>
                 <button type="button" class="bt-btn" id="bloodShieldBtn" title="Forja 1 Escudo Anti-Wipe (máx. 3)">
                   <span class="bt-name">🛡 FORJAR ESCUDO</span>
                   <span class="bt-cost">-4 VIDAS</span>
                 </button>
+                <button type="button" class="bt-btn" id="bloodImmunityBtn" title="Anula totalmente a Zona de Wipe na próxima rolagem">
+                  <span class="bt-name">🚫 IMUNE A WIPE</span>
+                  <span class="bt-cost">-4 VIDAS</span>
+                </button>
                 <button type="button" class="bt-btn bt-legend" id="bloodCapsuleBtn" title="Abre draft extra só com cartas Épicas, Caos ou Lendárias">
                   <span class="bt-name">★ CÁPSULA RARA</span>
                   <span class="bt-cost">-5 VIDAS</span>
+                </button>
+                <button type="button" class="bt-btn bt-eternal" id="bloodPermMultBtn" title="Converte vidas em +0.5x permanente no multiplicador base">
+                  <span class="bt-name">🔥 +0.5x ETERNO</span>
+                  <span class="bt-cost">-6 VIDAS</span>
                 </button>
               </div>
             </div>
@@ -166,7 +178,11 @@
             <div class="rogue-gameover-card" id="rogueGameOver" style="display:none;">
               <div class="rgo-title" id="rogueGoTitle">FALHA CRÍTICA [1] // WIPE DE RUN</div>
               <div class="rgo-meta" id="rogueGoMeta">RODADAS: 0 · PONTOS: 0</div>
-              <button type="button" class="btn btn-primary" id="rogueNewRunBtn">INICIAR NOVA RUN (5 VIDAS)</button>
+              <div class="rgo-sync" id="rogueGoSync"></div>
+              <div class="rgo-actions">
+                <button type="button" class="btn btn-primary" id="rogueNewRunBtn">INICIAR NOVA RUN (5 VIDAS)</button>
+                <button type="button" class="btn btn-secondary" id="rogueRetrySyncBtn" style="display:none;">REENVIAR TOP 10</button>
+              </div>
             </div>
 
             <div class="rogue-eq-bar" id="rogueEquationBar" style="display:none;"></div>
@@ -187,7 +203,10 @@
                   <div class="rogue-lb-title">PLACAR TOP 10 // ROGUELIKE</div>
                   <div class="rogue-lb-sub" id="rogueLbSub">MAIORES PONTUAÇÕES DA ARENA</div>
                 </div>
-                <button type="button" class="btn btn-secondary rogue-lb-refresh" id="rogueLbRefreshBtn">ATUALIZAR</button>
+                <div class="rogue-lb-btns">
+                  <button type="button" class="btn btn-secondary rogue-lb-refresh" id="rogueLbSyncBtn" title="Enviar seu maior recorde local para o Top 10 Global">ENVIAR REC</button>
+                  <button type="button" class="btn btn-secondary rogue-lb-refresh" id="rogueLbRefreshBtn">ATUALIZAR</button>
+                </div>
               </div>
               <div class="rogue-lb-list" id="rogueLbList"></div>
             </div>
@@ -220,8 +239,12 @@
                   <p>Nos Setores 1–2, cair em <b>[1]</b> dá wipe na run. Nos Setores 3–4 a zona cresce para <b>[1–2]</b>, e no Setor 5+ para <b>[1–3]</b>! Um <b>Escudo Anti-Wipe</b> (máx. <b>3/3</b>) quebra e salva sua run.</p>
                 </div>
                 <div class="ric-item">
-                  <strong>3. TERMINAL DE SANGUE (GASTE VIDAS POR PODER)</strong>
-                  <p>Sobrou vida? Queime no <b>Terminal de Sangue</b> antes de rolar: <b>-3 Vidas</b> ativa <b>×2 na rodada</b>, <b>-4 Vidas</b> forja <b>+1 Escudo</b> e <b>-5 Vidas</b> abre uma <b>Cápsula Rara</b> (draft extra só com cartas Épicas/Caos/Lendárias)!</p>
+                  <strong>3. DRENO DE EXCESSO (&gt;10 VIDAS)</strong>
+                  <p>Acumular mais de <b>10 Vidas</b> sobrecarrega o Shell: cada rolagem drena <b>+1 Vida extra a cada 4 vidas acima de 10</b> (ex.: 14 vidas = +1 dreno; 26 vidas = +4 dreno). Esse dreno não é reembolsável — gaste o excesso antes de rolar!</p>
+                </div>
+                <div class="ric-item">
+                  <strong>4. TERMINAL DE SANGUE (6 OPÇÕES TÁTICAS)</strong>
+                  <p>Queime vidas excedentes por poder real: <b>-3 Vidas</b> = <b>Sobrecarga ×2</b> ou <b>+1 D20 Extra</b> na rodada; <b>-4 Vidas</b> = <b>+1 Escudo</b> ou <b>Imunidade Total a Wipe</b> na próxima rolagem; <b>-5 Vidas</b> = <b>Cápsula Rara</b>; <b>-6 Vidas</b> = <b>+0.5x Permanente</b> no multiplicador base!</p>
                 </div>
                 <div class="ric-item">
                   <strong>4. PONTUAÇÃO = DADOS × BUFFS</strong>

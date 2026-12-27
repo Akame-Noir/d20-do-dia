@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0] - 2026-12-27
+### Corrigido
+- **Placar Global Top 10 (Cloudflare D1):** Corrigida a queda silenciosa para modo preview no cliente (`03-app.js`), adicionado `try/catch` global em JSON e auto-migração defensiva de colunas no `worker.js`, Service Worker (`sw.js`) alterado para estratégia **Network-First** (atualização instantânea no celular após deploy) e feedback visual de status + botões **REENVIAR TOP 10** / **ENVIAR REC** com diagnóstico claro caso o `worker.js` esteja desatualizado.
+
+### Adicionado
+- **Dreno de Excesso de Vidas (Sobrecarga de Shell):** Acima de **10 Vidas**, cada rolagem drena **+1 Vida extra a cada 4 vidas excedentes** (não reembolsável), impedindo acúmulo infinito e incentivando o gasto tático de vidas.
+- **Terminal de Sangue Expandido (6 opções):** Adicionadas 3 novas ações de alto impacto: **+1 D20 Extra** (`-3 Vidas`), **Imunidade Total a Wipe** na próxima rolagem (`-4 Vidas`) e **+0.5x Permanente** no multiplicador base (`-6 Vidas`), somando-se a Sobrecarga ×2, Forjar Escudo e Cápsula Rara.
+
 ## v1.7.0 (2026-12-27)
 - **Sistema Anti-Cheat no servidor (`POST /api/roll` + `/api/sync` blindado):** rolagens de contas logadas agora são validadas pelo relógio do servidor (horário de Brasília `UTC-3`, imune a troca de data no celular/PC), sorteio de frases protegido no servidor e bloqueio de injeção via DevTools/`localStorage` com registro automático de alertas.
 - **Usuário Administrador e Painel ADM (`/admin` e botão `ADM` no topo):** exclusivo para nicks configurados na variável `ADMIN_NICKS` no Cloudflare. Exibe ranking de todos os jogadores (`X/400`), busca, filtro de contas suspeitas, auditoria de rolagens, remoção de frases específicas por face, reset completo do Codex e exclusão de conta.

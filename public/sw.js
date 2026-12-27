@@ -1,4 +1,4 @@
-const CACHE_NAME = 'd20-do-dia-v2.0.1';
+const CACHE_NAME = 'd20-do-dia-v2.1.0';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -28,8 +28,17 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) return; // Never cache auth/sync API
+  if (url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

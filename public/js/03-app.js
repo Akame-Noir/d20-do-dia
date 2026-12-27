@@ -685,26 +685,25 @@
   }
 
   async function apiRequest(path, method, payload) {
-    if (!isLiveHosted() || cloudState.mode === 'preview') {
+    if (!isLiveHosted()) {
       return handlePreviewMockApi(path, method, payload);
     }
     try {
       const res = await fetch(path, {
         method: method || 'GET',
         credentials: 'same-origin',
+        cache: 'no-store',
         headers: payload ? { 'Content-Type': 'application/json' } : {},
         body: payload ? JSON.stringify(payload) : undefined
       });
       const ct = res.headers.get('content-type') || '';
       if (ct.indexOf('application/json') === -1) {
-        cloudState.mode = 'preview';
-        return handlePreviewMockApi(path, method, payload);
+        return { ok: false, status: res.status, data: { error: 'Resposta inválida do servidor (HTTP ' + res.status + ').' } };
       }
       const data = await res.json();
       return { ok: res.ok, status: res.status, data: data };
     } catch (e) {
-      cloudState.mode = 'preview';
-      return handlePreviewMockApi(path, method, payload);
+      return { ok: false, status: 0, data: { error: 'Falha de conexão com o servidor.' } };
     }
   }
 
@@ -785,6 +784,9 @@
       }
     }
     renderAll();
+    if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) {
+      window.D20Roguelike.refreshLeaderboard();
+    }
   }
 
   async function syncToCloud(replaceMode) {
