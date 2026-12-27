@@ -1,10 +1,35 @@
 # Changelog
 
+## v1.6.1 (2026-12-26)
+- Definido o **synth ambiente cibernético nativo (Web Audio API)** como trilha sonora oficial do app publicado, mantendo fade-in suave de 3,5s em volume baixo (20%), loop contínuo e controle de Mute/Volume em **CONFIG**.
+- Removido o arquivo externo `public/audio/bgm.mp3`, mantendo o pacote completo ultraleve (~53 KB).
+- Atualizados `README.md`, `CHANGELOG.md` e cache do Service Worker (`d20-do-dia-v1.6.1`).
+
+## v1.6.0 (2026-12-26)
+- Efeitos de glitch agora seguem dinamicamente as cores do tema ativo (`--accent` e `--secondary-accent`).
+- Adicionado glitch leve e chiado discreto de estática ao trocar de menu, modo ou tema.
+- Adicionado botão dedicado **MUTAR / ATIVAR** junto ao controle de volume (`0%–100%`) e fade-in suave automático da trilha sonora ao abrir o app.
+
+## v1.5.0 (2026-12-26)
+- Adicionados efeitos visuais estilo Marathon: scanlines sutis, flash de glitch no travamento do dado (com variações para 20 e 1), efeito de decodificação de texto (*scramble decode*) e transições animadas nos menus, modais e cartões de tema.
+- Adicionado player de trilha sonora ambiente em **CONFIG** com synth ambiente cibernético nativo via Web Audio API.
+
+## v1.4.0 (2026-12-26)
+- Renomeado para **Protocolo D20**, preservando 100% de compatibilidade com o banco Cloudflare D1 e progresso salvo.
+- Ciclo diário alterado para **2 rolagens por dia (12 em 12 horas)** com resets fixos às **00:00** e **12:00**, cronômetro sempre visível e liberação automática na virada do horário.
+- RNG inteligente sem repetição por face: cada número (`1..20`) sorteia apenas frases ainda não coletadas até completar `20/20`, liberando novamente todas as 20 após fechar a face.
+- Adicionados 4 novos temas inspirados em Marathon (*Tau Ceti Cyan*, *Glitch Magenta*, *MIDA Amber* e *UESC Lab*), totalizando 8 paletas sincronizadas com UI, dado 3D e card PNG.
+- Atualizado o merge do `worker.js` no Cloudflare D1 para suportar 2 registros diários (`AM`/`PM`) e os 8 temas.
+
+## v1.3.0 (2026-12-26)
+- Motor de áudio do dado refeito via Web Audio API na pegada cibernética de Marathon (pulso de carga, liberação magnética, impacto de carcaça cerâmica + micro-ping HUD nos quiques e assinaturas distintas para 20 e 1).
+- Todas as 400 frases do dia reescritas com vocabulário tático inspirado em Marathon aplicado à vida real, 100% compatíveis com o Codex existente.
+
 ## v1.2.0 (2026-12-26)
 - Adicionada autenticação segura (`nick + senha`) e sincronização automática na nuvem entre celular e PC usando **Cloudflare D1** diretamente no `worker.js`.
 - Segurança no servidor: hash `PBKDF2-SHA256` (100.000 iterações + salt aleatório), cookie de sessão `HttpOnly; Secure; SameSite=Lax` assinado com `HMAC-SHA256`, proteção contra força bruta (limite de 5 tentativas/15 min) e código de recuperação único `UESC-XXXX-XXXX`.
 - Migração e merge automático do histórico e do Codex locais ao criar conta ou entrar em outro dispositivo, sem perder progresso.
-- Tela **Conta // Cloud Sync** na estética Marathon acessível direto da barra superior e bypass de cache para `/api/*` no Service Worker (`v1.2.0`).
+- Tela **Conta // Cloud Sync** na estética Marathon acessível direto da barra superior e bypass de cache para `/api/*` no Service Worker.
 
 ## v1.1.0 (2026-12-26)
 - Redesign completo na estética **Marathon (Graphic Realism)** com 4 paletas (`UESC Volt`, `Shell Cobalt`, `Runner Signal`, `Archive Mono`) e dado D20 3D atualizado.
