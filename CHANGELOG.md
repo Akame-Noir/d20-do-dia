@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7.0 (2026-12-27)
+- **Sistema Anti-Cheat no servidor (`POST /api/roll` + `/api/sync` blindado):** rolagens de contas logadas agora são validadas pelo relógio do servidor (horário de Brasília `UTC-3`, imune a troca de data no celular/PC), sorteio de frases protegido no servidor e bloqueio de injeção via DevTools/`localStorage` com registro automático de alertas.
+- **Usuário Administrador e Painel ADM (`/admin` e botão `ADM` no topo):** exclusivo para nicks configurados na variável `ADMIN_NICKS` no Cloudflare. Exibe ranking de todos os jogadores (`X/400`), busca, filtro de contas suspeitas, auditoria de rolagens, remoção de frases específicas por face, reset completo do Codex e exclusão de conta.
+- Cache do Service Worker atualizado para `d20-do-dia-v1.7.0`.
+
 ## v1.6.1 (2026-12-26)
 - Definido o **synth ambiente cibernético nativo (Web Audio API)** como trilha sonora oficial do app publicado, mantendo fade-in suave de 3,5s em volume baixo (20%), loop contínuo e controle de Mute/Volume em **CONFIG**.
 - Removido o arquivo externo `public/audio/bgm.mp3`, mantendo o pacote completo ultraleve (~53 KB).

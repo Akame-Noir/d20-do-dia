@@ -3,6 +3,13 @@ const SESSION_TTL_SEC = 60 * 60 * 24 * 30; // 30 days
 const PBKDF2_ITERS = 100000;
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 min
+const BRT_OFFSET_MS = -3 * 60 * 60 * 1000; // America/Sao_Paulo UTC-3
+const MAX_LOCAL_MIGRATION_ROLLS = 4; // Max organic pre-signup rolls allowed without anti-cheat block
+
+const VALID_THEMES = {
+  volt: true, cobalt: true, signal: true, mono: true,
+  tauceti: true, glitch: true, mida: true, lab: true
+};
 
 let schemaReady = false;
 
@@ -37,6 +44,13 @@ function timingSafeEqualHex(a, b) {
   return diff === 0;
 }
 
+function secureRandInt(max) {
+  if (max <= 1) return 0;
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return arr[0] % max;
+}
+
 async function hashSecret(secret, saltHex) {
   const enc = new TextEncoder();
   const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
@@ -60,13 +74,7 @@ function generateRecoveryCode() {
 async function signSession(payloadObj, secret) {
   const enc = new TextEncoder();
   const payloadStr = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payloadStr));
   return payloadStr + '.' + toHex(sig);
 }
@@ -77,20 +85,12 @@ async function verifySession(token, secret) {
   if (parts.length !== 2) return null;
   const [payloadStr, sigHex] = parts;
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const expectedSig = toHex(await crypto.subtle.sign('HMAC', key, enc.encode(payloadStr)));
   if (!timingSafeEqualHex(sigHex, expectedSig)) return null;
   try {
     const payload = JSON.parse(decodeURIComponent(escape(atob(payloadStr))));
-    if (!payload || !payload.uid || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
-      return null;
-    }
+    if (!payload || !payload.uid || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
     return payload;
   } catch (e) {
     return null;
@@ -113,6 +113,29 @@ function makeSessionCookie(token, maxAgeSec) {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
 }
 
+function isAdminNick(nick, env) {
+  if (!nick || !env || !env.ADMIN_NICKS) return false;
+  const list = String(env.ADMIN_NICKS)
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(String(nick).trim().toLowerCase());
+}
+
+function getServerSlotInfo(nowMs) {
+  const brt = new Date((nowMs || Date.now()) + BRT_OFFSET_MS);
+  const y = brt.getUTCFullYear();
+  const m = String(brt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(brt.getUTCDate()).padStart(2, '0');
+  const dateKey = `${y}-${m}-${d}`;
+  const period = brt.getUTCHours() < 12 ? 'AM' : 'PM';
+
+  const yest = new Date((nowMs || Date.now()) + BRT_OFFSET_MS - 24 * 3600 * 1000);
+  const yestKey = `${yest.getUTCFullYear()}-${String(yest.getUTCMonth() + 1).padStart(2, '0')}-${String(yest.getUTCDate()).padStart(2, '0')}`;
+
+  return { dateKey, yestKey, period, slotKey: `${dateKey}#${period}` };
+}
+
 async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch([
@@ -125,6 +148,7 @@ async function ensureSchema(db) {
       recovery_hash TEXT NOT NULL,
       recovery_salt TEXT NOT NULL,
       data_json TEXT NOT NULL,
+      flags_json TEXT NOT NULL DEFAULT '[]',
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     )`),
@@ -134,6 +158,10 @@ async function ensureSchema(db) {
       window_start INTEGER NOT NULL
     )`)
   ]);
+  // Safe migration for existing databases created before v1.7.0
+  try {
+    await db.prepare("ALTER TABLE users ADD COLUMN flags_json TEXT NOT NULL DEFAULT '[]'").run();
+  } catch (e) {}
   schemaReady = true;
 }
 
@@ -166,9 +194,26 @@ async function clearFailures(db, key) {
   await db.prepare('DELETE FROM auth_attempts WHERE key = ?').bind(key).run();
 }
 
+function parseFlags(flagsJson) {
+  try {
+    const arr = JSON.parse(flagsJson || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function appendFlag(db, userId, code, detail) {
+  const row = await db.prepare('SELECT flags_json FROM users WHERE id = ?').bind(userId).first();
+  if (!row) return;
+  const flags = parseFlags(row.flags_json);
+  flags.unshift({ code, detail, ts: Date.now() });
+  const trimmed = flags.slice(0, 30);
+  await db.prepare('UPDATE users SET flags_json = ? WHERE id = ?').bind(JSON.stringify(trimmed), userId).run();
+}
+
 function sanitizeData(raw) {
   const d = raw && typeof raw === 'object' ? raw : {};
-  const validThemes = { volt: true, cobalt: true, signal: true, mono: true, tauceti: true, glitch: true, mida: true, lab: true };
   const history = Array.isArray(d.history) ? d.history.slice(0, 730).filter((item) => {
     return item && typeof item.date === 'string' && typeof item.value === 'number' && item.value >= 1 && item.value <= 20;
   }) : [];
@@ -178,7 +223,8 @@ function sanitizeData(raw) {
     for (let i = 1; i <= 20; i++) {
       const k = String(i);
       if (Array.isArray(d.unlockedPhrases[k])) {
-        unlockedPhrases[k] = Array.from(new Set(d.unlockedPhrases[k].filter((x) => Number.isInteger(x) && x >= 0 && x < 20)));
+        const clean = Array.from(new Set(d.unlockedPhrases[k].filter((x) => Number.isInteger(x) && x >= 0 && x < 20))).sort((a, b) => a - b);
+        if (clean.length > 0) unlockedPhrases[k] = clean;
       }
     }
   }
@@ -190,9 +236,12 @@ function sanitizeData(raw) {
       if (Number.isFinite(v) && v > 0) discovered[k] = Math.floor(v);
     }
   }
+  const mv = Number(d.musicVol);
   return {
-    theme: validThemes[d.theme] ? d.theme : 'volt',
+    theme: VALID_THEMES[d.theme] ? d.theme : 'volt',
     sound: d.sound !== false,
+    music: d.music !== false,
+    musicVol: Number.isFinite(mv) ? Math.max(0, Math.min(100, Math.round(mv))) : 20,
     vibrate: d.vibrate !== false,
     history,
     discovered,
@@ -204,45 +253,32 @@ function sanitizeData(raw) {
   };
 }
 
-function mergeProgress(cloudRaw, localRaw) {
-  const c = sanitizeData(cloudRaw);
-  const l = sanitizeData(localRaw);
-
-  // Deduplicate history by 12h cycle slot (supports 2 daily rolls: 00:00 AM & 12:00 PM)
-  const slotOf = (item) => {
-    if (item.slot && typeof item.slot === 'string') return item.slot;
-    const h = item.ts ? new Date(item.ts).getUTCHours() : 0;
-    return item.date + '#' + (h < 12 ? 'AM' : 'PM');
-  };
-  const bySlot = new Map();
-  c.history.forEach((item) => { const k = slotOf(item); if (!bySlot.has(k)) bySlot.set(k, item); });
-  l.history.forEach((item) => { const k = slotOf(item); if (!bySlot.has(k)) bySlot.set(k, item); });
-  const mergedHistory = Array.from(bySlot.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 730);
-
-  const unlockedPhrases = {};
-  const discovered = {};
-  for (let i = 1; i <= 20; i++) {
-    const k = String(i);
-    const set = new Set([...(c.unlockedPhrases[k] || []), ...(l.unlockedPhrases[k] || [])]);
-    if (set.size > 0) unlockedPhrases[k] = Array.from(set).sort((a, b) => a - b);
-    const count = Math.max(c.discovered[k] || 0, l.discovered[k] || 0);
-    if (count > 0) discovered[k] = count;
-  }
-
-  const lastRollDate = [c.lastRollDate, l.lastRollDate].filter(Boolean).sort().pop() || null;
-
+function emptyProgressKeepingPrefs(raw) {
+  const base = sanitizeData(raw);
   return {
-    theme: l.theme || c.theme,
-    sound: l.sound,
-    vibrate: l.vibrate,
-    history: mergedHistory,
-    discovered,
-    unlockedPhrases,
-    lastPhraseByNum: Object.assign({}, c.lastPhraseByNum, l.lastPhraseByNum),
-    streak: Math.max(c.streak, l.streak),
-    bestStreak: Math.max(c.bestStreak, l.bestStreak),
-    lastRollDate
+    theme: base.theme,
+    sound: base.sound,
+    music: base.music,
+    musicVol: base.musicVol,
+    vibrate: base.vibrate,
+    history: [],
+    discovered: {},
+    unlockedPhrases: {},
+    lastPhraseByNum: {},
+    streak: 0,
+    bestStreak: 0,
+    lastRollDate: null
   };
+}
+
+function countCodex(data) {
+  let total = 0;
+  const up = data && data.unlockedPhrases ? data.unlockedPhrases : {};
+  for (let i = 1; i <= 20; i++) {
+    const arr = up[String(i)];
+    if (Array.isArray(arr)) total += arr.length;
+  }
+  return total;
 }
 
 function validateNick(nick) {
@@ -250,6 +286,13 @@ function validateNick(nick) {
   const trimmed = nick.trim();
   if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(trimmed)) return null;
   return trimmed;
+}
+
+function getHistorySlotKey(item) {
+  if (!item) return '';
+  if (item.slot && typeof item.slot === 'string') return item.slot;
+  const h = item.ts ? new Date(item.ts + BRT_OFFSET_MS).getUTCHours() : 0;
+  return item.date + '#' + (h < 12 ? 'AM' : 'PM');
 }
 
 async function handleApi(request, env, url) {
@@ -274,7 +317,7 @@ async function handleApi(request, env, url) {
     if (!row) return jsonRes({ cloudReady: true, user: null });
     return jsonRes({
       cloudReady: true,
-      user: { nick: row.nick },
+      user: { nick: row.nick, isAdmin: isAdminNick(row.nick, env) },
       data: sanitizeData(JSON.parse(row.data_json)),
       updatedAt: row.updated_at
     });
@@ -283,6 +326,151 @@ async function handleApi(request, env, url) {
   // POST /api/auth/logout
   if (path === '/api/auth/logout' && request.method === 'POST') {
     return jsonRes({ ok: true }, 200, { 'Set-Cookie': makeSessionCookie('', 0) });
+  }
+
+  // -----------------------------------------------------------------------
+  // ADMIN API ROUTES (Protected by HMAC Session Cookie + env.ADMIN_NICKS)
+  // -----------------------------------------------------------------------
+  if (path.startsWith('/api/admin/')) {
+    const token = getCookie(request, SESSION_COOKIE);
+    const sess = await verifySession(token, secret);
+    if (!sess) return jsonRes({ error: 'Sessão expirada.' }, 401);
+    const admRow = await env.DB.prepare('SELECT id, nick FROM users WHERE id = ?').bind(sess.uid).first();
+    if (!admRow || !isAdminNick(admRow.nick, env)) {
+      return jsonRes({ error: 'Acesso restrito a administradores.' }, 403);
+    }
+
+    // GET /api/admin/users
+    if (path === '/api/admin/users' && request.method === 'GET') {
+      const rows = await env.DB.prepare(
+        'SELECT id, nick, data_json, flags_json, created_at, updated_at FROM users ORDER BY updated_at DESC'
+      ).all();
+      const users = (rows.results || []).map((r) => {
+        const d = sanitizeData(JSON.parse(r.data_json));
+        const flags = parseFlags(r.flags_json);
+        const codexCount = countCodex(d);
+        const facesCount = Object.keys(d.unlockedPhrases).length;
+        const verifiedRolls = d.history.filter((h) => h.verified === true).length;
+        // Heuristic: max plausible rolls since account creation + grace margin
+        const daysSinceCreate = Math.max(1, Math.ceil((Date.now() - (r.created_at || Date.now())) / (24 * 3600 * 1000)));
+        const maxPlausible = daysSinceCreate * 2 + MAX_LOCAL_MIGRATION_ROLLS + 2;
+        const paceSuspicious = codexCount > maxPlausible;
+        return {
+          id: r.id,
+          nick: r.nick,
+          isAdmin: isAdminNick(r.nick, env),
+          codexCount,
+          facesCount,
+          totalRolls: d.history.length,
+          verifiedRolls,
+          streak: d.streak,
+          bestStreak: d.bestStreak,
+          flagsCount: flags.length + (paceSuspicious ? 1 : 0),
+          paceSuspicious,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at
+        };
+      });
+      users.sort((a, b) => (b.codexCount - a.codexCount) || (b.updatedAt - a.updatedAt));
+      return jsonRes({ ok: true, users });
+    }
+
+    // GET /api/admin/user?id=123
+    if (path === '/api/admin/user' && request.method === 'GET') {
+      const targetId = Number(url.searchParams.get('id'));
+      if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
+      const r = await env.DB.prepare(
+        'SELECT id, nick, data_json, flags_json, created_at, updated_at FROM users WHERE id = ?'
+      ).bind(targetId).first();
+      if (!r) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+      const d = sanitizeData(JSON.parse(r.data_json));
+      const flags = parseFlags(r.flags_json);
+      return jsonRes({
+        ok: true,
+        user: {
+          id: r.id,
+          nick: r.nick,
+          isAdmin: isAdminNick(r.nick, env),
+          codexCount: countCodex(d),
+          facesCount: Object.keys(d.unlockedPhrases).length,
+          unlockedPhrases: d.unlockedPhrases,
+          discovered: d.discovered,
+          history: d.history.slice(0, 80),
+          streak: d.streak,
+          bestStreak: d.bestStreak,
+          flags,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at
+        }
+      });
+    }
+
+    let adminBody = {};
+    try { adminBody = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
+
+    // POST /api/admin/reset-codex
+    if (path === '/api/admin/reset-codex' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      const r = await env.DB.prepare('SELECT id, data_json FROM users WHERE id = ?').bind(targetId).first();
+      if (!r) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+      const resetData = emptyProgressKeepingPrefs(JSON.parse(r.data_json));
+      const now = Date.now();
+      await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?')
+        .bind(JSON.stringify(resetData), now, targetId).run();
+      return jsonRes({ ok: true, updatedAt: now });
+    }
+
+    // POST /api/admin/remove-phrases
+    if (path === '/api/admin/remove-phrases' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      const faceNum = Number(adminBody.face);
+      if (!Number.isInteger(faceNum) || faceNum < 1 || faceNum > 20) {
+        return jsonRes({ error: 'Face inválida (1–20).' }, 400);
+      }
+      const r = await env.DB.prepare('SELECT id, data_json FROM users WHERE id = ?').bind(targetId).first();
+      if (!r) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+      const d = sanitizeData(JSON.parse(r.data_json));
+      const k = String(faceNum);
+      const removeAll = adminBody.allForFace === true;
+      const toRemove = new Set(Array.isArray(adminBody.phraseIndices) ? adminBody.phraseIndices.map(Number) : []);
+
+      if (removeAll) {
+        delete d.unlockedPhrases[k];
+        delete d.discovered[k];
+        d.history = d.history.filter((h) => h.value !== faceNum);
+      } else if (toRemove.size > 0) {
+        const cur = Array.isArray(d.unlockedPhrases[k]) ? d.unlockedPhrases[k] : [];
+        const next = cur.filter((idx) => !toRemove.has(idx));
+        if (next.length > 0) d.unlockedPhrases[k] = next;
+        else delete d.unlockedPhrases[k];
+
+        d.history = d.history.filter((h) => !(h.value === faceNum && toRemove.has(h.phraseIdx)));
+        if (next.length === 0) delete d.discovered[k];
+        else d.discovered[k] = Math.min(d.discovered[k] || next.length, Math.max(next.length, d.history.filter((h) => h.value === faceNum).length));
+      }
+
+      const now = Date.now();
+      await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?')
+        .bind(JSON.stringify(d), now, targetId).run();
+      return jsonRes({ ok: true, codexCount: countCodex(d), unlockedPhrases: d.unlockedPhrases, updatedAt: now });
+    }
+
+    // POST /api/admin/clear-flags
+    if (path === '/api/admin/clear-flags' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      await env.DB.prepare("UPDATE users SET flags_json = '[]' WHERE id = ?").bind(targetId).run();
+      return jsonRes({ ok: true });
+    }
+
+    // POST /api/admin/delete-user
+    if (path === '/api/admin/delete-user' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      if (targetId === admRow.id) return jsonRes({ error: 'Você não pode excluir a própria conta ADM.' }, 400);
+      await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId).run();
+      return jsonRes({ ok: true });
+    }
+
+    return jsonRes({ error: 'Endpoint ADM não encontrado.' }, 404);
   }
 
   let body = {};
@@ -309,19 +497,33 @@ async function handleApi(request, env, url) {
     const passObj = await hashSecret(password);
     const recoveryCode = generateRecoveryCode();
     const recObj = await hashSecret(recoveryCode);
-    const cleanData = sanitizeData(body.localData);
-    const now = Date.now();
 
+    // Anti-cheat on signup: allow up to MAX_LOCAL_MIGRATION_ROLLS organic pre-signup rolls;
+    // block suspiciously inflated localStorage payloads and flag the account.
+    const incoming = sanitizeData(body.localData);
+    const incomingCodex = countCodex(incoming);
+    let cleanData = incoming;
+    const initialFlags = [];
+    if (incomingCodex > MAX_LOCAL_MIGRATION_ROLLS) {
+      cleanData = emptyProgressKeepingPrefs(incoming);
+      initialFlags.push({
+        code: 'MIGRACAO_SUSPEITA_BLOQUEADA',
+        detail: `Tentou criar conta já trazendo ${incomingCodex}/400 logs do navegador (limite anti-cheat: ${MAX_LOCAL_MIGRATION_ROLLS}).`,
+        ts: Date.now()
+      });
+    }
+
+    const now = Date.now();
     const res = await env.DB.prepare(
-      'INSERT INTO users (nick, nick_key, pass_hash, pass_salt, recovery_hash, recovery_salt, data_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(nick, nickKey, passObj.hash, passObj.salt, recObj.hash, recObj.salt, JSON.stringify(cleanData), now, now).run();
+      'INSERT INTO users (nick, nick_key, pass_hash, pass_salt, recovery_hash, recovery_salt, data_json, flags_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(nick, nickKey, passObj.hash, passObj.salt, recObj.hash, recObj.salt, JSON.stringify(cleanData), JSON.stringify(initialFlags), now, now).run();
 
     const uid = res.meta && res.meta.last_row_id ? res.meta.last_row_id : null;
     const token = await signSession({ uid, nick, exp: Math.floor(now / 1000) + SESSION_TTL_SEC }, secret);
     await clearFailures(env.DB, rlKey);
 
     return jsonRes(
-      { ok: true, user: { nick }, recoveryCode, data: cleanData, updatedAt: now },
+      { ok: true, user: { nick, isAdmin: isAdminNick(nick, env) }, recoveryCode, data: cleanData, updatedAt: now },
       201,
       { 'Set-Cookie': makeSessionCookie(token, SESSION_TTL_SEC) }
     );
@@ -351,13 +553,12 @@ async function handleApi(request, env, url) {
     }
 
     await clearFailures(env.DB, rlKey);
-    const merged = mergeProgress(JSON.parse(row.data_json), body.localData);
+    // Cloud D1 is authoritative on login (prevents localStorage injection before login)
+    const cloudData = sanitizeData(JSON.parse(row.data_json));
     const now = Date.now();
-    await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(merged), now, row.id).run();
-
     const token = await signSession({ uid: row.id, nick: row.nick, exp: Math.floor(now / 1000) + SESSION_TTL_SEC }, secret);
     return jsonRes(
-      { ok: true, user: { nick: row.nick }, data: merged, updatedAt: now },
+      { ok: true, user: { nick: row.nick, isAdmin: isAdminNick(row.nick, env) }, data: cloudData, updatedAt: now },
       200,
       { 'Set-Cookie': makeSessionCookie(token, SESSION_TTL_SEC) }
     );
@@ -400,13 +601,97 @@ async function handleApi(request, env, url) {
 
     const token = await signSession({ uid: row.id, nick: row.nick, exp: Math.floor(now / 1000) + SESSION_TTL_SEC }, secret);
     return jsonRes(
-      { ok: true, user: { nick: row.nick }, recoveryCode: newRecoveryCode, data: sanitizeData(JSON.parse(row.data_json)), updatedAt: now },
+      { ok: true, user: { nick: row.nick, isAdmin: isAdminNick(row.nick, env) }, recoveryCode: newRecoveryCode, data: sanitizeData(JSON.parse(row.data_json)), updatedAt: now },
       200,
       { 'Set-Cookie': makeSessionCookie(token, SESSION_TTL_SEC) }
     );
   }
 
-  // POST /api/sync
+  // POST /api/roll — Server-Authoritative Anti-Cheat Daily Roll (enforces UTC-3 12h cycle & server RNG)
+  if (path === '/api/roll' && request.method === 'POST') {
+    const token = getCookie(request, SESSION_COOKIE);
+    const sess = await verifySession(token, secret);
+    if (!sess) return jsonRes({ error: 'Sessão expirada. Entre novamente.' }, 401);
+
+    const row = await env.DB.prepare('SELECT id, nick, data_json FROM users WHERE id = ?').bind(sess.uid).first();
+    if (!row) return jsonRes({ error: 'Conta não encontrada.' }, 404);
+
+    const value = Number(body.value);
+    const bounces = Math.max(0, Math.min(50, Math.floor(Number(body.bounces) || 0)));
+    if (!Number.isInteger(value) || value < 1 || value > 20) {
+      await appendFlag(env.DB, row.id, 'FACE_INVALIDA', `Enviou valor de face inválido: ${body.value}`);
+      return jsonRes({ error: 'Valor de face inválido.' }, 400);
+    }
+
+    const d = sanitizeData(JSON.parse(row.data_json));
+    const now = Date.now();
+    const slotInfo = getServerSlotInfo(now);
+
+    // Strictly enforce 1 roll per 12h server slot (immune to phone/PC clock manipulation!)
+    const existing = d.history.find((item) => getHistorySlotKey(item) === slotInfo.slotKey);
+    if (existing) {
+      await appendFlag(env.DB, row.id, 'TENTATIVA_FORA_DO_CICLO', `Tentou rolar novamente no ciclo ${slotInfo.slotKey} já concluído.`);
+      return jsonRes({ error: 'Ciclo atual já foi concluído no servidor.', data: d }, 429);
+    }
+
+    const key = String(value);
+    const wasNewFace = !d.discovered[key];
+    d.discovered[key] = (d.discovered[key] || 0) + 1;
+
+    if (d.lastRollDate !== slotInfo.dateKey) {
+      if (d.lastRollDate === slotInfo.yestKey) d.streak += 1;
+      else d.streak = 1;
+      if (d.streak > d.bestStreak) d.bestStreak = d.streak;
+      d.lastRollDate = slotInfo.dateKey;
+    }
+
+    if (!Array.isArray(d.unlockedPhrases[key])) d.unlockedPhrases[key] = [];
+    const unlocked = d.unlockedPhrases[key];
+    const remaining = [];
+    for (let i = 0; i < 20; i++) {
+      if (!unlocked.includes(i)) remaining.push(i);
+    }
+
+    let phraseIdx;
+    if (remaining.length > 0) {
+      phraseIdx = remaining[secureRandInt(remaining.length)];
+    } else {
+      const lastIdx = d.lastPhraseByNum[key];
+      let tries = 0;
+      do {
+        phraseIdx = secureRandInt(20);
+        tries++;
+      } while (phraseIdx === lastIdx && tries < 6);
+    }
+
+    d.lastPhraseByNum[key] = phraseIdx;
+    const isNewPhrase = !unlocked.includes(phraseIdx);
+    if (isNewPhrase) {
+      unlocked.push(phraseIdx);
+      unlocked.sort((a, b) => a - b);
+    }
+
+    const rollRecord = {
+      date: slotInfo.dateKey,
+      slot: slotInfo.slotKey,
+      ts: now,
+      value,
+      phraseIdx,
+      bounces,
+      isNew: wasNewFace,
+      isNewPhrase,
+      verified: true
+    };
+    d.history.unshift(rollRecord);
+    if (d.history.length > 730) d.history = d.history.slice(0, 730);
+
+    await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(d), now, row.id).run();
+
+    return jsonRes({ ok: true, roll: rollRecord, data: d, updatedAt: now });
+  }
+
+  // POST /api/sync — Preferences-only sync (blocks client-side Codex/history tampering!)
   if (path === '/api/sync' && request.method === 'POST') {
     const token = getCookie(request, SESSION_COOKIE);
     const sess = await verifySession(token, secret);
@@ -415,12 +700,35 @@ async function handleApi(request, env, url) {
     const row = await env.DB.prepare('SELECT id, data_json FROM users WHERE id = ?').bind(sess.uid).first();
     if (!row) return jsonRes({ error: 'Conta não encontrada.' }, 404);
 
-    const nextData = body.replace === true
-      ? sanitizeData(body.data)
-      : mergeProgress(JSON.parse(row.data_json), body.data);
+    const current = sanitizeData(JSON.parse(row.data_json));
+    const incoming = sanitizeData(body.data);
     const now = Date.now();
 
-    await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(nextData), now, row.id).run();
+    let nextData;
+    if (body.replace === true && body.resetSelf === true) {
+      nextData = emptyProgressKeepingPrefs(incoming);
+    } else {
+      // Detect attempted DevTools Codex injection
+      if (countCodex(incoming) > countCodex(current)) {
+        await appendFlag(
+          env.DB,
+          row.id,
+          'TENTATIVA_INJECAO_CODEX',
+          `Cliente enviou ${countCodex(incoming)}/400 logs via /api/sync (servidor tinha ${countCodex(current)}/400). Bloqueado.`
+        );
+      }
+      // Only accept preference updates from /api/sync; Codex & history stay server-authoritative!
+      nextData = Object.assign({}, current, {
+        theme: incoming.theme,
+        sound: incoming.sound,
+        music: incoming.music,
+        musicVol: incoming.musicVol,
+        vibrate: incoming.vibrate
+      });
+    }
+
+    await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(nextData), now, row.id).run();
     return jsonRes({ ok: true, data: nextData, updatedAt: now });
   }
 

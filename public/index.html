@@ -30,6 +30,7 @@
       <div class="topbar-right">
         <span class="streak-pill" id="headerStreak">0 DIAS</span>
         <button type="button" class="acct-btn" id="openAccountBtn"><span class="sync-dot"></span><span id="accountBtnLabel">CONTA</span></button>
+        <button type="button" class="adm-btn" id="openAdminBtn">ADM</button>
         <button type="button" class="icon-btn" id="openConfigBtn">CONFIG</button>
       </div>
     </header>
@@ -235,6 +236,41 @@
           O CODEX ACUMULA 400 LOGS ÚNICOS (20 POR FACE). VOCÊ TEM 2 ROLAGENS DIÁRIAS (RESET ÀS 00:00 E 12:00) E CADA FACE SÓ SORTEIA FRASES INÉDITAS ATÉ COMPLETAR 20/20.
         </div>
       </section>
+
+      <!-- TAB 5: PAINEL ADM (Apenas Administradores) -->
+      <section class="view" id="view-admin">
+        <div class="section-head">
+          <h2 class="section-title">Painel ADM</h2>
+          <button type="button" class="icon-btn" id="admRefreshBtn">ATUALIZAR</button>
+        </div>
+
+        <div class="adm-kpi-grid">
+          <div class="adm-kpi">
+            <div class="adm-kpi-val" id="admTotalUsers">0</div>
+            <div class="adm-kpi-lbl">Jogadores</div>
+          </div>
+          <div class="adm-kpi">
+            <div class="adm-kpi-val" id="admLeaderScore">0/400</div>
+            <div class="adm-kpi-lbl" id="admLeaderNick">Líder</div>
+          </div>
+          <div class="adm-kpi">
+            <div class="adm-kpi-val danger" id="admFlaggedCount">0</div>
+            <div class="adm-kpi-lbl">Alertas</div>
+          </div>
+        </div>
+
+        <div class="adm-search-row">
+          <input type="text" class="adm-search-input" id="admSearchInput" placeholder="Buscar @nick..." autocomplete="off" />
+        </div>
+
+        <div class="filter-row" id="admFilters">
+          <button type="button" class="filter-pill active" data-adm-filter="all">Todos</button>
+          <button type="button" class="filter-pill" data-adm-filter="flagged">Suspeitos</button>
+          <button type="button" class="filter-pill" data-adm-filter="top">Top 10</button>
+        </div>
+
+        <div class="adm-user-list" id="admUserList"></div>
+      </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Navegação principal">
@@ -434,6 +470,31 @@
   </div>
 
   <canvas id="shareCanvas" width="720" height="960" style="display:none;"></canvas>
+
+  <!-- Admin User Inspector Modal -->
+  <div class="modal-backdrop" id="adminUserModal" role="dialog" aria-modal="true" aria-labelledby="admModalTitle">
+    <div class="modal-sheet" style="max-height: 86vh; overflow-y: auto;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="admModalTitle">@usuario</h3>
+        <button type="button" class="icon-btn" id="closeAdmModalBtn">FECHAR</button>
+      </div>
+      <div id="admUserMetaLine" class="setting-desc" style="margin-bottom: 10px;"></div>
+      <div id="admUserFlagsBox" style="display:none;"></div>
+
+      <div class="group-label" style="margin-top: 8px;">Remover frases específicas por face</div>
+      <div class="faces-grid" id="admFacesGrid" style="margin-bottom: 10px;"></div>
+      <div id="admFaceDetailBox" style="margin-bottom: 14px;"></div>
+
+      <div class="group-label">Auditoria das últimas rolagens</div>
+      <div id="admAuditList" style="max-height: 150px; overflow-y: auto; margin-bottom: 14px;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn btn-secondary" id="admResetCodexBtn">RESETAR CODEX COMPLETO DO USUÁRIO</button>
+        <button type="button" class="btn btn-danger" id="admDeleteUserBtn">EXCLUIR CONTA PERMANENTEMENTE</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

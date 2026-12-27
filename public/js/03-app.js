@@ -704,7 +704,7 @@
       const nick = db.current;
       if (!nick || !db.users[nick.toLowerCase()]) return { ok: true, data: { cloudReady: true, user: null } };
       const u = db.users[nick.toLowerCase()];
-      return { ok: true, data: { cloudReady: true, user: { nick: u.nick }, data: u.data, updatedAt: u.updatedAt } };
+      return { ok: true, data: { cloudReady: true, user: { nick: u.nick, isAdmin: true }, data: u.data, updatedAt: u.updatedAt } };
     }
     if (path === '/api/auth/logout') {
       db.current = null;
@@ -798,6 +798,8 @@
   }
 
   function renderAccountUI() {
+    const admBtn = document.getElementById('openAdminBtn');
+    if (admBtn) admBtn.classList.toggle('visible', !!(cloudState.mode === 'preview' || (cloudState.user && cloudState.user.isAdmin)));
     const btn = document.getElementById('openAccountBtn');
     const btnLabel = document.getElementById('accountBtnLabel');
     if (cloudState.user) {
@@ -867,6 +869,27 @@
       return;
     }
 
+    // Server-authoritative anti-cheat roll when logged in on Cloudflare D1
+    if (cloudState.mode === 'cloud' && cloudState.user) {
+      apiRequest('/api/roll', 'POST', { value: value, bounces: bounces || 0 }).then(function (res) {
+        if (!res.ok || !res.data || !res.data.ok) {
+          if (res.data && res.data.data) applyCloudData(res.data.data);
+          renderAll();
+          showToast((res.data && res.data.error) || 'ERRO AO VALIDAR ROLAGEM NO SERVIDOR');
+          return;
+        }
+        applyCloudData(res.data.data);
+        cloudState.lastSync = res.data.updatedAt || Date.now();
+        renderAll();
+        triggerGlitch(fxKind);
+        const r = res.data.roll;
+        const resInfo = getPhraseData(r.value, r.phraseIdx);
+        scrambleDecode(document.getElementById('resNum'), String(r.value), 260);
+        scrambleDecode(document.getElementById('resTitle'), resInfo.title, 360);
+      });
+      return;
+    }
+
     const today = getTodayKey();
     const wasNewFace = !state.discovered[String(value)];
     state.discovered[String(value)] = (state.discovered[String(value)] || 0) + 1;
@@ -888,7 +911,8 @@
       phraseIdx: picked.idx,
       bounces: bounces || 0,
       isNew: wasNewFace,
-      isNewPhrase: picked.isNewPhrase
+      isNewPhrase: picked.isNewPhrase,
+      verified: false
     });
 
     if (state.history.length > 730) state.history = state.history.slice(0, 730);
@@ -899,7 +923,6 @@
     const resInfo = getPhraseData(value, picked.idx);
     scrambleDecode(document.getElementById('resNum'), String(value), 260);
     scrambleDecode(document.getElementById('resTitle'), resInfo.title, 360);
-    syncToCloud(false);
   }
 
   function renderThemeAndSettings() {
@@ -1652,4 +1675,342 @@
   initCloudSession();
   clearInterval(countdownInterval);
   countdownInterval = setInterval(updateCountdown, 1000);
+
+  // -------------------------------------------------------------------------
+  // Admin Console & Anti-Cheat Controller (v1.7.0)
+  // -------------------------------------------------------------------------
+  let admUsersCache = [];
+  let admFilter = 'all';
+  let admSelectedUser = null;
+  let admSelectedFace = null;
+
+  let previewAdmMockUsers = [
+    {
+      id: 1, nick: 'Akame', isAdmin: true, codexCount: 14, facesCount: 9, totalRolls: 14, verifiedRolls: 14,
+      streak: 7, bestStreak: 7, flagsCount: 0, paceSuspicious: false,
+      createdAt: Date.now() - 8 * 86400000, updatedAt: Date.now() - 120000,
+      unlockedPhrases: { '1': [0, 3], '6': [2, 5, 9], '15': [1, 4], '20': [0, 7, 11, 14, 18, 2, 6] },
+      history: [{ date: getTodayKey(), slot: getCurrentSlotInfo().slotKey, ts: Date.now() - 120000, value: 20, phraseIdx: 6, verified: true }],
+      flags: []
+    },
+    {
+      id: 2, nick: 'Runner_07', isAdmin: false, codexCount: 28, facesCount: 14, totalRolls: 28, verifiedRolls: 28,
+      streak: 12, bestStreak: 12, flagsCount: 0, paceSuspicious: false,
+      createdAt: Date.now() - 15 * 86400000, updatedAt: Date.now() - 3600000,
+      unlockedPhrases: { '4': [0, 1, 2, 3], '12': [0, 4, 8, 12], '19': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+      history: [{ date: getTodayKey(), slot: getCurrentSlotInfo().slotKey, ts: Date.now() - 3600000, value: 19, phraseIdx: 10, verified: true }],
+      flags: []
+    },
+    {
+      id: 3, nick: 'GlitchKid', isAdmin: false, codexCount: 62, facesCount: 16, totalRolls: 62, verifiedRolls: 4,
+      streak: 2, bestStreak: 2, flagsCount: 2, paceSuspicious: true,
+      createdAt: Date.now() - 2 * 86400000, updatedAt: Date.now() - 900000,
+      unlockedPhrases: { '6': [0, 1, 2, 3, 4, 5], '20': [0, 1, 2, 3, 4, 5, 6, 7] },
+      history: [{ date: getTodayKey(), slot: getCurrentSlotInfo().slotKey, ts: Date.now() - 900000, value: 20, phraseIdx: 7, verified: false }],
+      flags: [
+        { code: 'TENTATIVA_INJECAO_CODEX', detail: 'Cliente enviou 312/400 logs via /api/sync (servidor tinha 62/400). Bloqueado.', ts: Date.now() - 900000 },
+        { code: 'TENTATIVA_FORA_DO_CICLO', detail: 'Tentou rolar novamente no ciclo atual já concluído.', ts: Date.now() - 500000 }
+      ]
+    }
+  ];
+
+  async function loadAdminUsers() {
+    if (cloudState.mode === 'preview') {
+      admUsersCache = previewAdmMockUsers.map(function (u) {
+        let cc = 0;
+        Object.keys(u.unlockedPhrases || {}).forEach(function (k) { cc += (u.unlockedPhrases[k] || []).length; });
+        return Object.assign({}, u, { codexCount: cc, facesCount: Object.keys(u.unlockedPhrases || {}).length });
+      }).sort(function (a, b) { return b.codexCount - a.codexCount; });
+      renderAdminList();
+      return;
+    }
+    const res = await apiRequest('/api/admin/users', 'GET');
+    if (!res.ok || !res.data || !res.data.ok) {
+      showToast((res.data && res.data.error) || 'ERRO AO CARREGAR PAINEL ADM');
+      return;
+    }
+    admUsersCache = res.data.users || [];
+    renderAdminList();
+  }
+
+  function renderAdminList() {
+    const listEl = document.getElementById('admUserList');
+    if (!listEl) return;
+    document.getElementById('admTotalUsers').textContent = String(admUsersCache.length);
+    const leader = admUsersCache[0];
+    document.getElementById('admLeaderScore').textContent = leader ? leader.codexCount + '/400' : '0/400';
+    document.getElementById('admLeaderNick').textContent = leader ? 'LÍDER: @' + leader.nick : 'LÍDER';
+    const flaggedTotal = admUsersCache.filter(function (u) { return u.flagsCount > 0; }).length;
+    document.getElementById('admFlaggedCount').textContent = String(flaggedTotal);
+
+    const q = (document.getElementById('admSearchInput').value || '').trim().toLowerCase();
+    let list = admUsersCache.filter(function (u) {
+      if (q && u.nick.toLowerCase().indexOf(q) === -1) return false;
+      if (admFilter === 'flagged') return u.flagsCount > 0;
+      return true;
+    });
+    if (admFilter === 'top') list = list.slice(0, 10);
+
+    if (list.length === 0) {
+      listEl.innerHTML = '<div class="empty-state">NENHUM JOGADOR ENCONTRADO NESSE FILTRO.</div>';
+      return;
+    }
+
+    listEl.innerHTML = list.map(function (u, idx) {
+      const pct = Math.min(100, Math.round((u.codexCount / 400) * 100));
+      const badge = u.flagsCount > 0
+        ? '<span class="adm-flag-pill">ALERTA (' + u.flagsCount + ')</span>'
+        : '<span class="adm-ok-pill">LIMPO</span>';
+      return (
+        '<div class="adm-user-card' + (u.flagsCount > 0 ? ' flagged' : '') + '">' +
+          '<div class="adm-user-top">' +
+            '<div class="adm-user-nick"><span class="adm-rank-tag">#' + (idx + 1) + '</span>@' + u.nick + (u.isAdmin ? ' [ADM]' : '') + '</div>' +
+            badge +
+          '</div>' +
+          '<div class="adm-prog-track"><div class="adm-prog-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="adm-user-meta">' +
+            '<span>CODEX ' + u.codexCount + '/400 · ' + u.facesCount + '/20 FACES · ' + u.verifiedRolls + ' VERIF.</span>' +
+            '<button type="button" class="icon-btn" data-adm-inspect="' + u.id + '">GERENCIAR</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    listEl.querySelectorAll('[data-adm-inspect]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openAdminUserInspector(Number(btn.getAttribute('data-adm-inspect')));
+      });
+    });
+  }
+
+  async function openAdminUserInspector(userId) {
+    admSelectedFace = null;
+    if (cloudState.mode === 'preview') {
+      admSelectedUser = previewAdmMockUsers.find(function (u) { return u.id === userId; }) || null;
+      if (admSelectedUser) {
+        renderAdminUserModal();
+        document.getElementById('adminUserModal').classList.add('open');
+      }
+      return;
+    }
+    const res = await apiRequest('/api/admin/user?id=' + encodeURIComponent(userId), 'GET');
+    if (!res.ok || !res.data || !res.data.ok) {
+      showToast((res.data && res.data.error) || 'ERRO AO ABRIR USUÁRIO');
+      return;
+    }
+    admSelectedUser = res.data.user;
+    renderAdminUserModal();
+    document.getElementById('adminUserModal').classList.add('open');
+  }
+
+  function renderAdminUserModal() {
+    const u = admSelectedUser;
+    if (!u) return;
+    let totalCodex = 0;
+    Object.keys(u.unlockedPhrases || {}).forEach(function (k) { totalCodex += (u.unlockedPhrases[k] || []).length; });
+    document.getElementById('admModalTitle').textContent = '@' + u.nick + (u.isAdmin ? ' [ADM]' : '');
+    const created = u.createdAt ? new Date(u.createdAt).toLocaleDateString('pt-BR') : '—';
+    document.getElementById('admUserMetaLine').textContent =
+      'CODEX: ' + totalCodex + '/400 · STREAK: ' + (u.streak || 0) + 'd · CONTA DESDE ' + created;
+
+    const flagsBox = document.getElementById('admUserFlagsBox');
+    const flags = Array.isArray(u.flags) ? u.flags : [];
+    if (flags.length > 0) {
+      flagsBox.style.display = 'block';
+      flagsBox.className = 'adm-flag-box';
+      flagsBox.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<strong>ALERTAS ANTI-CHEAT (' + flags.length + ')</strong>' +
+          '<button type="button" class="adm-mini-btn" id="admClearFlagsBtn">LIMPAR</button>' +
+        '</div>' +
+        flags.slice(0, 6).map(function (fl) {
+          return '<div style="margin-top:4px;">[' + fl.code + '] ' + fl.detail + '</div>';
+        }).join('');
+      document.getElementById('admClearFlagsBtn').addEventListener('click', async function () {
+        if (cloudState.mode === 'preview') {
+          u.flags = []; u.flagsCount = 0; u.paceSuspicious = false;
+        } else {
+          await apiRequest('/api/admin/clear-flags', 'POST', { userId: u.id });
+          u.flags = [];
+        }
+        renderAdminUserModal();
+        loadAdminUsers();
+        showToast('ALERTAS LIMPOS');
+      });
+    } else {
+      flagsBox.style.display = 'none';
+    }
+
+    const fGrid = document.getElementById('admFacesGrid');
+    fGrid.innerHTML = '';
+    for (let i = 1; i <= 20; i++) {
+      const arr = (u.unlockedPhrases && u.unlockedPhrases[String(i)]) || [];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'face-tile' + (arr.length > 0 ? ' discovered' : '') + (admSelectedFace === i ? ' selected' : '');
+      b.innerHTML = '<span class="face-tile-num">' + i + '</span><span class="face-tile-count">' + arr.length + '/20</span>';
+      b.addEventListener('click', function () {
+        admSelectedFace = i;
+        renderAdminUserModal();
+      });
+      fGrid.appendChild(b);
+    }
+
+    const detailBox = document.getElementById('admFaceDetailBox');
+    if (admSelectedFace === null) {
+      detailBox.innerHTML = '<div class="setting-desc">Toque em uma face acima para remover frases específicas ou limpar a face inteira.</div>';
+    } else {
+      const k = String(admSelectedFace);
+      const arr = (u.unlockedPhrases && u.unlockedPhrases[k]) || [];
+      if (arr.length === 0) {
+        detailBox.innerHTML = '<div class="setting-desc">Face ' + admSelectedFace + ' sem frases desbloqueadas.</div>';
+      } else {
+        const entry = DB[admSelectedFace] || { phrases: [] };
+        detailBox.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+            '<span class="setting-title" style="font-size:0.78rem;">Face ' + admSelectedFace + ' (' + arr.length + '/20)</span>' +
+            '<button type="button" class="adm-mini-btn" id="admClearFaceBtn">LIMPAR FACE ' + admSelectedFace + '</button>' +
+          '</div>' +
+          arr.map(function (idx) {
+            const snippet = (entry.phrases[idx] || '').slice(0, 56) + '...';
+            return (
+              '<div class="adm-phrase-row">' +
+                '<span><strong>#' + String(idx + 1).padStart(2, '0') + '</strong> ' + snippet + '</span>' +
+                '<button type="button" class="adm-mini-btn" data-adm-rm-phrase="' + idx + '">REMOVER</button>' +
+              '</div>'
+            );
+          }).join('');
+
+        document.getElementById('admClearFaceBtn').addEventListener('click', async function () {
+          await adminRemovePhrases(u.id, admSelectedFace, [], true);
+        });
+        detailBox.querySelectorAll('[data-adm-rm-phrase]').forEach(function (rb) {
+          rb.addEventListener('click', async function () {
+            await adminRemovePhrases(u.id, admSelectedFace, [Number(rb.getAttribute('data-adm-rm-phrase'))], false);
+          });
+        });
+      }
+    }
+
+    const auditEl = document.getElementById('admAuditList');
+    const hist = Array.isArray(u.history) ? u.history.slice(0, 15) : [];
+    if (hist.length === 0) {
+      auditEl.innerHTML = '<div class="setting-desc">Sem histórico de rolagens.</div>';
+    } else {
+      auditEl.innerHTML = hist.map(function (h) {
+        const dt = h.ts ? new Date(h.ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : h.date;
+        const tag = h.verified ? '<span style="color:var(--accent)">[SERVER]</span>' : '<span style="color:var(--danger)">[LOCAL]</span>';
+        return '<div class="setting-desc" style="padding:3px 0;border-bottom:1px solid var(--border);">' + dt + ' · Face <strong>' + h.value + '</strong> (Log #' + ((h.phraseIdx || 0) + 1) + ') ' + tag + '</div>';
+      }).join('');
+    }
+  }
+
+  async function adminRemovePhrases(userId, faceNum, indices, allForFace) {
+    const k = String(faceNum);
+    if (cloudState.mode === 'preview') {
+      const u = admSelectedUser;
+      if (allForFace) delete u.unlockedPhrases[k];
+      else {
+        u.unlockedPhrases[k] = (u.unlockedPhrases[k] || []).filter(function (x) { return indices.indexOf(x) === -1; });
+        if (u.unlockedPhrases[k].length === 0) delete u.unlockedPhrases[k];
+      }
+      renderAdminUserModal();
+      loadAdminUsers();
+      showToast('FRASES REMOVIDAS');
+      return;
+    }
+    const res = await apiRequest('/api/admin/remove-phrases', 'POST', { userId: userId, face: faceNum, phraseIndices: indices, allForFace: allForFace });
+    if (!res.ok || !res.data || !res.data.ok) {
+      showToast((res.data && res.data.error) || 'ERRO AO REMOVER FRASES');
+      return;
+    }
+    admSelectedUser.unlockedPhrases = res.data.unlockedPhrases || {};
+    renderAdminUserModal();
+    loadAdminUsers();
+    showToast('CODEX ATUALIZADO');
+  }
+
+  document.getElementById('openAdminBtn').addEventListener('click', function () {
+    switchTab('admin');
+    loadAdminUsers();
+  });
+  document.getElementById('admRefreshBtn').addEventListener('click', function () { loadAdminUsers(); });
+  document.getElementById('admSearchInput').addEventListener('input', function () { renderAdminList(); });
+  document.querySelectorAll('[data-adm-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      admFilter = btn.getAttribute('data-adm-filter');
+      document.querySelectorAll('[data-adm-filter]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-adm-filter') === admFilter);
+      });
+      renderAdminList();
+    });
+  });
+
+  const adminModal = document.getElementById('adminUserModal');
+  document.getElementById('closeAdmModalBtn').addEventListener('click', function () { adminModal.classList.remove('open'); });
+  adminModal.addEventListener('click', function (e) { if (e.target === adminModal) adminModal.classList.remove('open'); });
+
+  let confirmAdmReset = false;
+  const admResetBtn = document.getElementById('admResetCodexBtn');
+  admResetBtn.addEventListener('click', async function () {
+    if (!admSelectedUser) return;
+    if (!confirmAdmReset) {
+      confirmAdmReset = true;
+      admResetBtn.textContent = 'CONFIRMAR RESET TOTAL DE @' + admSelectedUser.nick + '?';
+      setTimeout(function () { confirmAdmReset = false; admResetBtn.textContent = 'RESETAR CODEX COMPLETO DO USUÁRIO'; }, 3200);
+      return;
+    }
+    confirmAdmReset = false;
+    admResetBtn.textContent = 'RESETAR CODEX COMPLETO DO USUÁRIO';
+    if (cloudState.mode === 'preview') {
+      admSelectedUser.unlockedPhrases = {};
+      admSelectedUser.history = [];
+      admSelectedUser.streak = 0;
+    } else {
+      const res = await apiRequest('/api/admin/reset-codex', 'POST', { userId: admSelectedUser.id });
+      if (!res.ok || !res.data || !res.data.ok) { showToast('ERRO AO RESETAR'); return; }
+      admSelectedUser.unlockedPhrases = {};
+      admSelectedUser.history = [];
+      admSelectedUser.streak = 0;
+    }
+    renderAdminUserModal();
+    loadAdminUsers();
+    showToast('CODEX RESETADO');
+  });
+
+  let confirmAdmDel = false;
+  const admDelBtn = document.getElementById('admDeleteUserBtn');
+  admDelBtn.addEventListener('click', async function () {
+    if (!admSelectedUser) return;
+    if (!confirmAdmDel) {
+      confirmAdmDel = true;
+      admDelBtn.textContent = 'CONFIRMAR EXCLUSÃO DE @' + admSelectedUser.nick + '?';
+      setTimeout(function () { confirmAdmDel = false; admDelBtn.textContent = 'EXCLUIR CONTA PERMANENTEMENTE'; }, 3200);
+      return;
+    }
+    confirmAdmDel = false;
+    admDelBtn.textContent = 'EXCLUIR CONTA PERMANENTEMENTE';
+    if (cloudState.mode === 'preview') {
+      previewAdmMockUsers = previewAdmMockUsers.filter(function (u) { return u.id !== admSelectedUser.id; });
+    } else {
+      const res = await apiRequest('/api/admin/delete-user', 'POST', { userId: admSelectedUser.id });
+      if (!res.ok || !res.data || !res.data.ok) { showToast((res.data && res.data.error) || 'ERRO AO EXCLUIR'); return; }
+    }
+    adminModal.classList.remove('open');
+    loadAdminUsers();
+    showToast('CONTA EXCLUÍDA');
+  });
+
+  // Auto-open Admin Console when visiting /admin directly
+  if (location.pathname === '/admin') {
+    setTimeout(function () {
+      if (cloudState.user && cloudState.user.isAdmin) {
+        switchTab('admin');
+        loadAdminUsers();
+      } else {
+        document.getElementById('accountModal').classList.add('open');
+      }
+    }, 550);
+  }
+
 })();

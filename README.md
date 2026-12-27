@@ -10,10 +10,15 @@ Aplicativo web mobile-first (PWA) com estética **Graphic Realism (Marathon)** h
 - **Áudio cibernético + trilha ambiente nativa:** efeitos sintetizados via Web Audio API para carga, arremesso, impacto cerâmico, chiado discreto nos menus e travamento (com assinaturas distintas para crítico 20 e falha 1), além de trilha ambiente Marathon contínua com fade-in suave de 3,5s, controle de volume e botão de mute em **CONFIG**.
 - **Conta segura (`nick + senha`) + Cloud Sync (Cloudflare D1):** senhas com hash `PBKDF2-SHA256` (100k iterações + salt único), sessão em cookie `HttpOnly; Secure` assinado via `HMAC-SHA256`, rate limit anti força bruta e código de recuperação único `UESC-XXXX-XXXX`.
 
+- **Painel ADM + Anti-Cheat no servidor:** controle de rolagens por relógio do servidor (`UTC-3`), bloqueio de injeção no `localStorage`, ranking geral de jogadores (`X/400`), auditoria de alertas suspeitos, remoção de frases específicas, reset de Codex e exclusão de contas via `/admin` ou botão **ADM**.
+
 ## Configuração do Cloudflare D1 (Sincronização na Nuvem)
 1. No painel do Cloudflare, vá em **Storage & Databases → D1 SQL database → Create Database**, crie `d20-do-dia-db` e copie o **Database ID**.
 2. Em `wrangler.jsonc`, verifique o bloco `d1_databases` com `binding: "DB"` e o seu `database_id` (o `worker.js` cria as tabelas SQL automaticamente no primeiro acesso).
-3. No Worker `d20-do-dia`, abra **Settings → Variables and Secrets → Add**, selecione **Secret**, nome `SESSION_SECRET`, defina uma chave longa aleatória (mín. 16 caracteres) e clique em **Deploy**.
+3. No Worker `d20-do-dia`, abra **Settings → Variables and Secrets → Add**, adicione:
+   - **Secret** `SESSION_SECRET`: chave longa aleatória (mín. 16 caracteres).
+   - **Text/Secret** `ADMIN_NICKS`: seu nick de administrador (ex.: `Akame`) para liberar o botão **ADM** e a rota `/admin`.
+   - Clique em **Deploy**.
 
 ## Estrutura do projeto
 - `worker.js` — backend Cloudflare Workers (rotas `/api/auth/*`, `/api/sync` e entrega de assets estáticos).
