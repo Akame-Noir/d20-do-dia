@@ -536,35 +536,6 @@
     if (!state.music || bgmRunning || getMusicVolRatio() <= 0) return;
     bgmRunning = true;
 
-    const customUrl = await detectCustomBgm();
-    if (!state.music) { bgmRunning = false; return; }
-
-    if (customUrl) {
-      try {
-        if (!bgmCustomEl) {
-          bgmCustomEl = new Audio(customUrl);
-          bgmCustomEl.loop = true;
-          bgmCustomEl.preload = 'auto';
-          bgmCustomEl.addEventListener('ended', function () {
-            if (state.music) {
-              bgmCustomEl.currentTime = 0;
-              bgmCustomEl.volume = 0;
-              bgmCustomEl.play().then(function () {
-                fadeHtmlAudioTo(getMusicVolRatio(), 2500);
-              }).catch(function () {});
-            }
-          });
-        }
-        bgmCustomEl.volume = 0;
-        await bgmCustomEl.play();
-        fadeHtmlAudioTo(getMusicVolRatio(), 3500);
-        return;
-      } catch (e) {
-        bgmRunning = false;
-        return;
-      }
-    }
-
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) { bgmRunning = false; return; }
