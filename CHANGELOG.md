@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.1.1] - 2026-12-27
+### Corrigido
+- **Bug definitivo no `worker.js` (`JSON inválido.` no Top 10):** As rotas `GET /api/roguelike/leaderboard` e `POST /api/roguelike/score` foram movidas para **antes** do parser global `await request.json()`, que antes rejeitava o `GET` sem corpo com `400 JSON inválido.` e consumia o stream do `POST` antes da rota ler o `score`.
+
 ## [2.1.0] - 2026-12-27
 ### Corrigido
 - **Placar Global Top 10 (Cloudflare D1):** Corrigida a queda silenciosa para modo preview no cliente (`03-app.js`), adicionado `try/catch` global em JSON e auto-migração defensiva de colunas no `worker.js`, Service Worker (`sw.js`) alterado para estratégia **Network-First** (atualização instantânea no celular após deploy) e feedback visual de status + botões **REENVIAR TOP 10** / **ENVIAR REC** com diagnóstico claro caso o `worker.js` esteja desatualizado.

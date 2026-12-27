@@ -484,8 +484,110 @@ async function handleApi(request, env, url) {
     return jsonRes({ error: 'Endpoint ADM não encontrado.' }, 404);
   }
 
-  let body = {};
-  try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
+  // ==================== ROGUELIKE TOP 10 LEADERBOARD (v2.1.1) ====================
+  async function queryRogueLeaderboard() {
+    const runQ = () => env.DB.prepare(
+      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
+       FROM users
+       WHERE rogue_best_score > 0
+       ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
+       LIMIT 10`
+    ).all();
+    let res;
+    try {
+      res = await runQ();
+    } catch (e) {
+      schemaReady = false;
+      await runRogueMigrations(env.DB);
+      schemaReady = true;
+      res = await runQ();
+    }
+    return (res.results || []).map((r, i) => ({
+      rank: i + 1,
+      nick: r.nick,
+      bestScore: Number(r.rogue_best_score || 0),
+      bestRound: Number(r.rogue_best_round || 0),
+      bestCards: Number(r.rogue_best_cards || 0),
+      updatedAt: Number(r.rogue_updated_at || 0)
+    }));
+  }
+
+  if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
+    const leaderboard = await queryRogueLeaderboard();
+    let me = null;
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
+    if (session && session.uid) {
+      const u = await env.DB.prepare(
+        'SELECT nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
+      ).bind(session.uid).first();
+      if (u) {
+        me = {
+          nick: u.nick,
+          bestScore: Number(u.rogue_best_score || 0),
+          bestRound: Number(u.rogue_best_round || 0),
+          bestCards: Number(u.rogue_best_cards || 0)
+        };
+      }
+    }
+    return jsonRes({ ok: true, leaderboard, me, serverTime: Date.now() });
+  }
+
+  if (path === '/api/roguelike/score' && request.method === 'POST') {
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
+    if (!session || !session.uid) {
+      return jsonRes({ error: 'Faça login na sua conta para salvar sua pontuação no placar.' }, 401);
+    }
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    const score = Math.max(0, Math.floor(Number(body.score) || 0));
+    const round = Math.max(1, Math.floor(Number(body.round) || 1));
+    const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
+
+    if (score <= 0 || score > 999999999999 || round > 5000) {
+      return jsonRes({ error: 'Pontuação inválida.' }, 400);
+    }
+
+    const fetchUser = () => env.DB.prepare(
+      'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
+    ).bind(session.uid).first();
+    let row;
+    try {
+      row = await fetchUser();
+    } catch (e) {
+      schemaReady = false;
+      await runRogueMigrations(env.DB);
+      schemaReady = true;
+      row = await fetchUser();
+    }
+    if (!row) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+
+    const prevScore = Number(row.rogue_best_score || 0);
+    const prevRound = Number(row.rogue_best_round || 0);
+    const isNewRecord = score > prevScore || (score === prevScore && round > prevRound);
+
+    if (isNewRecord) {
+      await env.DB.prepare(
+        'UPDATE users SET rogue_best_score = ?, rogue_best_round = ?, rogue_best_cards = ?, rogue_updated_at = ? WHERE id = ?'
+      ).bind(score, round, cards, Date.now(), row.id).run();
+    }
+
+    const leaderboard = await queryRogueLeaderboard();
+    return jsonRes({
+      ok: true,
+      isNewRecord,
+      bestScore: isNewRecord ? score : prevScore,
+      bestRound: isNewRecord ? round : prevRound,
+      bestCards: isNewRecord ? cards : Number(row.rogue_best_cards || 0),
+      prevScore,
+      leaderboard,
+      serverTime: Date.now()
+    });
+  }
+
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
+  }
 
   // POST /api/auth/register
   if (path === '/api/auth/register' && request.method === 'POST') {
@@ -744,105 +846,6 @@ async function handleApi(request, env, url) {
   }
 
 
-  // ==================== ROGUELIKE TOP 10 LEADERBOARD (v2.1.0) ====================
-  async function queryRogueLeaderboard() {
-    const runQ = () => env.DB.prepare(
-      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
-       FROM users
-       WHERE rogue_best_score > 0
-       ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
-       LIMIT 10`
-    ).all();
-    let res;
-    try {
-      res = await runQ();
-    } catch (e) {
-      schemaReady = false;
-      await runRogueMigrations(env.DB);
-      schemaReady = true;
-      res = await runQ();
-    }
-    return (res.results || []).map((r, i) => ({
-      rank: i + 1,
-      nick: r.nick,
-      bestScore: Number(r.rogue_best_score || 0),
-      bestRound: Number(r.rogue_best_round || 0),
-      bestCards: Number(r.rogue_best_cards || 0),
-      updatedAt: Number(r.rogue_updated_at || 0)
-    }));
-  }
-
-  if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
-    const leaderboard = await queryRogueLeaderboard();
-    let me = null;
-    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
-    if (session && session.uid) {
-      const u = await env.DB.prepare(
-        'SELECT nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
-      ).bind(session.uid).first();
-      if (u) {
-        me = {
-          nick: u.nick,
-          bestScore: Number(u.rogue_best_score || 0),
-          bestRound: Number(u.rogue_best_round || 0),
-          bestCards: Number(u.rogue_best_cards || 0)
-        };
-      }
-    }
-    return jsonRes({ ok: true, leaderboard, me, serverTime: Date.now() });
-  }
-
-  if (path === '/api/roguelike/score' && request.method === 'POST') {
-    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
-    if (!session || !session.uid) {
-      return jsonRes({ error: 'Faça login na sua conta para salvar sua pontuação no placar.' }, 401);
-    }
-    let body = {};
-    try { body = await request.json(); } catch (e) {}
-    const score = Math.max(0, Math.floor(Number(body.score) || 0));
-    const round = Math.max(1, Math.floor(Number(body.round) || 1));
-    const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
-
-    if (score <= 0 || score > 999999999999 || round > 5000) {
-      return jsonRes({ error: 'Pontuação inválida.' }, 400);
-    }
-
-    const fetchUser = () => env.DB.prepare(
-      'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
-    ).bind(session.uid).first();
-    let row;
-    try {
-      row = await fetchUser();
-    } catch (e) {
-      schemaReady = false;
-      await runRogueMigrations(env.DB);
-      schemaReady = true;
-      row = await fetchUser();
-    }
-    if (!row) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
-
-    const prevScore = Number(row.rogue_best_score || 0);
-    const prevRound = Number(row.rogue_best_round || 0);
-    const isNewRecord = score > prevScore || (score === prevScore && round > prevRound);
-
-    if (isNewRecord) {
-      await env.DB.prepare(
-        'UPDATE users SET rogue_best_score = ?, rogue_best_round = ?, rogue_best_cards = ?, rogue_updated_at = ? WHERE id = ?'
-      ).bind(score, round, cards, Date.now(), row.id).run();
-    }
-
-    const leaderboard = await queryRogueLeaderboard();
-    return jsonRes({
-      ok: true,
-      isNewRecord,
-      bestScore: isNewRecord ? score : prevScore,
-      bestRound: isNewRecord ? round : prevRound,
-      bestCards: isNewRecord ? cards : Number(row.rogue_best_cards || 0),
-      prevScore,
-      leaderboard,
-      serverTime: Date.now()
-    });
-  }
 
   return jsonRes({ error: 'Endpoint não encontrado.' }, 404);
 }
