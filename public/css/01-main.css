@@ -1871,3 +1871,767 @@ body {
   .topbar-right { gap: 4px; flex-shrink: 0; }
   .streak-pill, .account-btn, .config-btn, .adm-nav-btn { padding: 5px 6px; font-size: 9px; letter-spacing: 0.06em; }
 }
+
+
+/* ==================== MODO ROGUELIKE (v1.8.0) ==================== */
+.mode-switch-3 { grid-template-columns: repeat(3, 1fr); }
+.mode-btn-rogue.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.rogue-phantom-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  opacity: 0;
+  z-index: 6;
+}
+.rogue-phantom-overlay.active {
+  animation: roguePhantomAnim 1.85s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes roguePhantomAnim {
+  0% { opacity: 0; transform: scale(0.75) skewX(-6deg); }
+  14% { opacity: 1; transform: scale(1.06) skewX(3deg); }
+  26% { opacity: 1; transform: scale(1) skewX(0deg); }
+  80% { opacity: 1; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+}
+.rogue-phantom-die {
+  min-width: 72px;
+  padding: 10px 12px;
+  background: rgba(7, 8, 9, 0.92);
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 12px color-mix(in srgb, var(--accent) 20%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  backdrop-filter: blur(4px);
+}
+.rogue-phantom-die.d6 {
+  border-color: #ff9f1c;
+  box-shadow: 0 0 20px rgba(255, 159, 28, 0.55);
+}
+.rpd-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  font-weight: 700;
+}
+.rogue-phantom-die.d6 .rpd-tag { color: #ff9f1c; }
+.rpd-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+
+.rogue-hud-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.rogue-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.rogue-stat-life { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.rogue-stat-life.low { border-color: var(--danger); background: rgba(255, 45, 78, 0.12); animation: roguePulseDanger 1s infinite; }
+@keyframes roguePulseDanger { 0%,100% { box-shadow: 0 0 0 rgba(255,45,78,0); } 50% { box-shadow: 0 0 12px rgba(255,45,78,0.45); } }
+.rogue-stat-shield { border-color: rgba(56, 189, 248, 0.45); }
+.rs-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.rs-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--text);
+  margin-top: 2px;
+}
+.rogue-stat-life .rs-val { color: var(--accent); }
+.rogue-stat-life.low .rs-val { color: var(--danger); }
+.rogue-stat-shield .rs-val { color: #38bdf8; }
+
+.rogue-actions-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.rogue-roll-cta { flex: 1 1 auto; padding: 11px 10px; font-size: 13px; }
+.rogue-mini-btn { flex: 0 0 auto; padding: 10px 9px; font-size: 10px; white-space: nowrap; }
+
+.rogue-gameover-card {
+  background: rgba(255, 45, 78, 0.1);
+  border: 1px solid var(--danger);
+  padding: 14px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+.rgo-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--danger);
+}
+.rgo-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 6px 0 12px;
+}
+
+.rogue-feed {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.rogue-feed-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.rogue-feed-head strong { color: var(--text); }
+.rogue-feed-head em { color: var(--accent); font-style: normal; font-weight: 700; }
+.rogue-feed-pts { color: var(--accent); font-weight: 700; }
+.rogue-ev-list { display: flex; flex-direction: column; gap: 5px; }
+.rogue-ev-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+}
+.rogue-ev-pill.ev-chaos { border-left-color: #e879f9; color: #f5d0fe; }
+.rogue-ev-pill.ev-save { border-left-color: #38bdf8; color: #bae6fd; }
+.rogue-ev-pill.ev-danger { border-left-color: var(--danger); color: #fecdd3; }
+.rogue-ev-pill.ev-good { border-left-color: var(--accent); }
+.rev-ico { width: 14px; height: 14px; flex: 0 0 14px; display: inline-flex; color: inherit; }
+.rev-ico svg { width: 14px; height: 14px; }
+
+.rogue-active-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.rogue-strip-empty {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 6px 2px;
+}
+.rogue-buff-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+}
+.rogue-buff-chip:hover { border-color: var(--accent); }
+.rogue-buff-chip strong { color: var(--accent); }
+.rbc-ico { width: 13px; height: 13px; display: inline-flex; color: var(--accent); }
+.rbc-ico svg { width: 13px; height: 13px; }
+
+/* 3-Card Draft Modal */
+.rogue-draft-sheet { max-width: 460px; width: 94%; }
+.rogue-draft-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  margin-top: 3px;
+  letter-spacing: 0.08em;
+}
+.rogue-draft-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.rogue-draft-card {
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  padding: 12px;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.rogue-draft-card:hover {
+  transform: translateX(3px);
+  border-color: var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.rogue-draft-card.r-rare { border-left-color: #38bdf8; }
+.rogue-draft-card.r-epic { border-left-color: #a855f7; }
+.rogue-draft-card.r-chaos { border-left-color: #f43f5e; }
+.rogue-draft-card.r-legend { border-left-color: #facc15; box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.08); }
+.rdc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+}
+.rdc-face-tag { color: var(--accent); font-weight: 700; }
+.rdc-rarity {
+  padding: 2px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.rogue-draft-card.r-rare .rdc-rarity { color: #38bdf8; border-color: rgba(56,189,248,0.4); }
+.rogue-draft-card.r-epic .rdc-rarity { color: #c084fc; border-color: rgba(168,85,247,0.4); }
+.rogue-draft-card.r-chaos .rdc-rarity { color: #fb7185; border-color: rgba(244,63,94,0.45); }
+.rogue-draft-card.r-legend .rdc-rarity { color: #facc15; border-color: rgba(250,204,21,0.5); }
+.rdc-main { display: flex; align-items: flex-start; gap: 11px; }
+.rdc-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+.rogue-draft-card.r-rare .rdc-icon { color: #38bdf8; }
+.rogue-draft-card.r-epic .rdc-icon { color: #c084fc; }
+.rogue-draft-card.r-chaos .rdc-icon { color: #fb7185; }
+.rogue-draft-card.r-legend .rdc-icon { color: #facc15; }
+.rdc-icon svg { width: 22px; height: 22px; }
+.rdc-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: var(--text);
+}
+.rdc-stack {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  margin-left: 4px;
+}
+.rdc-desc {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Deck Modal */
+.rogue-deck-sheet { max-width: 460px; width: 94%; max-height: 84vh; display: flex; flex-direction: column; }
+.rogue-deck-body { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.rogue-deck-row {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.rogue-deck-row.owned { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.rdr-icon {
+  width: 32px; height: 32px; flex: 0 0 32px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 1px solid var(--border); color: var(--accent);
+}
+.rdr-icon svg { width: 18px; height: 18px; }
+.rdr-body { flex: 1; min-width: 0; }
+.rdr-title {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; color: var(--text);
+}
+.rdr-title strong, .rdr-title em { color: var(--accent); font-style: normal; }
+.rdr-desc { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
+
+
+/* Roguelike Top 10 Leaderboard (v1.8.1) */
+.rogue-lb-card {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 12px;
+}
+.rogue-lb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rogue-lb-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+.rogue-lb-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.rogue-lb-refresh {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  font-size: 9.5px;
+}
+.rogue-lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rogue-lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.rogue-lb-row.top1 { border-color: #facc15; box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.08); }
+.rogue-lb-row.top2 { border-color: rgba(203, 213, 225, 0.55); }
+.rogue-lb-row.top3 { border-color: rgba(251, 146, 60, 0.55); }
+.rogue-lb-row.is-me { border-left: 3px solid var(--accent); }
+.rlb-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.rlb-rank {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.rogue-lb-row.top1 .rlb-rank { color: #facc15; border-color: rgba(250,204,21,0.55); }
+.rogue-lb-row.top2 .rlb-rank { color: #e2e8f0; border-color: rgba(226,232,240,0.45); }
+.rogue-lb-row.top3 .rlb-rank { color: #fb923c; border-color: rgba(251,146,60,0.45); }
+.rlb-user {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rlb-nick {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rlb-me-tag {
+  font-size: 8.5px;
+  padding: 1px 4px;
+  margin-left: 5px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  vertical-align: middle;
+}
+.rlb-reach {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.rlb-score {
+  text-align: right;
+  flex: 0 0 auto;
+}
+.rlb-pts {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+}
+.rogue-lb-row.top1 .rlb-pts { color: #facc15; }
+.rlb-pts-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  color: var(--text-muted);
+  display: block;
+}
+
+
+/* ==================== ROGUELIKE ORGANIZED LAYOUT (v1.8.2) ==================== */
+.rogue-hud-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.rogue-hud-primary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+}
+.rogue-hud-primary .rogue-stat {
+  border: none;
+  padding: 9px 6px;
+}
+.rogue-stat-mult .rs-val { color: #facc15; }
+.rogue-telemetry-bar {
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.rogue-subtabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.rogue-subtab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 7px 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
+}
+.rogue-subtab.active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rogue-eq-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  margin-bottom: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.req-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.req-die {
+  padding: 2px 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+.req-die.main { border-color: var(--accent); color: var(--accent); }
+.req-die.d20 { border-color: #c084fc; color: #e9d5ff; }
+.req-die.d6 { border-color: #ff9f1c; color: #fde68a; }
+.req-op { color: var(--text-muted); font-size: 10px; }
+.req-math { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.req-mult { color: #facc15; font-weight: 700; }
+.req-total { color: var(--accent); font-size: 13px; }
+
+.rogue-list-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.rogue-lb-card { margin-top: 0; }
+
+
+/* ==================== ROGUELIKE v1.9.0 (PONTOS + 36 CARTAS + INFO) ==================== */
+.rogue-stat-score .rs-val {
+  color: var(--accent);
+  font-size: 26px;
+}
+.rogue-subtabs-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+.rogue-reroll-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.rdc-summary {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 3px;
+  letter-spacing: 0.04em;
+}
+.rdr-sum {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+.req-die.d12 { border-color: #38bdf8; color: #bae6fd; }
+.rogue-phantom-die.d12 {
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+}
+.rogue-phantom-die.d12 .rpd-tag { color: #38bdf8; }
+
+.rogue-cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.rogue-cat-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 5px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.rogue-cat-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.rogue-info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 13px;
+}
+.ric-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.ric-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ric-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 9px 10px;
+}
+.ric-item strong {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.ric-item p {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+.ric-item b { color: var(--text); }
+
+
+/* ==================== ROGUELIKE v1.9.1 VISUAL JUICE & GEOMETRIC EXTRA DICE ==================== */
+.rogue-arena-dice-badge {
+  display: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  background: rgba(7, 8, 9, 0.85);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.rogue-arena-dice-badge.visible { display: inline-flex; align-items: center; }
+
+/* Upgrade Phantom Dice inside 3D Arena to Geometric Polygons */
+.rogue-phantom-overlay {
+  flex-wrap: wrap;
+  padding: 12px;
+  gap: 10px;
+}
+.rogue-phantom-overlay.active {
+  animation: roguePhantomAnimV2 2.2s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes roguePhantomAnimV2 {
+  0% { opacity: 0; transform: scale(0.7); }
+  12% { opacity: 1; transform: scale(1.04); }
+  22% { opacity: 1; transform: scale(1); }
+  84% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(-16px) scale(0.94); }
+}
+.rogue-phantom-die {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  min-width: 78px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 55%, transparent));
+  animation: rogueDiePop 0.35s cubic-bezier(.16,1,.3,1) backwards;
+}
+.rogue-phantom-die.d12 {
+  color: #38bdf8;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.55));
+}
+.rogue-phantom-die.d6 {
+  color: #ff9f1c;
+  filter: drop-shadow(0 0 12px rgba(255, 159, 28, 0.55));
+}
+@keyframes rogueDiePop {
+  0% { transform: scale(0.4) rotate(-18deg); opacity: 0; }
+  70% { transform: scale(1.1) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.rpd-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rpd-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.rpd-tag {
+  font-size: 7.5px;
+  letter-spacing: 0.09em;
+  opacity: 0.9;
+  margin-bottom: 2px;
+}
+.rpd-val {
+  font-size: 30px;
+  color: var(--text);
+  transition: transform 0.12s ease;
+}
+.rpd-val.locked {
+  color: currentColor;
+  transform: scale(1.14);
+}
+
+/* HUD Stat Pulse Animations */
+.rogue-stat.score-pop { animation: hudScorePop 0.45s ease; }
+@keyframes hudScorePop {
+  0% { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); }
+  100% { background: var(--surface); }
+}
+.rogue-stat.stat-heal { animation: hudHealPop 0.55s ease; }
+@keyframes hudHealPop {
+  0% { background: rgba(74, 222, 128, 0.28); }
+  100% { background: var(--surface); }
+}
+.rogue-stat.stat-shield-pop { animation: hudShieldPop 0.55s ease; }
+@keyframes hudShieldPop {
+  0% { background: rgba(56, 189, 248, 0.28); }
+  100% { background: var(--surface); }
+}
+
+/* Staggered Card Entrance & Holographic Sheen */
+.rogue-draft-card {
+  position: relative;
+  overflow: hidden;
+  animation: cardSlideIn 0.28s cubic-bezier(.16,1,.3,1) backwards;
+}
+@keyframes cardSlideIn {
+  0% { opacity: 0; transform: translateY(10px) skewX(-2deg); }
+  100% { opacity: 1; transform: translateY(0) skewX(0); }
+}
+.rogue-draft-card.r-epic::after,
+.rogue-draft-card.r-chaos::after,
+.rogue-draft-card.r-legend::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -120%;
+  width: 60%; height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  animation: cardSheen 3.4s ease-in-out infinite;
+}
+@keyframes cardSheen {
+  0%, 55% { left: -120%; }
+  100% { left: 160%; }
+}

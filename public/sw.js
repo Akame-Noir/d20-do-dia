@@ -1,4 +1,4 @@
-const CACHE_NAME = 'd20-do-dia-v1.7.0';
+const CACHE_NAME = 'd20-do-dia-v1.9.1';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   '/css/01-main.css',
   '/js/01-messages.js',
   '/js/02-dice3d.js',
+  '/js/04-roguelike.js',
   '/js/03-app.js'
 ];
 

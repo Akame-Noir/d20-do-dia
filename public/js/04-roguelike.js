@@ -1,0 +1,1036 @@
+/* ============================================================================
+   PROTOCOLO D20 — MODO ROGUELIKE (v1.9.0)
+   Pontuação em destaque no HUD (Dados × Buffs), 36 Cartas com categorias e
+   resumo rápido, Draft 1-de-3 com Reroll, aba INFO e Placar Top 10 D1.
+   ============================================================================ */
+(function () {
+  const ROGUE_SAVE_KEY = 'd20_roguelike_run_v3';
+
+  const ICONS = {
+    phoenix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/><path d="M12 8v5m-2.5-2.5h5"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-7-4.4-9.2-8.4C1.1 9.5 2.7 5.5 6.4 5.1c2.1-.2 3.9.9 5.6 2.8 1.7-1.9 3.5-3 5.6-2.8 3.7.4 5.3 4.4 3.6 7.5C19 16.6 12 21 12 21z"/></svg>',
+    syringe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 2l4 4m-5-1l-9 9-4 6 6-4 9-9m-7 3l3 3"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg>',
+    rewind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    clover: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 12c-3-5-8-2-6 2 1 2 4 1 6-2zm0 0c5-3 2-8-2-6-2 1-1 4 2 6zm0 0c3 5 8 2 6-2-1-2-4-1-6 2zm0 0c-5 3-2 8 2 6 2-1 1-4-2-6z"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.5.5l2.5-2.5a5 5 0 0 0-7-7L11.5 5.5"/><path d="M14 11a5 5 0 0 0-7.5-.5L4 13a5 5 0 0 0 7 7l1.5-1.5"/></svg>',
+    fang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16l-2 7-3-3-3 9-3-9-3 3-2-7z"/></svg>',
+    core: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>',
+    quantum: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="2"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    chaos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/><circle cx="12" cy="12" r="3.5"/></svg>',
+    twinDice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="8 3 14 6.5 14 13.5 8 17 2 13.5 2 6.5 8 3"/><polygon points="16 7 22 10.5 22 17.5 16 21 10 17.5 10 10.5 16 7"/></svg>',
+    swarmDice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 17 5 17 10 12 13 7 10 7 5"/><polygon points="6 11 11 14 11 19 6 22 1 19 1 14"/><polygon points="18 11 23 14 23 19 18 22 13 19 13 14"/></svg>',
+    glitch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7h8l-2 5h12l-7 5h7M6 17h4"/></svg>',
+    mirror: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="7" height="16"/><rect x="14" y="4" width="7" height="16"/><path d="M10 12h4"/></svg>',
+    magnet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M4 4h4v4H4zM16 4h4v4h-4z"/></svg>',
+    battery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="7" width="18" height="10" rx="1"/><path d="M22 10v4M7 12h6M10 9v6"/></svg>',
+    cube6: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>',
+    crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7l-2 11z"/></svg>',
+    snowball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+    invert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>',
+    boom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 21 12 17l-5.5 4L8 13.5 3 9l6.5-.5L12 2z"/></svg>',
+    reroll: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16m0-4a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>',
+    trend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>'
+  };
+
+  // 36 Clear, Distinct Cards (20 Face-Signature + 16 Special Relics)
+  // Categories: VIDA | DADOS | MULT | SAVE | CAOS
+  const CARDS = [
+    { face: 1, id: 'phoenix', name: 'PROTOCOLO FÊNIX', rarity: 'LENDÁRIA', cat: 'SAVE', summary: '+1 ESCUDO ANTI-1 · SALVAR CURA +2 VIDAS', icon: 'phoenix', desc: 'Concede +1 Escudo Anti-1. Se um Escudo te salvar do 1, cura +2 Vidas e aplica ×2 na próxima rodada.' },
+    { face: 2, id: 'double_shot', name: 'DISPARO DUPLO', rarity: 'RARA', cat: 'DADOS', summary: '+1 D20 SIMULTÂNEO TODA RODADA', icon: 'twinDice', desc: 'Lança 2 D20s ao mesmo tempo na arena! O 2º dado soma na base de pontos e nunca dá wipe no 1.' },
+    { face: 3, id: 'shell_recharge', name: 'RECARGA DE SHELL', rarity: 'COMUM', cat: 'VIDA', summary: '+1 VIDA AGORA · +1 A CADA 3 RODADAS', icon: 'heart', desc: 'Ganha +1 Vida imediata e regenera +1 Vida automaticamente a cada 3 rodadas sobrevividas.' },
+    { face: 4, id: 'tactical_inject', name: 'INJEÇÃO TÁTICA', rarity: 'RARA', cat: 'VIDA', summary: '+2 VIDAS IMEDIATAS · +0.25x MULT', icon: 'syringe', desc: 'Injeta +2 Vidas agora (sem limite máximo) e aumenta seu multiplicador base em +0.25x.' },
+    { face: 5, id: 'calibration', name: 'CALIBRAGEM +3', rarity: 'COMUM', cat: 'DADOS', summary: '+3 EM TODOS OS DADOS DA RODADA', icon: 'target', desc: 'Soma +3 ao valor de cada dado lançado na rodada (até 20 por dado) antes de multiplicar.' },
+    { face: 6, id: 'echo_refund', name: 'ECO DE REEMBOLSO', rarity: 'RARA', cat: 'VIDA', summary: '40% DE CHANCE DE NÃO GASTAR VIDA', icon: 'rewind', desc: 'A cada lançamento, 40% de chance por carga de jogar grátis sem consumir Vida.' },
+    { face: 7, id: 'runner_luck', name: 'SORTE DO RUNNER', rarity: 'RARA', cat: 'MULT', summary: 'FACE PAR = ×1.5 · +CARTAS RARAS', icon: 'clover', desc: 'Aumenta a chance de cartas Épicas/Lendárias no draft e dá ×1.5 quando o dado principal cair PAR.' },
+    { face: 8, id: 'synergy_pulse', name: 'SINERGIA DE DECK', rarity: 'COMUM', cat: 'MULT', summary: '+0.2x POR CADA CARTA NO DECK', icon: 'link', desc: 'Quanto mais cartas você acumular na run, maior o multiplicador (+0.2x por carta equipada).' },
+    { face: 9, id: 'crit_vamp', name: 'VAMPIRISMO CRÍTICO', rarity: 'ÉPICA', cat: 'VIDA', summary: 'DADO 16+ CURA +1 VIDA', icon: 'fang', desc: 'Qualquer D20 da rodada (principal ou extra) que cair em 16 ou mais recupera +1 Vida!' },
+    { face: 10, id: 'core_stabilizer', name: 'ESTABILIZADOR', rarity: 'ÉPICA', cat: 'DADOS', summary: '+2 VIDAS · FACES 2–4 VIRAM 12', icon: 'core', desc: '+2 Vidas agora. Se o D20 principal cair em 2, 3 ou 4, ele é estabilizado automaticamente para 12.' },
+    { face: 11, id: 'backup_neural', name: 'BACKUP NEURAL', rarity: 'RARA', cat: 'SAVE', summary: '+1 ESCUDO ANTI-1 · +1 VIDA', icon: 'shield', desc: 'Concede +1 Escudo Anti-1 e +1 Vida. Se cair 1, o escudo quebra e sua run continua viva.' },
+    { face: 12, id: 'overclock', name: 'OVERCLOCK ×2', rarity: 'ÉPICA', cat: 'MULT', summary: 'DOBRA (×2) O MULTIPLICADOR BASE', icon: 'bolt', desc: 'Multiplica permanentemente seu multiplicador base por ×2 (acumula com outros buffs!).' },
+    { face: 13, id: 'chaos_pact', name: 'PACTO DE CAOS', rarity: 'CAOS', cat: 'CAOS', summary: '+3 VIDAS · ×1.5 · SURTO POR RODADA', icon: 'chaos', desc: '+3 Vidas e ×1.5 permanente. Toda rodada dispara um efeito aleatório (+1 D20, +1 Vida ou ×2).' },
+    { face: 14, id: 'quantum_swarm', name: 'ENXAME QUÂNTICO', rarity: 'CAOS', cat: 'DADOS', summary: '+2 D20s SIMULTÂNEOS TODA RODADA', icon: 'swarmDice', desc: 'Adiciona +2 D20s simultâneos por rodada! Acumula com Disparo Duplo para vários dados juntos.' },
+    { face: 15, id: 'glitch_cascade', name: 'CASCATA ÍMPAR', rarity: 'CAOS', cat: 'CAOS', summary: 'FACE ÍMPAR = ×2 · 30% +1 VIDA', icon: 'glitch', desc: 'Quando o dado principal cair ÍMPAR, dobra os pontos da rodada (×2) com 30% de chance de +1 Vida.' },
+    { face: 16, id: 'amp_mirror', name: 'ESPELHO DE PULSO', rarity: 'ÉPICA', cat: 'MULT', summary: 'PRÓXIMA RODADA ×3 · +0.5x BASE', icon: 'mirror', desc: 'A próxima rolagem ganha ×3 nos pontos e seu multiplicador permanente sobe +0.5x.' },
+    { face: 17, id: 'extract_magnet', name: 'IMÃ DE ESCUDO', rarity: 'RARA', cat: 'SAVE', summary: 'FACES 12–19: +0.5x E 25% +1 ESCUDO', icon: 'magnet', desc: 'Rolagens entre 12 e 19 dão +0.5x na rodada e 25% de chance de dropar +1 Escudo Anti-1.' },
+    { face: 18, id: 'emergency_res', name: 'ÚLTIMO SUSPIRO', rarity: 'ÉPICA', cat: 'VIDA', summary: '+2 VIDAS · REVIVE COM +3 SE ZERAR', icon: 'battery', desc: '+2 Vidas agora. Se suas vidas chegarem a 0, consome esta carga e revive com +3 Vidas!' },
+    { face: 19, id: 'mida_d6', name: 'RAJADA MIDA 2×D6', rarity: 'CAOS', cat: 'DADOS', summary: '+2 D6 SIMULTÂNEOS · IGUAIS = ×2', icon: 'cube6', desc: 'Lança 2 dados D6 juntos com o D20! Soma na base e, se vierem iguais, dá ×2 + 1 Vida.' },
+    { face: 20, id: 'perfect_extract', name: 'EXTRAÇÃO PERFEITA', rarity: 'LENDÁRIA', cat: 'MULT', summary: '+2 VIDAS · +1 ESCUDO · ×2.5 BASE', icon: 'crown', desc: 'Pacote supremo: +2 Vidas, +1 Escudo Anti-1 e multiplica seu multiplicador base por ×2.5!' },
+
+    // 16 Special Relics (R1 - R16)
+    { face: 'R1', id: 'pair_resonance', name: 'RESSONÂNCIA DE PARES', rarity: 'ÉPICA', cat: 'CAOS', summary: '2 DADOS IGUAIS NA RODADA = ×4', icon: 'quantum', desc: 'Se 2 ou mais dados lançados na mesma rodada caírem no mesmo número, multiplica a rodada por ×4!' },
+    { face: 'R2', id: 'blood_dice', name: 'DADO VAMPÍRICO', rarity: 'CAOS', cat: 'MULT', summary: 'GASTA 1 VIDA EXTRA (>2) → ×3', icon: 'fang', desc: 'Se tiver mais de 2 Vidas, sacrifica 1 Vida extra no lance para multiplicar a rodada por ×3.' },
+    { face: 'R3', id: 'crit_explosion', name: 'CRÍTICO EXPLOSIVO', rarity: 'ÉPICA', cat: 'MULT', summary: 'QUALQUER 20 NATURAL = ×5', icon: 'boom', desc: 'Qualquer 20 natural (no D20 principal ou nos D20s extras) explode os pontos da rodada com ×5!' },
+    { face: 'R4', id: 'double_armor', name: 'BLINDAGEM DUPLA', rarity: 'RARA', cat: 'SAVE', summary: '+2 ESCUDOS ANTI-1 IMEDIATOS', icon: 'shield', desc: 'Adiciona +2 Escudos Anti-1 de uma vez para proteger sua run contra falhas críticas.' },
+    { face: 'R5', id: 'snowball_mult', name: 'BOLA DE NEVE', rarity: 'ÉPICA', cat: 'MULT', summary: '+0.25x BASE A CADA RODADA', icon: 'snowball', desc: 'A cada rodada sobrevivida, seu multiplicador permanente cresce +0.25x automaticamente.' },
+    { face: 'R6', id: 'invert_dice', name: 'DADO INVERTIDO', rarity: 'CAOS', cat: 'DADOS', summary: 'FACES 2–7 INVERTEM (EX: 2 → 18)', icon: 'invert', desc: 'Se o dado principal cair entre 2 e 7, inverte para (20 - valor), transformando azar em número alto!' },
+    { face: 'R7', id: 'vital_surge', name: 'SOBRECARGA DE VIDAS', rarity: 'RARA', cat: 'MULT', summary: '+0.3x POR VIDA ACIMA DE 3', icon: 'heart', desc: 'Concede +0.3x na rodada para cada Vida extra que você mantiver acima de 3.' },
+    { face: 'R8', id: 'tactical_reboot', name: 'REBOOT TÁTICO', rarity: 'LENDÁRIA', cat: 'SAVE', summary: '+3 VIDAS · +1 ESCUDO · +1.0x BASE', icon: 'core', desc: 'Reforço completo de emergência: +3 Vidas, +1 Escudo Anti-1 e +1.0x no multiplicador base.' },
+    { face: 'R9', id: 'tactical_reroll', name: 'TROCA TÁTICA', rarity: 'COMUM', cat: 'CAOS', summary: '+2 REROLLS DE DRAFT · +1 VIDA', icon: 'reroll', desc: 'Concede +2 cargas de Reroll para trocar as 3 cartas oferecidas no draft + 1 Vida imediata.' },
+    { face: 'R10', id: 'phantom_d12', name: 'DADO FANTASMA D12', rarity: 'RARA', cat: 'DADOS', summary: '+1 D12 SIMULTÂNEO TODA RODADA', icon: 'twinDice', desc: 'Lança um dado D12 glitch junto com o D20 em toda rodada, somando 1 a 12 direto na base!' },
+    { face: 'R11', id: 'reactive_shield', name: 'ESCUDO REATIVO', rarity: 'ÉPICA', cat: 'SAVE', summary: 'FACE 2–5: 45% DE GERAR +1 ESCUDO', icon: 'shield', desc: 'Sempre que o D20 principal cair baixo (2 a 5), tem 45% de chance de gerar +1 Escudo Anti-1.' },
+    { face: 'R12', id: 'rising_combo', name: 'COMBO CRESCENTE', rarity: 'RARA', cat: 'MULT', summary: 'MAIOR QUE A RODADA ANTERIOR = ×2', icon: 'trend', desc: 'Se o D20 principal tirar um número maior do que na rodada anterior, multiplica a rodada por ×2!' },
+    { face: 'R13', id: 'crit_rain', name: 'CHUVA DE CRÍTICOS', rarity: 'LENDÁRIA', cat: 'DADOS', summary: '+1 D20 EXTRA · 18–20 = ×2', icon: 'swarmDice', desc: 'Lança +1 D20 simultâneo e qualquer dado que cair em 18, 19 ou 20 aplica ×2 na rodada!' },
+    { face: 'R14', id: 'blood_bank', name: 'BANCO DE SANGUE', rarity: 'RARA', cat: 'VIDA', summary: '+3 VIDAS IMEDIATAS', icon: 'heart', desc: 'Adiciona +3 Vidas na hora sem penalidade. Ideal para alongar sua run e buscar combos.' },
+    { face: 'R15', id: 'glitch_mask', name: 'MÁSCARA DE GLITCH', rarity: 'ÉPICA', cat: 'DADOS', summary: 'FACES 2–5 DOBRAM DE VALOR', icon: 'glitch', desc: 'Se o dado principal cair entre 2 e 5, o valor dele dobra antes de somar (ex: 5 vira 10!).' },
+    { face: 'R16', id: 'singularity', name: 'SINGULARIDADE', rarity: 'LENDÁRIA', cat: 'CAOS', summary: '+1 D20 + 1 D6 EXTRAS · ×1.5 BASE', icon: 'chaos', desc: 'Adiciona +1 D20 e +1 D6 simultâneos em toda rodada e multiplica o multiplicador base por ×1.5!' }
+  ];
+
+  const CARD_BY_FACE = {};
+  const CARD_BY_ID = {};
+  CARDS.forEach(function (c) {
+    CARD_BY_FACE[c.face] = c;
+    CARD_BY_ID[c.id] = c;
+  });
+
+  function freshRun(bestScore, bestRound) {
+    return {
+      lives: 5,
+      shields: 0,
+      rerolls: 1,         // 1 free draft reroll per run!
+      round: 0,
+      score: 0,
+      mult: 1,
+      nextMultBoost: 1,
+      lastMainVal: 0,
+      emergencyCharges: 0,
+      cards: {},
+      totalCards: 0,
+      status: 'active',   // 'active' | 'draft' | 'dead_one' | 'dead_lives'
+      pendingDraft: null,
+      pendingFace: null,
+      lastLog: null,
+      bestScore: bestScore || 0,
+      bestRound: bestRound || 0
+    };
+  }
+
+  function loadRun() {
+    try {
+      const raw = localStorage.getItem(ROGUE_SAVE_KEY);
+      if (!raw) return freshRun(0, 0);
+      const parsed = JSON.parse(raw);
+      return Object.assign(freshRun(parsed.bestScore || 0, parsed.bestRound || 0), parsed);
+    } catch (e) {
+      return freshRun(0, 0);
+    }
+  }
+
+  let run = loadRun();
+  let bridge = null;
+  let subTab = 'run';       // 'run' | 'deck' | 'top10' | 'all' | 'info'
+  let catalogCat = 'TODAS'; // 'TODAS' | 'VIDA' | 'DADOS' | 'MULT' | 'SAVE' | 'CAOS'
+
+  function saveRun() {
+    try { localStorage.setItem(ROGUE_SAVE_KEY, JSON.stringify(run)); } catch (e) {}
+  }
+
+  function countCard(id) {
+    return (run.cards && run.cards[id]) ? run.cards[id] : 0;
+  }
+
+  function getTotalDicePerRoll() {
+    const extraD20 = Math.min(5, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity'));
+    const extraD12 = Math.min(4, countCard('phantom_d12'));
+    const extraD6 = Math.min(6, countCard('mida_d6') * 2 + countCard('singularity'));
+    return { d20: 1 + extraD20, d12: extraD12, d6: extraD6 };
+  }
+
+  function formatDiceSummary(d) {
+    const parts = [d.d20 + '×D20'];
+    if (d.d12 > 0) parts.push(d.d12 + '×D12');
+    if (d.d6 > 0) parts.push(d.d6 + '×D6');
+    return parts.join('+');
+  }
+
+  function rarityWeight(rarity, luckStacks) {
+    const base = rarity === 'COMUM' ? 32 : rarity === 'RARA' ? 28 : rarity === 'ÉPICA' ? 22 : rarity === 'CAOS' ? 16 : 8;
+    if (luckStacks > 0 && (rarity === 'ÉPICA' || rarity === 'CAOS' || rarity === 'LENDÁRIA')) {
+      return base + luckStacks * 14;
+    }
+    return base;
+  }
+
+  function buildDraft(faceRolled, excludeIds) {
+    const exclude = excludeIds || [];
+    const faceCard = CARD_BY_FACE[faceRolled] || CARD_BY_FACE[2];
+    const picked = exclude.indexOf(faceCard.id) === -1 ? [faceCard.id] : [];
+    const luck = countCard('runner_luck');
+    const pool = CARDS.filter(function (c) {
+      return picked.indexOf(c.id) === -1 && exclude.indexOf(c.id) === -1;
+    });
+
+    while (picked.length < 3 && pool.length > 0) {
+      let totalW = 0;
+      pool.forEach(function (c) { totalW += rarityWeight(c.rarity, luck); });
+      let r = Math.random() * totalW;
+      let chosenIdx = 0;
+      for (let i = 0; i < pool.length; i++) {
+        r -= rarityWeight(pool[i].rarity, luck);
+        if (r <= 0) { chosenIdx = i; break; }
+      }
+      picked.push(pool[chosenIdx].id);
+      pool.splice(chosenIdx, 1);
+    }
+    return picked;
+  }
+
+  function dieShapeSvg(kind) {
+    if (kind === 'd6') {
+      return '<svg class="rpd-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="9" fill="rgba(7,8,9,0.9)" stroke="currentColor" stroke-width="2.5"/><rect x="12" y="12" width="40" height="40" rx="5" fill="none" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.2"/></svg>';
+    }
+    if (kind === 'd12') {
+      return '<svg class="rpd-svg" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 58,22 48,54 16,54 6,22" fill="rgba(7,8,9,0.9)" stroke="currentColor" stroke-width="2.5"/><polygon points="32,12 50,25 43,47 21,47 14,25" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.2"/></svg>';
+    }
+    return '<svg class="rpd-svg" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="rgba(7,8,9,0.92)" stroke="currentColor" stroke-width="2.5"/><polygon points="32,11 49,21 49,43 32,53 15,43 15,21" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.2"/></svg>';
+  }
+
+  function showSimultaneousDice(items) {
+    const overlay = document.getElementById('roguePhantomOverlay');
+    if (!overlay || !items || !items.length) return;
+    if (bridge && bridge.playExtraDice) bridge.playExtraDice(items.length);
+
+    overlay.innerHTML = items.map(function (it, i) {
+      const k = it.kind || 'd20';
+      return '<div class="rogue-phantom-die ' + k + '" style="animation-delay:' + (i * 75) + 'ms">' +
+        dieShapeSvg(k) +
+        '<div class="rpd-inner">' +
+          '<span class="rpd-tag">' + it.label + '</span>' +
+          '<span class="rpd-val" data-target="' + it.value + '" data-max="' + (k === 'd6' ? 6 : k === 'd12' ? 12 : 20) + '">--</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    overlay.classList.remove('active');
+    void overlay.offsetWidth;
+    overlay.classList.add('active');
+
+    // Scramble-roll each extra die number before locking onto final value
+    const valEls = overlay.querySelectorAll('.rpd-val');
+    valEls.forEach(function (el, idx) {
+      const target = el.getAttribute('data-target');
+      const maxN = parseInt(el.getAttribute('data-max'), 10) || 20;
+      let ticks = 0;
+      const totalTicks = 8 + idx * 2;
+      const iv = setInterval(function () {
+        ticks += 1;
+        if (ticks >= totalTicks) {
+          clearInterval(iv);
+          el.textContent = target;
+          el.classList.add('locked');
+        } else {
+          el.textContent = String(Math.floor(Math.random() * maxN) + 1);
+        }
+      }, 42);
+    });
+
+    clearTimeout(overlay._t);
+    overlay._t = setTimeout(function () {
+      overlay.classList.remove('active');
+    }, 2200);
+  }
+
+  let displayedScore = run.score || 0;
+  function animateScoreTo(target) {
+    const el = document.getElementById('rogueScoreVal');
+    if (!el) { displayedScore = target; return; }
+    if (target === displayedScore) {
+      el.textContent = target.toLocaleString('pt-BR');
+      return;
+    }
+    const start = displayedScore;
+    const diff = target - start;
+    const dur = 420;
+    const t0 = performance.now();
+    el.parentElement.classList.remove('score-pop');
+    void el.parentElement.offsetWidth;
+    el.parentElement.classList.add('score-pop');
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      displayedScore = Math.round(start + diff * eased);
+      el.textContent = displayedScore.toLocaleString('pt-BR');
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function flashHudStat(selector, cls) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function fmtMult(m) {
+    const rounded = Math.round(m * 100) / 100;
+    return Number.isInteger(rounded) ? rounded + 'x' : rounded.toFixed(2).replace(/0$/, '') + 'x';
+  }
+
+  function onRoll(rawValue) {
+    if (run.status !== 'active') return;
+
+    const events = [];
+    const diceList = [];
+    const phantomVisuals = [];
+    run.round += 1;
+
+    // 1. Life consumption vs Eco de Reembolso
+    const refundStacks = countCard('echo_refund');
+    const refundChance = Math.min(0.85, refundStacks * 0.40);
+    const refunded = refundStacks > 0 && Math.random() < refundChance;
+    if (refunded) {
+      events.push({ icon: 'rewind', text: 'ECO DE REEMBOLSO: ROLAGEM GRÁTIS (0 VIDA)', kind: 'good' });
+    } else {
+      run.lives = Math.max(0, run.lives - 1);
+    }
+
+    // 2. Check critical 1 (Wipe vs Escudo Anti-1)
+    if (rawValue === 1) {
+      if (run.shields > 0) {
+        run.shields -= 1;
+        events.push({ icon: 'shield', text: 'ESCUDO ANTI-1 QUEBROU: WIPE ANULADO!', kind: 'save' });
+        if (bridge && bridge.playShield) bridge.playShield();
+        if (countCard('phoenix') > 0) {
+          const heal = 2 * countCard('phoenix');
+          run.lives += heal;
+          run.nextMultBoost *= 2;
+          events.push({ icon: 'phoenix', text: 'PROTOCOLO FÊNIX: +' + heal + ' VIDAS & ×2 PRÓXIMA!', kind: 'good' });
+        }
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      } else {
+        run.status = 'dead_one';
+        run.lastLog = {
+          diceList: [{ label: 'D20', value: 1, kind: 'main' }],
+          baseSum: 0,
+          totalMult: run.mult,
+          pointsGained: 0,
+          events: [{ icon: 'chaos', text: 'FALHA CRÍTICA [1] SEM ESCUDO — RUN RESETADA!', kind: 'danger' }]
+        };
+        if (run.score > run.bestScore) run.bestScore = run.score;
+        if (run.round > run.bestRound) run.bestRound = run.round;
+        saveRun();
+        render();
+        if (bridge && bridge.playWipe) bridge.playWipe();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
+        return;
+      }
+    }
+
+    // 3. Transform main die face
+    let mainVal = rawValue;
+    if (countCard('reactive_shield') > 0 && rawValue >= 2 && rawValue <= 5) {
+      if (Math.random() < Math.min(0.85, 0.45 * countCard('reactive_shield'))) {
+        run.shields += 1;
+        events.push({ icon: 'shield', text: 'ESCUDO REATIVO (FACE ' + rawValue + '): +1 ESCUDO ANTI-1!', kind: 'save' });
+      }
+    }
+    if (countCard('invert_dice') > 0 && mainVal >= 2 && mainVal <= 7) {
+      const inv = 20 - mainVal;
+      events.push({ icon: 'invert', text: 'DADO INVERTIDO: [' + mainVal + '] → [' + inv + ']!', kind: 'chaos' });
+      mainVal = inv;
+    }
+    if (countCard('core_stabilizer') > 0 && mainVal >= 2 && mainVal <= 4) {
+      events.push({ icon: 'core', text: 'ESTABILIZADOR: [' + mainVal + '] → [12]!', kind: 'good' });
+      mainVal = 12;
+    }
+    if (countCard('glitch_mask') > 0 && mainVal >= 2 && mainVal <= 5) {
+      const dbl = mainVal * 2;
+      events.push({ icon: 'glitch', text: 'MÁSCARA DE GLITCH: [' + mainVal + '] → [' + dbl + ']!', kind: 'chaos' });
+      mainVal = dbl;
+    }
+    const calibBonus = countCard('calibration') * 3;
+    if (calibBonus > 0 && rawValue !== 1) {
+      const prev = mainVal;
+      mainVal = Math.min(20, mainVal + calibBonus);
+      if (mainVal > prev) events.push({ icon: 'target', text: 'CALIBRAGEM: D20 [' + prev + ' → ' + mainVal + ']', kind: 'buff' });
+    }
+    diceList.push({ label: 'D20', value: mainVal, kind: 'main' });
+
+    // 4. Simultaneous Extra Dice
+    const diceCfg = getTotalDicePerRoll();
+    let extraD20Count = diceCfg.d20 - 1;
+    let roundMult = run.mult;
+
+    if (run.nextMultBoost > 1) {
+      roundMult *= run.nextMultBoost;
+      events.push({ icon: 'mirror', text: 'SURTO ACUMULADO: ×' + run.nextMultBoost + ' APLICADO!', kind: 'chaos' });
+      run.nextMultBoost = 1;
+    }
+
+    if (countCard('chaos_pact') > 0) {
+      const rChaos = Math.random();
+      if (rChaos < 0.36) {
+        extraD20Count += 1;
+        events.push({ icon: 'chaos', text: 'PACTO DE CAOS: +1 D20 EXTRA NESTA RODADA!', kind: 'chaos' });
+      } else if (rChaos < 0.70) {
+        roundMult *= 2;
+        events.push({ icon: 'chaos', text: 'PACTO DE CAOS: SURTO ×2 NA RODADA!', kind: 'chaos' });
+      } else {
+        run.lives += 1;
+        events.push({ icon: 'chaos', text: 'PACTO DE CAOS: +1 VIDA EXTRA!', kind: 'good' });
+      }
+    }
+
+    for (let i = 0; i < extraD20Count; i++) {
+      let v = Math.floor(Math.random() * 19) + 2;
+      if (calibBonus > 0) v = Math.min(20, v + calibBonus);
+      const lbl = 'D20 #' + (i + 2);
+      diceList.push({ label: lbl, value: v, kind: 'd20' });
+      phantomVisuals.push({ label: lbl, value: v, kind: 'd20' });
+    }
+    if (extraD20Count > 0) {
+      events.push({
+        icon: extraD20Count >= 2 ? 'swarmDice' : 'twinDice',
+        text: (extraD20Count + 1) + ' DADOS D20 LANÇADOS AO MESMO TEMPO!',
+        kind: 'chaos'
+      });
+    }
+
+    // Extra D12s
+    for (let j = 0; j < diceCfg.d12; j++) {
+      let v12 = Math.floor(Math.random() * 12) + 1;
+      diceList.push({ label: 'D12', value: v12, kind: 'd12' });
+      phantomVisuals.push({ label: 'D12', value: v12, kind: 'd12' });
+    }
+
+    // Extra D6s (MIDA 2xD6 + Singularidade)
+    const midaStacks = Math.min(3, countCard('mida_d6'));
+    for (let m = 0; m < midaStacks; m++) {
+      const a = Math.floor(Math.random() * 6) + 1;
+      const b = Math.floor(Math.random() * 6) + 1;
+      diceList.push({ label: 'D6', value: a, kind: 'd6' });
+      diceList.push({ label: 'D6', value: b, kind: 'd6' });
+      phantomVisuals.push({ label: 'MIDA D6', value: a, kind: 'd6' });
+      phantomVisuals.push({ label: 'MIDA D6', value: b, kind: 'd6' });
+      if (a === b) {
+        roundMult *= 2;
+        run.lives += 1;
+        events.push({ icon: 'cube6', text: 'DOBRADINHA MIDA [' + a + '+' + b + ']: ×2 & +1 VIDA!', kind: 'chaos' });
+      }
+    }
+    const singStacks = countCard('singularity');
+    for (let s = 0; s < singStacks; s++) {
+      const sd6 = Math.floor(Math.random() * 6) + 1;
+      diceList.push({ label: 'D6', value: sd6, kind: 'd6' });
+      phantomVisuals.push({ label: 'SING D6', value: sd6, kind: 'd6' });
+    }
+
+    if (phantomVisuals.length > 0) {
+      showSimultaneousDice(phantomVisuals);
+      if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+    }
+
+    // 5. Compute Pure Dice Base Sum
+    let baseSum = 0;
+    const freqMap = {};
+    let nat20Count = 0;
+    let highCritCount = 0;
+    let vampHeals = 0;
+    diceList.forEach(function (d) {
+      baseSum += d.value;
+      freqMap[d.value] = (freqMap[d.value] || 0) + 1;
+      if (d.kind === 'main' || d.kind === 'd20') {
+        if (d.value === 20) nat20Count += 1;
+        if (d.value >= 18) highCritCount += 1;
+        if (d.value >= 16) vampHeals += 1;
+      }
+    });
+
+    // 6. Multiplier & Synergy Triggers
+    if (countCard('rising_combo') > 0 && run.lastMainVal > 0 && mainVal > run.lastMainVal) {
+      roundMult *= 2;
+      events.push({ icon: 'trend', text: 'COMBO CRESCENTE (' + run.lastMainVal + ' → ' + mainVal + '): ×2!', kind: 'buff' });
+    }
+    run.lastMainVal = mainVal;
+
+    if (countCard('synergy_pulse') > 0 && run.totalCards > 0) {
+      const addM = Number((0.2 * run.totalCards * countCard('synergy_pulse')).toFixed(2));
+      roundMult += addM;
+      events.push({ icon: 'link', text: 'SINERGIA (' + run.totalCards + ' CARTAS): +' + addM + 'x', kind: 'buff' });
+    }
+
+    if (countCard('vital_surge') > 0 && run.lives > 3) {
+      const addM = Number(((run.lives - 3) * 0.3 * countCard('vital_surge')).toFixed(2));
+      roundMult += addM;
+      events.push({ icon: 'heart', text: 'SOBRECARGA DE VIDAS: +' + addM + 'x', kind: 'buff' });
+    }
+
+    if (countCard('runner_luck') > 0 && mainVal % 2 === 0) {
+      roundMult *= 1.5;
+      events.push({ icon: 'clover', text: 'SORTE DO RUNNER (PAR): ×1.5', kind: 'buff' });
+    }
+
+    if (countCard('glitch_cascade') > 0 && mainVal % 2 === 1) {
+      roundMult *= 2;
+      if (Math.random() < Math.min(0.75, 0.30 * countCard('glitch_cascade'))) {
+        run.lives += 1;
+        events.push({ icon: 'glitch', text: 'CASCATA ÍMPAR: ×2 & +1 VIDA!', kind: 'chaos' });
+      } else {
+        events.push({ icon: 'glitch', text: 'CASCATA ÍMPAR: ×2 NA RODADA!', kind: 'chaos' });
+      }
+    }
+
+    if (countCard('extract_magnet') > 0 && mainVal >= 12 && mainVal <= 19) {
+      roundMult += 0.5 * countCard('extract_magnet');
+      if (Math.random() < Math.min(0.65, 0.25 * countCard('extract_magnet'))) {
+        run.shields += 1;
+        events.push({ icon: 'magnet', text: 'IMÃ DE ESCUDO: +0.5x & +1 ESCUDO!', kind: 'save' });
+      } else {
+        events.push({ icon: 'magnet', text: 'IMÃ DE ESCUDO: +0.5x NA RODADA', kind: 'buff' });
+      }
+    }
+
+    if (countCard('pair_resonance') > 0) {
+      const hasPair = Object.keys(freqMap).some(function (k) { return freqMap[k] >= 2; });
+      if (hasPair) {
+        roundMult *= 4;
+        events.push({ icon: 'quantum', text: 'RESSONÂNCIA DE PARES: DADOS IGUAIS → ×4!', kind: 'chaos' });
+      }
+    }
+
+    if (countCard('crit_rain') > 0 && highCritCount > 0) {
+      roundMult *= 2;
+      events.push({ icon: 'swarmDice', text: 'CHUVA DE CRÍTICOS (18–20): ×2!', kind: 'chaos' });
+    }
+
+    if (countCard('crit_explosion') > 0 && nat20Count > 0) {
+      roundMult *= 5;
+      events.push({ icon: 'boom', text: 'CRÍTICO EXPLOSIVO (NAT 20): ×5!', kind: 'chaos' });
+    }
+
+    if (countCard('blood_dice') > 0 && run.lives > 2) {
+      run.lives -= 1;
+      roundMult *= 3;
+      events.push({ icon: 'fang', text: 'DADO VAMPÍRICO (-1 VIDA): ×3!', kind: 'chaos' });
+    }
+
+    if (countCard('crit_vamp') > 0 && vampHeals > 0) {
+      const h = vampHeals * countCard('crit_vamp');
+      run.lives += h;
+      events.push({ icon: 'fang', text: 'VAMPIRISMO CRÍTICO (16+): +' + h + (h === 1 ? ' VIDA!' : ' VIDAS!'), kind: 'good' });
+    }
+
+    if (countCard('shell_recharge') > 0 && run.round % 3 === 0) {
+      const h = countCard('shell_recharge');
+      run.lives += h;
+      events.push({ icon: 'heart', text: 'RECARGA DE SHELL (3ª ROD): +' + h + ' VIDA', kind: 'good' });
+    }
+
+    if (countCard('snowball_mult') > 0) {
+      const gain = Number((0.25 * countCard('snowball_mult')).toFixed(2));
+      run.mult = Number((run.mult + gain).toFixed(2));
+      events.push({ icon: 'snowball', text: 'BOLA DE NEVE: MULT BASE +' + gain + 'x', kind: 'buff' });
+    }
+
+    // 7. Final Score = Pure Dice Sum × Round Multiplier
+    const totalMult = Math.round(roundMult * 100) / 100;
+    const pointsGained = Math.max(1, Math.round(baseSum * totalMult));
+    if (totalMult >= 2 && bridge && bridge.playCombo) bridge.playCombo();
+    run.score += pointsGained;
+    if (run.score > run.bestScore) run.bestScore = run.score;
+    if (run.round > run.bestRound) run.bestRound = run.round;
+    submitScoreIfRecord(run.score, run.round, run.totalCards);
+
+    // 8. Check 0 Lives -> Último Suspiro or Game Over
+    if (run.lives <= 0) {
+      if (run.emergencyCharges > 0) {
+        run.emergencyCharges -= 1;
+        run.lives = 3;
+        events.push({ icon: 'battery', text: 'ÚLTIMO SUSPIRO: REVIVEU COM +3 VIDAS!', kind: 'save' });
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      } else {
+        run.status = 'dead_lives';
+        run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
+        saveRun();
+        render();
+        if (bridge && bridge.playWipe) bridge.playWipe();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
+        return;
+      }
+    }
+
+    // 9. Open 3-Card Draft
+    run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
+    run.pendingFace = rawValue;
+    run.pendingDraft = buildDraft(rawValue);
+    run.status = 'draft';
+    saveRun();
+    render();
+    setTimeout(openDraftModal, phantomVisuals.length > 0 ? 780 : 420);
+  }
+
+  function rerollDraft() {
+    if (run.status !== 'draft' || run.rerolls <= 0) return;
+    run.rerolls -= 1;
+    const prev = run.pendingDraft || [];
+    run.pendingDraft = buildDraft(run.pendingFace, prev);
+    saveRun();
+    if (bridge) {
+      if (bridge.playStatic) bridge.playStatic();
+      if (bridge.triggerGlitch) bridge.triggerGlitch('normal');
+    }
+    openDraftModal();
+  }
+
+  function applyCardChoice(cardId) {
+    const card = CARD_BY_ID[cardId];
+    if (!card || run.status !== 'draft') return;
+
+    run.cards[cardId] = (run.cards[cardId] || 0) + 1;
+    run.totalCards += 1;
+
+    if (cardId === 'phoenix') {
+      run.shields += 1;
+    } else if (cardId === 'shell_recharge') {
+      run.lives += 1;
+    } else if (cardId === 'tactical_inject') {
+      run.lives += 2;
+      run.mult = Number((run.mult + 0.25).toFixed(2));
+    } else if (cardId === 'core_stabilizer') {
+      run.lives += 2;
+    } else if (cardId === 'backup_neural') {
+      run.shields += 1;
+      run.lives += 1;
+    } else if (cardId === 'overclock') {
+      run.mult = Number((run.mult * 2).toFixed(2));
+    } else if (cardId === 'chaos_pact') {
+      run.lives += 3;
+      run.mult = Number((run.mult * 1.5).toFixed(2));
+    } else if (cardId === 'amp_mirror') {
+      run.nextMultBoost *= 3;
+      run.mult = Number((run.mult + 0.5).toFixed(2));
+    } else if (cardId === 'emergency_res') {
+      run.lives += 2;
+      run.emergencyCharges += 1;
+    } else if (cardId === 'perfect_extract') {
+      run.lives += 2;
+      run.shields += 1;
+      run.mult = Number((run.mult * 2.5).toFixed(2));
+    } else if (cardId === 'double_armor') {
+      run.shields += 2;
+    } else if (cardId === 'tactical_reboot') {
+      run.lives += 3;
+      run.shields += 1;
+      run.mult = Number((run.mult + 1).toFixed(2));
+    } else if (cardId === 'tactical_reroll') {
+      run.rerolls += 2;
+      run.lives += 1;
+    } else if (cardId === 'blood_bank') {
+      run.lives += 3;
+    } else if (cardId === 'singularity') {
+      run.mult = Number((run.mult * 1.5).toFixed(2));
+    }
+
+    run.pendingDraft = null;
+    run.pendingFace = null;
+    run.status = 'active';
+    saveRun();
+
+    const modal = document.getElementById('rogueDraftModal');
+    if (modal) modal.classList.remove('open');
+    if (bridge) {
+      if (bridge.playCardEquip) bridge.playCardEquip(card.rarity);
+      else if (bridge.playStatic) bridge.playStatic();
+      if (bridge.triggerGlitch) bridge.triggerGlitch('normal');
+      if (bridge.showToast) bridge.showToast('EQUIPADO: ' + card.name);
+      if (card.cat === 'VIDA') { if (bridge.playLifeUp) bridge.playLifeUp(); flashHudStat('.rogue-stat-life', 'stat-heal'); }
+      if (card.cat === 'SAVE') { flashHudStat('.rogue-stat-shield', 'stat-shield-pop'); }
+    }
+    render();
+  }
+
+  function resetRun(silent) {
+    run = freshRun(run.bestScore, run.bestRound);
+    saveRun();
+    const modal = document.getElementById('rogueDraftModal');
+    if (modal) modal.classList.remove('open');
+    subTab = 'run';
+    render();
+    if (!silent && bridge) {
+      if (bridge.playStatic) bridge.playStatic();
+      if (bridge.triggerGlitch) bridge.triggerGlitch('normal');
+      if (bridge.showToast) bridge.showToast('NOVA RUN INICIADA // 5 VIDAS');
+    }
+  }
+
+  function openDraftModal() {
+    if (run.status !== 'draft' || !run.pendingDraft) return;
+    const modal = document.getElementById('rogueDraftModal');
+    if (!modal) return;
+    const titleEl = document.getElementById('rogueDraftTitle');
+    const subEl = document.getElementById('rogueDraftSub');
+    const gridEl = document.getElementById('rogueDraftGrid');
+    const rerollBtn = document.getElementById('rogueDraftRerollBtn');
+
+    titleEl.textContent = 'ESCOLHA 1 DE 3 CARTAS // FACE ' + run.pendingFace;
+    const pts = run.lastLog ? run.lastLog.pointsGained : 0;
+    subEl.textContent = '+' + pts.toLocaleString('pt-BR') + ' PTS · TOTAL: ' + run.score.toLocaleString('pt-BR') + ' · ' + run.lives + (run.lives === 1 ? ' VIDA' : ' VIDAS');
+
+    if (rerollBtn) {
+      rerollBtn.disabled = run.rerolls <= 0;
+      rerollBtn.textContent = 'TROCAR CARTAS (' + run.rerolls + ')';
+    }
+
+    gridEl.innerHTML = run.pendingDraft.map(function (cid, idx) {
+      const c = CARD_BY_ID[cid];
+      const owned = countCard(cid);
+      const isFaceMatch = idx === 0 && c.face === run.pendingFace;
+      const rClass = c.rarity === 'LENDÁRIA' ? 'r-legend' : c.rarity === 'CAOS' ? 'r-chaos' : c.rarity === 'ÉPICA' ? 'r-epic' : c.rarity === 'RARA' ? 'r-rare' : 'r-common';
+      const faceBadge = isFaceMatch
+        ? 'FACE #' + c.face + ' GARANTIDA'
+        : (typeof c.face === 'number' ? 'FACE #' + c.face + ' · ' + c.cat : 'RELÍQUIA · ' + c.cat);
+      return '<button type="button" class="rogue-draft-card ' + rClass + '" style="animation-delay:' + (idx * 70) + 'ms" data-pick-card="' + c.id + '">' +
+        '<div class="rdc-top">' +
+          '<span class="rdc-face-tag">' + faceBadge + '</span>' +
+          '<span class="rdc-rarity">' + c.rarity + '</span>' +
+        '</div>' +
+        '<div class="rdc-main">' +
+          '<div class="rdc-icon">' + (ICONS[c.icon] || ICONS.core) + '</div>' +
+          '<div class="rdc-info">' +
+            '<div class="rdc-name">' + c.name + (owned > 0 ? ' <span class="rdc-stack">×' + owned + ' → ×' + (owned + 1) + '</span>' : '') + '</div>' +
+            '<div class="rdc-summary">' + c.summary + '</div>' +
+            '<div class="rdc-desc">' + c.desc + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</button>';
+    }).join('');
+
+    gridEl.querySelectorAll('[data-pick-card]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyCardChoice(btn.getAttribute('data-pick-card'));
+      });
+    });
+
+    modal.classList.add('open');
+  }
+
+  // ==================== TOP 10 LEADERBOARD ====================
+  let leaderboardCache = [];
+  let previewLeaderboard = [
+    { nick: 'Runner_07', bestScore: 4820, bestRound: 22, bestCards: 21 },
+    { nick: 'Valkyrie_99', bestScore: 3150, bestRound: 18, bestCards: 17 },
+    { nick: 'TauCeti', bestScore: 2240, bestRound: 15, bestCards: 14 },
+    { nick: 'MidaOps', bestScore: 1490, bestRound: 13, bestCards: 12 },
+    { nick: 'Akame', bestScore: 980, bestRound: 11, bestCards: 10 },
+    { nick: 'NeonShell', bestScore: 620, bestRound: 9, bestCards: 8 },
+    { nick: 'Cipher_20', bestScore: 340, bestRound: 8, bestCards: 7 },
+    { nick: 'Kestrel_X', bestScore: 210, bestRound: 6, bestCards: 5 },
+    { nick: 'VoltZero', bestScore: 145, bestRound: 5, bestCards: 4 },
+    { nick: 'GlitchRunner', bestScore: 82, bestRound: 4, bestCards: 3 }
+  ];
+
+  function getSortedPreviewLb() {
+    return previewLeaderboard.slice().sort(function (a, b) {
+      return (b.bestScore - a.bestScore) || (b.bestRound - a.bestRound);
+    }).slice(0, 10).map(function (item, idx) {
+      return Object.assign({ rank: idx + 1 }, item);
+    });
+  }
+
+  async function loadLeaderboard() {
+    if (!bridge || !bridge.apiRequest || bridge.isPreview()) {
+      leaderboardCache = getSortedPreviewLb();
+      renderLeaderboard();
+      return;
+    }
+    const res = await bridge.apiRequest('/api/roguelike/leaderboard', 'GET');
+    if (res && res.ok && res.data && res.data.ok) {
+      leaderboardCache = res.data.leaderboard || [];
+      if (res.data.me && res.data.me.bestScore > run.bestScore) {
+        run.bestScore = res.data.me.bestScore;
+        run.bestRound = Math.max(run.bestRound, res.data.me.bestRound || 0);
+        saveRun();
+        render();
+      }
+      renderLeaderboard();
+    }
+  }
+
+  async function submitScoreIfRecord(score, round, totalCards) {
+    if (score <= 0 || round <= 0) return;
+    if (!bridge || !bridge.apiRequest || bridge.isPreview()) {
+      const myNick = (bridge && bridge.getNick && bridge.getNick()) || 'Akame';
+      let found = previewLeaderboard.find(function (u) { return u.nick.toLowerCase() === myNick.toLowerCase(); });
+      if (!found) {
+        found = { nick: myNick, bestScore: score, bestRound: round, bestCards: totalCards };
+        previewLeaderboard.push(found);
+      } else if (score > found.bestScore || (score === found.bestScore && round > found.bestRound)) {
+        found.bestScore = score;
+        found.bestRound = round;
+        found.bestCards = totalCards;
+      }
+      leaderboardCache = getSortedPreviewLb();
+      renderLeaderboard();
+      return;
+    }
+    if (!bridge.getNick || !bridge.getNick()) return;
+    const res = await bridge.apiRequest('/api/roguelike/score', 'POST', {
+      score: score,
+      round: round,
+      cards: totalCards
+    });
+    if (res && res.ok && res.data && res.data.ok && Array.isArray(res.data.leaderboard)) {
+      leaderboardCache = res.data.leaderboard;
+      renderLeaderboard();
+    }
+  }
+
+  function renderLeaderboard() {
+    const listEl = document.getElementById('rogueLbList');
+    const subEl = document.getElementById('rogueLbSub');
+    if (!listEl) return;
+    const myNick = (bridge && bridge.getNick && bridge.getNick()) || (bridge && bridge.isPreview && bridge.isPreview() ? 'Akame' : null);
+
+    if (subEl) {
+      if (bridge && bridge.isPreview && bridge.isPreview()) {
+        subEl.textContent = 'TOP 10 SIMULADO · PONTOS = DADOS × BUFFS';
+      } else if (myNick) {
+        subEl.textContent = 'RANKING GLOBAL D1 · LOGADO COMO @' + myNick;
+      } else {
+        subEl.textContent = 'ENTRE EM CONTA PARA SALVAR SEU RECORDE NO TOP 10';
+      }
+    }
+
+    if (!leaderboardCache.length) {
+      listEl.innerHTML = '<div class="empty-box">NENHUM RECORDE REGISTRADO AINDA.<br>SEJA O PRIMEIRO A ENTRAR NO TOP 10!</div>';
+      return;
+    }
+
+    listEl.innerHTML = leaderboardCache.map(function (row) {
+      const isMe = myNick && row.nick.toLowerCase() === myNick.toLowerCase();
+      const topCls = row.rank === 1 ? 'top1' : row.rank === 2 ? 'top2' : row.rank === 3 ? 'top3' : '';
+      const ptsFmt = Number(row.bestScore || 0).toLocaleString('pt-BR');
+      const cardsTxt = row.bestCards ? ' · ' + row.bestCards + (row.bestCards === 1 ? ' CARTA' : ' CARTAS') : '';
+      return '<div class="rogue-lb-row ' + topCls + (isMe ? ' is-me' : '') + '">' +
+        '<div class="rlb-left">' +
+          '<div class="rlb-rank">#' + row.rank + '</div>' +
+          '<div class="rlb-user">' +
+            '<div class="rlb-nick">@' + row.nick + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
+            '<div class="rlb-reach">CHEGOU NA RODADA ' + row.bestRound + cardsTxt + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rlb-score">' +
+          '<span class="rlb-pts">' + ptsFmt + '</span>' +
+          '<span class="rlb-pts-lbl">PTS</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderDeckLists() {
+    const ownedEl = document.getElementById('rogueOwnedList');
+    const allEl = document.getElementById('rogueAllCardsList');
+
+    if (ownedEl) {
+      const ownedIds = Object.keys(run.cards).filter(function (k) { return run.cards[k] > 0; });
+      if (!ownedIds.length) {
+        ownedEl.innerHTML = '<div class="empty-box">NENHUMA CARTA EQUIPADA NESTA RUN.<br>ROLE O D20 PARA ESCOLHER SEU PRIMEIRO BUFF!</div>';
+      } else {
+        ownedEl.innerHTML = ownedIds.map(function (id) {
+          const c = CARD_BY_ID[id];
+          if (!c) return '';
+          return '<div class="rogue-deck-row owned">' +
+            '<div class="rdr-icon">' + (ICONS[c.icon] || ICONS.core) + '</div>' +
+            '<div class="rdr-body">' +
+              '<div class="rdr-title"><span>' + (typeof c.face === 'number' ? 'F-' + c.face : c.face) + ' · ' + c.name + '</span><strong>×' + run.cards[id] + '</strong></div>' +
+              '<div class="rdr-sum">' + c.summary + '</div>' +
+              '<div class="rdr-desc">' + c.desc + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    if (allEl) {
+      document.querySelectorAll('[data-rcat]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-rcat') === catalogCat);
+      });
+      const filtered = catalogCat === 'TODAS' ? CARDS : CARDS.filter(function (c) { return c.cat === catalogCat; });
+      allEl.innerHTML = filtered.map(function (c) {
+        const cnt = countCard(c.id);
+        const prefix = typeof c.face === 'number' ? 'FACE ' + c.face : 'RELÍQUIA ' + c.face;
+        return '<div class="rogue-deck-row ' + (cnt > 0 ? 'owned' : '') + '">' +
+          '<div class="rdr-icon">' + (ICONS[c.icon] || ICONS.core) + '</div>' +
+          '<div class="rdr-body">' +
+            '<div class="rdr-title"><span>' + prefix + ' · ' + c.name + '</span><em>' + c.cat + ' · ' + c.rarity + (cnt > 0 ? ' (×' + cnt + ')' : '') + '</em></div>' +
+            '<div class="rdr-sum">' + c.summary + '</div>' +
+            '<div class="rdr-desc">' + c.desc + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  function render() {
+    const livesEl = document.getElementById('rogueLivesVal');
+    if (!livesEl) return;
+
+    const diceInfo = getTotalDicePerRoll();
+    const diceDesc = formatDiceSummary(diceInfo);
+
+    livesEl.textContent = String(run.lives);
+    livesEl.parentElement.classList.toggle('low', run.lives <= 1);
+    document.getElementById('rogueShieldsVal').textContent = String(run.shields);
+    animateScoreTo(run.score);
+    const arenaDiceBadge = document.getElementById('rogueArenaDiceBadge');
+    if (arenaDiceBadge) {
+      const hasExtra = (diceInfo.d20 > 1 || diceInfo.d12 > 0 || diceInfo.d6 > 0);
+      arenaDiceBadge.textContent = diceDesc;
+      arenaDiceBadge.classList.toggle('visible', hasExtra);
+    }
+    document.getElementById('rogueTelemetryLine').textContent =
+      'RODADA ' + run.round + ' · ' + diceDesc + ' · MULT ' + fmtMult(run.mult) + (run.nextMultBoost > 1 ? ' (×' + run.nextMultBoost + ')' : '') + ' · REC ' + run.bestScore.toLocaleString('pt-BR');
+    document.getElementById('rogueDeckCount').textContent = String(run.totalCards);
+
+    document.querySelectorAll('[data-rsub]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-rsub') === subTab);
+    });
+    ['run', 'deck', 'top10', 'all', 'info'].forEach(function (t) {
+      const pane = document.getElementById('roguePane-' + t);
+      if (pane) pane.style.display = (subTab === t) ? 'block' : 'none';
+    });
+
+    const rollBtn = document.getElementById('rogueRollBtn');
+    const draftReopenBtn = document.getElementById('rogueDraftReopenBtn');
+    const gameOverBox = document.getElementById('rogueGameOver');
+    const eqBar = document.getElementById('rogueEquationBar');
+    const feedBox = document.getElementById('rogueFeed');
+
+    if (run.status === 'dead_one' || run.status === 'dead_lives') {
+      rollBtn.style.display = 'none';
+      draftReopenBtn.style.display = 'none';
+      gameOverBox.style.display = 'block';
+      document.getElementById('rogueGoTitle').textContent =
+        run.status === 'dead_one' ? 'FALHA CRÍTICA [1] // WIPE DE RUN' : 'VIDAS ESGOTADAS // SHELL PERDIDO';
+      document.getElementById('rogueGoMeta').textContent =
+        'CHEGOU NA RODADA ' + run.round + ' · ' + run.score.toLocaleString('pt-BR') + ' PTS · RECORDE ' + run.bestScore.toLocaleString('pt-BR') + ' · ' + run.totalCards + ' CARTAS';
+    } else if (run.status === 'draft') {
+      rollBtn.style.display = 'none';
+      draftReopenBtn.style.display = 'inline-flex';
+      gameOverBox.style.display = 'none';
+    } else {
+      rollBtn.style.display = 'inline-flex';
+      rollBtn.textContent = (diceInfo.d20 > 1 || diceInfo.d12 > 0 || diceInfo.d6 > 0)
+        ? 'LANÇAR ' + diceDesc + ' (-1 VIDA)'
+        : 'ROLAR D20 (-1 VIDA)';
+      draftReopenBtn.style.display = 'none';
+      gameOverBox.style.display = 'none';
+    }
+
+    if (run.lastLog) {
+      const chips = (run.lastLog.diceList || []).map(function (d) {
+        return '<span class="req-die ' + d.kind + '">' + d.label + ':' + d.value + '</span>';
+      }).join('<span class="req-op">+</span>');
+      eqBar.style.display = 'flex';
+      eqBar.innerHTML =
+        '<div class="req-dice">' + chips + '</div>' +
+        '<div class="req-math">' +
+          '<span>' + run.lastLog.baseSum + '</span>' +
+          (run.lastLog.totalMult > 1 ? '<span class="req-op">×</span><span class="req-mult">' + fmtMult(run.lastLog.totalMult) + '</span>' : '') +
+          '<span class="req-op">=</span>' +
+          '<strong class="req-total">+' + run.lastLog.pointsGained.toLocaleString('pt-BR') + ' PTS</strong>' +
+        '</div>';
+
+      const evHtml = (run.lastLog.events || []).map(function (ev) {
+        return '<div class="rogue-ev-pill ev-' + (ev.kind || 'buff') + '">' +
+          '<span class="rev-ico">' + (ICONS[ev.icon] || ICONS.core) + '</span>' +
+          '<span>' + ev.text + '</span>' +
+        '</div>';
+      }).join('');
+      feedBox.style.display = evHtml ? 'block' : 'none';
+      feedBox.innerHTML = '<div class="rogue-ev-list">' + evHtml + '</div>';
+    } else {
+      eqBar.style.display = 'none';
+      feedBox.style.display = 'none';
+    }
+
+    const strip = document.getElementById('rogueActiveStrip');
+    const ownedIds = Object.keys(run.cards).filter(function (k) { return run.cards[k] > 0; });
+    if (!ownedIds.length) {
+      strip.innerHTML = '<span class="rogue-strip-empty">5 VIDAS INICIAIS · CAIR NO 1 DÁ WIPE SEM ESCUDO · VEJA A ABA INFO PARA REGRAS</span>';
+    } else {
+      strip.innerHTML = ownedIds.map(function (id) {
+        const c = CARD_BY_ID[id];
+        if (!c) return '';
+        return '<button type="button" class="rogue-buff-chip" data-jump-deck="1" title="' + c.name + '">' +
+          '<span class="rbc-ico">' + (ICONS[c.icon] || ICONS.core) + '</span>' +
+          '<span>' + c.name + '</span>' +
+          '<strong>×' + run.cards[id] + '</strong>' +
+        '</button>';
+      }).join('');
+      strip.querySelectorAll('[data-jump-deck]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          subTab = 'deck';
+          if (bridge && bridge.playStatic) bridge.playStatic();
+          render();
+        });
+      });
+    }
+
+    renderDeckLists();
+    renderLeaderboard();
+  }
+
+  function init(appBridge) {
+    bridge = appBridge;
+
+    const rollBtn = document.getElementById('rogueRollBtn');
+    if (rollBtn) {
+      rollBtn.addEventListener('click', function () {
+        if (run.status === 'active' && bridge && bridge.triggerRoll) bridge.triggerRoll();
+      });
+    }
+    const draftReopenBtn = document.getElementById('rogueDraftReopenBtn');
+    if (draftReopenBtn) draftReopenBtn.addEventListener('click', openDraftModal);
+
+    const rerollBtn = document.getElementById('rogueDraftRerollBtn');
+    if (rerollBtn) rerollBtn.addEventListener('click', rerollDraft);
+
+    const newRunBtn = document.getElementById('rogueNewRunBtn');
+    if (newRunBtn) newRunBtn.addEventListener('click', function () { resetRun(false); });
+
+    const restartBtn = document.getElementById('rogueRestartMiniBtn');
+    if (restartBtn) restartBtn.addEventListener('click', function () { resetRun(false); });
+
+    document.querySelectorAll('[data-rsub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        subTab = btn.getAttribute('data-rsub');
+        if (bridge && bridge.playStatic) bridge.playStatic();
+        if (subTab === 'top10') loadLeaderboard();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-rcat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        catalogCat = btn.getAttribute('data-rcat');
+        if (bridge && bridge.playStatic) bridge.playStatic();
+        renderDeckLists();
+      });
+    });
+
+    const lbRefreshBtn = document.getElementById('rogueLbRefreshBtn');
+    if (lbRefreshBtn) {
+      lbRefreshBtn.addEventListener('click', function () {
+        if (bridge && bridge.playStatic) bridge.playStatic();
+        loadLeaderboard();
+      });
+    }
+
+    render();
+    loadLeaderboard();
+  }
+
+  window.D20Roguelike = {
+    init: init,
+    onRoll: onRoll,
+    render: render,
+    canRoll: function () { return run.status === 'active'; },
+    getStatus: function () { return run.status; },
+    refreshLeaderboard: loadLeaderboard
+  };
+})();

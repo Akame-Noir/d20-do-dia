@@ -158,10 +158,17 @@ async function ensureSchema(db) {
       window_start INTEGER NOT NULL
     )`)
   ]);
-  // Safe migration for existing databases created before v1.7.0
-  try {
-    await db.prepare("ALTER TABLE users ADD COLUMN flags_json TEXT NOT NULL DEFAULT '[]'").run();
-  } catch (e) {}
+  // Safe migrations for existing databases (v1.7.0 & v1.8.1)
+  const migrations = [
+    "ALTER TABLE users ADD COLUMN flags_json TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE users ADD COLUMN rogue_best_score INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN rogue_best_round INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN rogue_best_cards INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN rogue_updated_at INTEGER NOT NULL DEFAULT 0"
+  ];
+  for (const sql of migrations) {
+    try { await db.prepare(sql).run(); } catch (e) {}
+  }
   schemaReady = true;
 }
 
@@ -730,6 +737,99 @@ async function handleApi(request, env, url) {
     await env.DB.prepare('UPDATE users SET data_json = ?, updated_at = ? WHERE id = ?')
       .bind(JSON.stringify(nextData), now, row.id).run();
     return jsonRes({ ok: true, data: nextData, updatedAt: now });
+  }
+
+
+  // ==================== ROGUELIKE TOP 10 LEADERBOARD (v1.8.1) ====================
+  if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
+       FROM users
+       WHERE rogue_best_score > 0
+       ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
+       LIMIT 10`
+    ).all();
+    const leaderboard = (results || []).map((r, i) => ({
+      rank: i + 1,
+      nick: r.nick,
+      bestScore: Number(r.rogue_best_score || 0),
+      bestRound: Number(r.rogue_best_round || 0),
+      bestCards: Number(r.rogue_best_cards || 0),
+      updatedAt: Number(r.rogue_updated_at || 0)
+    }));
+
+    let me = null;
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
+    if (session && session.uid) {
+      const u = await env.DB.prepare(
+        'SELECT nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
+      ).bind(session.uid).first();
+      if (u) {
+        me = {
+          nick: u.nick,
+          bestScore: Number(u.rogue_best_score || 0),
+          bestRound: Number(u.rogue_best_round || 0),
+          bestCards: Number(u.rogue_best_cards || 0)
+        };
+      }
+    }
+    return jsonRes({ ok: true, leaderboard, me });
+  }
+
+  if (path === '/api/roguelike/score' && request.method === 'POST') {
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
+    if (!session || !session.uid) {
+      return jsonRes({ error: 'Faça login na sua conta para salvar sua pontuação no placar.' }, 401);
+    }
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    const score = Math.max(0, Math.floor(Number(body.score) || 0));
+    const round = Math.max(0, Math.floor(Number(body.round) || 0));
+    const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
+
+    if (score <= 0 || round <= 0 || score > 50000000 || round > 5000) {
+      return jsonRes({ error: 'Pontuação inválida.' }, 400);
+    }
+
+    const row = await env.DB.prepare(
+      'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
+    ).bind(session.uid).first();
+    if (!row) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+
+    const prevScore = Number(row.rogue_best_score || 0);
+    const prevRound = Number(row.rogue_best_round || 0);
+    const isNewRecord = score > prevScore || (score === prevScore && round > prevRound);
+
+    if (isNewRecord) {
+      await env.DB.prepare(
+        'UPDATE users SET rogue_best_score = ?, rogue_best_round = ?, rogue_best_cards = ?, rogue_updated_at = ? WHERE id = ?'
+      ).bind(score, round, cards, Date.now(), row.id).run();
+    }
+
+    const { results } = await env.DB.prepare(
+      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
+       FROM users
+       WHERE rogue_best_score > 0
+       ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
+       LIMIT 10`
+    ).all();
+    const leaderboard = (results || []).map((r, i) => ({
+      rank: i + 1,
+      nick: r.nick,
+      bestScore: Number(r.rogue_best_score || 0),
+      bestRound: Number(r.rogue_best_round || 0),
+      bestCards: Number(r.rogue_best_cards || 0),
+      updatedAt: Number(r.rogue_updated_at || 0)
+    }));
+
+    return jsonRes({
+      ok: true,
+      isNewRecord,
+      bestScore: isNewRecord ? score : prevScore,
+      bestRound: isNewRecord ? round : prevRound,
+      bestCards: isNewRecord ? cards : Number(row.rogue_best_cards || 0),
+      leaderboard
+    });
   }
 
   return jsonRes({ error: 'Endpoint não encontrado.' }, 404);

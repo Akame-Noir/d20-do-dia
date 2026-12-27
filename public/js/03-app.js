@@ -333,7 +333,18 @@
       ping.start(now + 0.004);
       ping.stop(now + 0.04);
     } catch (e) {}
+      // v1.9.1 bounce thump
+    const thump = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(140 + Math.random() * 45, now);
+    thump.frequency.exponentialRampToValueAtTime(52, now + 0.055);
+    tGain.gain.setValueAtTime(Math.min(0.09, 0.03 + intensity * 0.05), now);
+    tGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    thump.connect(tGain); tGain.connect(ctx.destination);
+    thump.start(now); thump.stop(now + 0.065);
   }
+
 
   function playMarathonLock(value) {
     const ctx = getAudioCtx();
@@ -851,6 +862,7 @@
 
   function canRollNow() {
     if (rollMode === 'free') return true;
+    if (rollMode === 'roguelike') return window.D20Roguelike ? window.D20Roguelike.canRoll() : true;
     return !getTodayRoll();
   }
 
@@ -866,6 +878,12 @@
       renderRollView();
       triggerGlitch(fxKind);
       scrambleDecode(document.getElementById('freeNumDisplay'), String(value), 240);
+      return;
+    }
+
+    if (rollMode === 'roguelike') {
+      triggerGlitch(fxKind);
+      if (window.D20Roguelike) window.D20Roguelike.onRoll(value, bounces || 0);
       return;
     }
 
@@ -959,10 +977,28 @@
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
     const freePanel = document.getElementById('freePanel');
+    const roguePanel = document.getElementById('roguelikePanel');
     const dailyProgressBlock = document.getElementById('dailyProgressBlock');
     const arenaWrap = document.getElementById('arenaWrap');
     const arenaStatus = document.getElementById('arenaStatus');
     const arenaBounces = document.getElementById('arenaBounces');
+
+    if (rollMode === 'roguelike') {
+      rollTitle.textContent = 'Protocolo Roguelike';
+      preRollBox.style.display = 'none';
+      resultCard.style.display = 'none';
+      dailyProgressBlock.style.display = 'none';
+      freePanel.style.display = 'none';
+      if (roguePanel) roguePanel.style.display = 'block';
+      const canR = window.D20Roguelike ? window.D20Roguelike.canRoll() : true;
+      arenaWrap.classList.toggle('locked', !canR);
+      arenaStatus.textContent = canR ? 'MODO ROGUELIKE // ARRASTE O D20 (1 = WIPE SEM ESCUDO)' : 'ESCOLHA SUA CARTA OU INICIE NOVA RUN';
+    
+  if (window.D20Roguelike) { window.D20Roguelike.render(); window.D20Roguelike.refreshLeaderboard(); }
+      return;
+    }
+
+    if (roguePanel) roguePanel.style.display = 'none';
 
     if (rollMode === 'free') {
       rollTitle.textContent = 'Modo livre';
@@ -2011,6 +2047,163 @@
         document.getElementById('accountModal').classList.add('open');
       }
     }, 550);
+  }
+
+
+  // ==================== EXTRA MARATHON DICE & ROGUELIKE SFX (v1.9.1) ====================
+  function playExtraDiceCascade(count) {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const n = Math.min(6, Math.max(1, count || 1));
+    const now = ctx.currentTime;
+    for (let i = 0; i < n; i++) {
+      const t = now + i * 0.085;
+      // Ceramic clack burst
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const baseFreq = 320 + i * 75 + Math.random() * 40;
+      osc.frequency.setValueAtTime(baseFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(110, t + 0.065);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.08);
+
+      // Cybernetic harmonic ping
+      const ping = ctx.createOscillator();
+      const pGain = ctx.createGain();
+      ping.type = 'sine';
+      ping.frequency.setValueAtTime(880 + i * 160, t + 0.015);
+      pGain.gain.setValueAtTime(0.0001, t + 0.015);
+      pGain.gain.linearRampToValueAtTime(0.045, t + 0.025);
+      pGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      ping.connect(pGain); pGain.connect(ctx.destination);
+      ping.start(t + 0.015); ping.stop(t + 0.15);
+    }
+  }
+
+  function playComboSurge() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach(function (freq, idx) {
+      const t = now + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(2200, t);
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(filt); filt.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.17);
+    });
+  }
+
+  function playLifeUp() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 783.99].forEach(function (freq, idx) {
+      const t = now + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.075, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.23);
+    });
+  }
+
+  function playShieldBlock() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(1400, now);
+    filt.Q.setValueAtTime(4, now);
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(1240, now + 0.14);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc.connect(filt); filt.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.29);
+  }
+
+  function playWipeAlarm() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(175, now);
+    osc.frequency.exponentialRampToValueAtTime(46, now + 0.42);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.46);
+  }
+
+  function playCardEquip(rarity) {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const base = rarity === 'LENDÁRIA' ? 660 : rarity === 'CAOS' ? 587 : rarity === 'ÉPICA' ? 523 : rarity === 'RARA' ? 440 : 392;
+    [base, base * 1.25, base * 1.5].forEach(function (f, i) {
+      const t = now + i * 0.045;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.07, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.17);
+    });
+  }
+
+
+  if (window.D20Roguelike) {
+    window.D20Roguelike.init({
+      triggerRoll: function () {
+        if (diceEngine && canRollNow()) diceEngine.rollButton();
+      },
+      triggerGlitch: triggerGlitch,
+      playStatic: playMarathonStaticTick,
+      showToast: showToast,
+      apiRequest: apiRequest,
+      getNick: function () { return cloudState.user ? cloudState.user.nick : null; },
+      isPreview: function () { return !isLiveHosted() || cloudState.mode === 'preview'; },
+      playExtraDice: playExtraDiceCascade,
+      playCombo: playComboSurge,
+      playLifeUp: playLifeUp,
+      playShield: playShieldBlock,
+      playWipe: playWipeAlarm,
+      playCardEquip: playCardEquip
+    });
   }
 
 })();
