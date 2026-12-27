@@ -8,6 +8,7 @@
   const ROGUE_SAVE_KEY = 'd20_roguelike_run_v4';
   const MAX_SHIELDS = 3;
   const LIFE_SAFE_CAP = 10;
+  const SECTOR_ROUNDS = 8;
 
   const ICONS = {
     phoenix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/><path d="M12 8v5m-2.5-2.5h5"/></svg>',
@@ -77,7 +78,21 @@
     { face: 'R13', id: 'crit_rain', name: 'CHUVA DE CRÍTICOS', rarity: 'LENDÁRIA', cat: 'DADOS', summary: '+1 D20 EXTRA · 18–20 = ×1.75', icon: 'swarmDice', desc: 'Lança +1 D20 simultâneo e qualquer D20 que cair em 18, 19 ou 20 aplica ×1.75 na rodada!' },
     { face: 'R14', id: 'blood_bank', name: 'BANCO DE SANGUE', rarity: 'RARA', cat: 'VIDA', summary: '+4 VIDAS IMEDIATAS', icon: 'heart', desc: 'Adiciona +4 Vidas na hora! Excelente combustível para Setores altos ou Terminal de Sangue.' },
     { face: 'R15', id: 'glitch_mask', name: 'MÁSCARA DE GLITCH', rarity: 'ÉPICA', cat: 'DADOS', summary: 'FACES 3–6 DOBRAM DE VALOR', icon: 'glitch', desc: 'Se o dado principal escapar de wipe e cair entre 3 e 6, dobra de valor antes de somar!' },
-    { face: 'R16', id: 'singularity', name: 'SINGULARIDADE', rarity: 'LENDÁRIA', cat: 'CAOS', summary: '+1 D20 + 1 D6 EXTRAS · +1.0x BASE', icon: 'chaos', desc: 'Adiciona +1 D20 e +1 D6 simultâneos em toda rodada e soma +1.0x permanente no multiplicador!' }
+    { face: 'R16', id: 'singularity', name: 'SINGULARIDADE', rarity: 'LENDÁRIA', cat: 'CAOS', summary: '+1 D20 + 1 D6 EXTRAS · +1.0x BASE', icon: 'chaos', desc: 'Adiciona +1 D20 e +1 D6 simultâneos em toda rodada e soma +1.0x permanente no multiplicador!' },
+
+    // 5 New Multiplier-Focused Relics (R17 - R21)
+    { face: 'R17', id: 'growing_fury', name: 'FÚRIA CRESCENTE', rarity: 'ÉPICA', cat: 'MULT', summary: '+0.35x NA RODADA POR DADO EXTRA', icon: 'swarmDice', desc: 'Cada dado extra lançado simultaneamente na rodada (D20, D12 ou D6) soma +0.35x ao multiplicador da rodada!' },
+    { face: 'R18', id: 'surgical_focus', name: 'FOCO CIRÚRGICO', rarity: 'RARA', cat: 'MULT', summary: 'D20 PRINCIPAL 12–19 = ×1.6 NA RODADA', icon: 'target', desc: 'Quando o D20 principal cair entre 12 e 19, aplica ×1.6 nos pontos da rodada!' },
+    { face: 'R19', id: 'sector_resonance', name: 'RESSONÂNCIA DE SETOR', rarity: 'ÉPICA', cat: 'MULT', summary: '+(SETOR × 0.4)x NA RODADA', icon: 'trend', desc: 'Escala junto com a dificuldade: adiciona +0.4x na rodada multiplicado pelo número do Setor atual.' },
+    { face: 'R20', id: 'geo_scale', name: 'ESCALA GEOMÉTRICA', rarity: 'LENDÁRIA', cat: 'MULT', summary: '+1.25x BASE · CRÍTICO (18–20) = +0.15x BASE', icon: 'crown', desc: 'Soma +1.25x imediato no multiplicador base e cada D20 em 18, 19 ou 20 aumenta permanentemente seu mult base em +0.15x!' },
+    { face: 'R21', id: 'voltage_peak', name: 'PICO DE TENSÃO', rarity: 'RARA', cat: 'MULT', summary: 'SOMA DOS DADOS ≥ 25 = ×1.8 NA RODADA', icon: 'bolt', desc: 'Quando a soma pura de todos os dados da rodada atingir 25 ou mais, multiplica a rodada por ×1.8!' },
+
+    // 5 New Buff + Debuff Risk-Reward Relics (R22 - R26)
+    { face: 'R22', id: 'glass_protocol', name: 'PROTOCOLO VIDRO', rarity: 'ÉPICA', cat: 'CAOS', summary: 'BUFF: +1.8x BASE | DEBUFF: -2 VIDAS & TETO -2', icon: 'glitch', desc: 'BUFF: +1.8x permanente no multiplicador base. DEBUFF: perde 2 Vidas ao equipar e seu limite seguro de vidas cai em -2 (dreno começa mais cedo).' },
+    { face: 'R23', id: 'unstable_core', name: 'NÚCLEO INSTÁVEL', rarity: 'ÉPICA', cat: 'CAOS', summary: 'BUFF: D20 ≥ 10 = ×2.5 | DEBUFF: 2–9 = -1 VIDA', icon: 'boom', desc: 'BUFF: Se o D20 principal cair 10 ou mais, multiplica a rodada por ×2.5! DEBUFF: se cair entre 2 e 9, perde -1 Vida extra.' },
+    { face: 'R24', id: 'titan_overload', name: 'SOBRECARGA DE TITÃ', rarity: 'LENDÁRIA', cat: 'CAOS', summary: 'BUFF: +1 D20 & +0.8x | DEBUFF: +1 VIDA/LANCE', icon: 'chaos', desc: 'BUFF: Lança +1 D20 extra toda rodada e ganha +0.8x permanente. DEBUFF: cada rolagem custa +1 Vida adicional de manutenção.' },
+    { face: 'R25', id: 'cold_tribute', name: 'TRIBUTO DE SANGUE', rarity: 'RARA', cat: 'CAOS', summary: 'BUFF: +1.1x & +1 ESCUDO | DEBUFF: -1 VIDA A CADA 4 ROD', icon: 'fang', desc: 'BUFF: +1.1x permanente no mult base e +1 Escudo Anti-Wipe. DEBUFF: cobra -1 Vida de tributo a cada 4 rodadas.' },
+    { face: 'R26', id: 'glass_cannon', name: 'CANHÃO DE VIDRO', rarity: 'LENDÁRIA', cat: 'CAOS', summary: 'BUFF: 0 ESCUDOS = ×2.5 | DEBUFF: QUEBRA 1 ESCUDO', icon: 'mirror', desc: 'BUFF: Multiplica a rodada por ×2.5 sempre que você rolar com 0 Escudos! DEBUFF: quebra 1 Escudo ao equipar.' }
   ];
 
   const CARD_BY_FACE = {};
@@ -137,21 +152,28 @@
     return (run.cards && run.cards[id]) ? run.cards[id] : 0;
   }
 
-  // Sector Pressure + High-Life Overload Drain (>10 lives = +1 drain per 4 excess lives)
+  // Sector Pressure (every 8 rounds) + High-Life Overload Drain + Titan Overload maintenance
+  function getLifeSafeCap() {
+    return Math.max(4, LIFE_SAFE_CAP - countCard('glass_protocol') * 2);
+  }
+
   function getExcessLifeDrain(livesCount) {
     const lv = typeof livesCount === 'number' ? livesCount : run.lives;
-    if (lv <= LIFE_SAFE_CAP) return 0;
-    return Math.ceil((lv - LIFE_SAFE_CAP) / 4);
+    const cap = getLifeSafeCap();
+    if (lv <= cap) return 0;
+    return Math.ceil((lv - cap) / 4);
   }
 
   function getSectorInfo(nextRoundNum) {
     const r = typeof nextRoundNum === 'number' ? nextRoundNum : (run.round + 1);
-    const sector = Math.floor((r - 1) / 5) + 1;
-    const rollCost = sector; // Setor 1 = 1 vida, Setor 2 = 2 vidas, Setor 3 = 3 vidas...
+    const sector = Math.floor((r - 1) / SECTOR_ROUNDS) + 1;
+    const titanExtra = countCard('titan_overload');
+    const rollCost = sector + titanExtra; // Setor 1 = 1 vida, Setor 2 (rod 9+) = 2 vidas... + manutenção Titã
     const excessDrain = getExcessLifeDrain(run.lives);
     const totalCost = rollCost + excessDrain;
     const wipeMaxFace = sector >= 5 ? 3 : sector >= 3 ? 2 : 1; // Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3]
-    return { sector: sector, rollCost: rollCost, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace };
+    const sectorPointMult = Number((1 + (sector - 1) * 0.2).toFixed(2)); // S1: 1.0x, S2: 1.2x, S3: 1.4x...
+    return { sector: sector, rollCost: rollCost, titanExtra: titanExtra, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace, sectorPointMult: sectorPointMult };
   }
 
   function addShields(amount) {
@@ -161,7 +183,7 @@
   }
 
   function getTotalDicePerRoll() {
-    const extraD20 = Math.min(3, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity'));
+    const extraD20 = Math.min(4, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload'));
     const extraD12 = Math.min(2, countCard('phantom_d12'));
     const extraD6 = Math.min(4, countCard('mida_d6') * 2 + countCard('singularity'));
     return { d20: 1 + extraD20, d12: extraD12, d6: extraD6 };
@@ -706,8 +728,63 @@
       events.push({ icon: 'snowball', text: 'BOLA DE NEVE: MULT BASE +' + gain + 'x', kind: 'buff' });
     }
 
-    // Sector Clear Bonus every 5 rounds!
-    const sectorCleared = (run.round % 5 === 0);
+    // New v2.2.0 Multiplier & Buff/Debuff Relic Triggers
+    if (sec.sectorPointMult > 1) {
+      roundMult *= sec.sectorPointMult;
+      events.push({ icon: 'trend', text: 'BÔNUS DO SETOR ' + sec.sector + ': ×' + sec.sectorPointMult + ' NOS PONTOS!', kind: 'good' });
+    }
+
+    const totalExtraDiceCount = Math.max(0, diceList.length - 1);
+    if (countCard('growing_fury') > 0 && totalExtraDiceCount > 0) {
+      const addM = Number((0.35 * totalExtraDiceCount * countCard('growing_fury')).toFixed(2));
+      roundMult += addM;
+      events.push({ icon: 'swarmDice', text: 'FÚRIA CRESCENTE (' + totalExtraDiceCount + ' EXTRAS): +' + addM + 'x', kind: 'buff' });
+    }
+
+    if (countCard('surgical_focus') > 0 && mainVal >= 12 && mainVal <= 19) {
+      roundMult *= 1.6;
+      events.push({ icon: 'target', text: 'FOCO CIRÚRGICO (FACE ' + mainVal + '): ×1.6!', kind: 'buff' });
+    }
+
+    if (countCard('sector_resonance') > 0) {
+      const addM = Number((0.4 * sec.sector * countCard('sector_resonance')).toFixed(2));
+      roundMult += addM;
+      events.push({ icon: 'trend', text: 'RESSONÂNCIA SETOR ' + sec.sector + ': +' + addM + 'x', kind: 'buff' });
+    }
+
+    if (countCard('geo_scale') > 0 && highCritCount > 0) {
+      const gain = Number((0.15 * highCritCount * countCard('geo_scale')).toFixed(2));
+      run.mult = Number((run.mult + gain).toFixed(2));
+      events.push({ icon: 'crown', text: 'ESCALA GEOMÉTRICA (CRÍTICO): MULT BASE +' + gain + 'x!', kind: 'good' });
+    }
+
+    if (countCard('voltage_peak') > 0 && baseSum >= 25) {
+      roundMult *= 1.8;
+      events.push({ icon: 'bolt', text: 'PICO DE TENSÃO (SOMA ' + baseSum + '): ×1.8!', kind: 'buff' });
+    }
+
+    if (countCard('unstable_core') > 0) {
+      if (mainVal >= 10) {
+        roundMult *= 2.5;
+        events.push({ icon: 'boom', text: 'NÚCLEO INSTÁVEL (FACE ' + mainVal + '): ×2.5!', kind: 'chaos' });
+      } else if (mainVal >= 2 && mainVal <= 9) {
+        run.lives = Math.max(0, run.lives - 1);
+        events.push({ icon: 'boom', text: 'NÚCLEO INSTÁVEL (DEBUFF FACE ' + mainVal + '): -1 VIDA!', kind: 'danger' });
+      }
+    }
+
+    if (countCard('cold_tribute') > 0 && run.round % 4 === 0) {
+      run.lives = Math.max(0, run.lives - 1);
+      events.push({ icon: 'fang', text: 'TRIBUTO DE SANGUE (4ª ROD): -1 VIDA!', kind: 'danger' });
+    }
+
+    if (countCard('glass_cannon') > 0 && run.shields === 0) {
+      roundMult *= 2.5;
+      events.push({ icon: 'mirror', text: 'CANHÃO DE VIDRO (0 ESCUDOS): ×2.5!', kind: 'chaos' });
+    }
+
+    // Sector Clear Bonus every 8 rounds!
+    const sectorCleared = (run.round % SECTOR_ROUNDS === 0);
     if (sectorCleared) {
       run.rerolls += 1;
       events.push({ icon: 'crown', text: 'SETOR ' + sec.sector + ' CONCLUÍDO! +1 REROLL & DRAFT RARO!', kind: 'save' });
@@ -814,6 +891,18 @@
       run.lives += 4;
     } else if (cardId === 'singularity') {
       run.mult = Number((run.mult + 1.0).toFixed(2));
+    } else if (cardId === 'geo_scale') {
+      run.mult = Number((run.mult + 1.25).toFixed(2));
+    } else if (cardId === 'glass_protocol') {
+      run.mult = Number((run.mult + 1.8).toFixed(2));
+      run.lives = Math.max(1, run.lives - 2);
+    } else if (cardId === 'titan_overload') {
+      run.mult = Number((run.mult + 0.8).toFixed(2));
+    } else if (cardId === 'cold_tribute') {
+      run.mult = Number((run.mult + 1.1).toFixed(2));
+      addShields(1);
+    } else if (cardId === 'glass_cannon') {
+      if (run.shields > 0) run.shields -= 1;
     }
 
     run.pendingDraft = null;
@@ -1232,7 +1321,7 @@
     if (btBox) btBox.classList.toggle('overload', nextSec.excessDrain > 0);
     if (btHead) {
       btHead.textContent = nextSec.excessDrain > 0
-        ? '⚠ SOBRECARGA (>10 VIDAS): DRENO +' + nextSec.excessDrain + '/LANCE · QUEIME VIDAS AQUI!'
+        ? '⚠ SOBRECARGA (>' + getLifeSafeCap() + ' VIDAS): DRENO +' + nextSec.excessDrain + '/LANCE · QUEIME VIDAS AQUI!'
         : 'TERMINAL DE SANGUE // TROQUE VIDAS POR PODER';
     }
     const bOver = document.getElementById('bloodOverdriveBtn');

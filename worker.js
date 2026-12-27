@@ -10,6 +10,9 @@ const VALID_THEMES = {
   volt: true, cobalt: true, signal: true, mono: true,
   tauceti: true, glitch: true, mida: true, lab: true
 };
+const VALID_SKINS = {
+  default: true, carbon: true, cryo: true, obsidian: true, glitch: true
+};
 
 let schemaReady = false;
 
@@ -250,6 +253,7 @@ function sanitizeData(raw) {
   const mv = Number(d.musicVol);
   return {
     theme: VALID_THEMES[d.theme] ? d.theme : 'volt',
+    diceSkin: VALID_SKINS[d.diceSkin] ? d.diceSkin : 'default',
     sound: d.sound !== false,
     music: d.music !== false,
     musicVol: Number.isFinite(mv) ? Math.max(0, Math.min(100, Math.round(mv))) : 20,
@@ -268,6 +272,7 @@ function emptyProgressKeepingPrefs(raw) {
   const base = sanitizeData(raw);
   return {
     theme: base.theme,
+    diceSkin: base.diceSkin,
     sound: base.sound,
     music: base.music,
     musicVol: base.musicVol,

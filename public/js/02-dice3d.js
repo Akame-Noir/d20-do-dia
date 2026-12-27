@@ -10,42 +10,180 @@
     lab:     { bg: 0xffffff, face: '#edf1e7', faceAlt: '#e3e8dc', edge: '#9ea892', edgeHi: '#7ec800', num: '#0c0e11', accent: '#7ec800' }
   };
 
-  function createFaceTexture(num, palette, alt) {
+  function createFaceTexture(num, palette, alt, skinKey) {
+    const skin = skinKey || 'default';
     const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
-
-    ctx.fillStyle = alt ? palette.faceAlt : palette.face;
-    ctx.fillRect(0, 0, size, size);
-
-    // Outer technical triangle border
-    ctx.beginPath();
-    ctx.moveTo(size * 0.5, size * 0.06);
-    ctx.lineTo(size * 0.06, size * 0.86);
-    ctx.lineTo(size * 0.94, size * 0.86);
-    ctx.closePath();
     const isExtreme = (num === 20 || num === 1);
-    ctx.strokeStyle = isExtreme ? palette.edgeHi : palette.edge;
-    ctx.lineWidth = isExtreme ? 6 : 4;
-    ctx.stroke();
 
-    // Micro Marathon apex tick mark
-    ctx.fillStyle = isExtreme ? palette.accent : palette.edge;
-    ctx.fillRect(size * 0.5 - 3, size * 0.16, 6, 12);
+    function triPath(inset) {
+      const k = inset || 0;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * (0.06 + k));
+      ctx.lineTo(size * (0.06 + k), size * (0.86 - k * 0.65));
+      ctx.lineTo(size * (0.94 - k), size * (0.86 - k * 0.65));
+      ctx.closePath();
+    }
 
-    // Bold condensed Marathon-style numeral
-    ctx.fillStyle = isExtreme ? palette.accent : palette.num;
-    ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(num), size * 0.5, size * 0.585);
-
-    // Clear bar under 6 and 9
-    if (num === 6 || num === 9) {
+    if (skin === 'carbon') {
+      // Tactical Carbon Fiber weave + Brushed Titanium frame + rivets
+      ctx.fillStyle = alt ? '#101318' : '#151920';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 12) {
+        for (let x = 0; x < size; x += 12) {
+          const odd = ((x / 12 + y / 12) % 2) === 0;
+          ctx.fillStyle = odd ? 'rgba(255,255,255,0.065)' : 'rgba(0,0,0,0.34)';
+          ctx.fillRect(x, y, 6, 6);
+          ctx.fillStyle = odd ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.04)';
+          ctx.fillRect(x + 6, y + 6, 6, 6);
+        }
+      }
+      triPath(0);
+      ctx.strokeStyle = '#9aa4b2';
+      ctx.lineWidth = 14;
+      ctx.stroke();
+      triPath(0.035);
+      ctx.strokeStyle = isExtreme ? palette.accent : '#4a5568';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Titanium corner rivets
+      [[0.5, 0.14], [0.16, 0.81], [0.84, 0.81]].forEach(function (pt) {
+        ctx.beginPath();
+        ctx.arc(size * pt[0], size * pt[1], 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fill();
+      });
       ctx.fillStyle = palette.accent;
-      ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.585);
+      if (num === 6 || num === 9) {
+        ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
+      }
+    } else if (skin === 'cryo') {
+      // Cryogenic Frosted Glass + internal geometric holocore lines
+      const grad = ctx.createRadialGradient(size * 0.5, size * 0.55, 10, size * 0.5, size * 0.55, size * 0.65);
+      grad.addColorStop(0, alt ? '#36687d' : '#437c94');
+      grad.addColorStop(0.55, '#1a3a4c');
+      grad.addColorStop(1, '#0d202c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      // Internal geometric crystal grid
+      ctx.strokeStyle = 'rgba(186, 244, 255, 0.28)';
+      ctx.lineWidth = 2;
+      triPath(0.11);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.17);
+      ctx.lineTo(size * 0.5, size * 0.78);
+      ctx.moveTo(size * 0.23, size * 0.56);
+      ctx.lineTo(size * 0.77, size * 0.56);
+      ctx.stroke();
+      triPath(0);
+      ctx.strokeStyle = isExtreme ? '#e0fbff' : '#8ae6ff';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#f2fdff';
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.585);
+      if (num === 6 || num === 9) {
+        ctx.fillStyle = '#7cf3ff';
+        ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
+      }
+      ctx.shadowBlur = 0;
+    } else if (skin === 'obsidian') {
+      // Polished Black Obsidian + Brushed Gold geometric double inlays
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, alt ? '#0a0a0c' : '#121216');
+      grad.addColorStop(0.5, '#191714');
+      grad.addColorStop(1, '#070709');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      // Subtle obsidian mineral veins
+      ctx.strokeStyle = 'rgba(245, 197, 66, 0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.25, size * 0.35);
+      ctx.lineTo(size * 0.48, size * 0.45);
+      ctx.lineTo(size * 0.68, size * 0.72);
+      ctx.stroke();
+      triPath(0);
+      ctx.strokeStyle = '#d4a234';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      triPath(0.055);
+      ctx.strokeStyle = isExtreme ? '#ffe082' : '#9c7320';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = isExtreme ? '#ffe082' : '#e6b84c';
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.585);
+      if (num === 6 || num === 9) {
+        ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
+      }
+    } else if (skin === 'glitch') {
+      // Quantum Glitch Singularity: Dark Iridescent Chrome + RGB prism borders + chromatic numeral
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#130b1f');
+      grad.addColorStop(0.5, alt ? '#101824' : '#191326');
+      grad.addColorStop(1, '#09181f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      const edgeGrad = ctx.createLinearGradient(0, 0, size, size);
+      edgeGrad.addColorStop(0, '#ff2a85');
+      edgeGrad.addColorStop(0.5, '#00f0ff');
+      edgeGrad.addColorStop(1, '#c2ff00');
+      triPath(0);
+      ctx.strokeStyle = edgeGrad;
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      triPath(0.06);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Chromatic aberration numeral
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255, 42, 133, 0.85)';
+      ctx.fillText(String(num), size * 0.5 - 3, size * 0.585);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.85)';
+      ctx.fillText(String(num), size * 0.5 + 3, size * 0.585);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(String(num), size * 0.5, size * 0.585);
+      if (num === 6 || num === 9) {
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
+      }
+    } else {
+      // Default UESC Matte Graphic Realism
+      ctx.fillStyle = alt ? palette.faceAlt : palette.face;
+      ctx.fillRect(0, 0, size, size);
+      triPath(0);
+      ctx.strokeStyle = isExtreme ? palette.edgeHi : palette.edge;
+      ctx.lineWidth = isExtreme ? 6 : 4;
+      ctx.stroke();
+      ctx.fillStyle = isExtreme ? palette.accent : palette.edge;
+      ctx.fillRect(size * 0.5 - 3, size * 0.16, 6, 12);
+      ctx.fillStyle = isExtreme ? palette.accent : palette.num;
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.585);
+      if (num === 6 || num === 9) {
+        ctx.fillStyle = palette.accent;
+        ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
+      }
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -65,6 +203,7 @@
     const canInteract = options.canInteract || function () { return true; };
 
     let palette = THEME_PALETTES[options.theme] || THEME_PALETTES.volt;
+    let currentSkin = options.skin || 'default';
     let width = arenaEl.clientWidth || 360;
     let height = arenaEl.clientHeight || 274;
 
@@ -141,8 +280,8 @@
       m.transpose();
       faceQuats[faceNum] = new THREE.Quaternion().setFromRotationMatrix(m);
 
-      const tex = createFaceTexture(faceNum, palette, i % 2 === 1);
-      materials.push(new THREE.MeshLambertMaterial({ map: tex }));
+      const tex = createFaceTexture(faceNum, palette, i % 2 === 1, currentSkin);
+      materials.push(new THREE.MeshPhongMaterial({ map: tex, shininess: 10, specular: new THREE.Color(0x111111) }));
       nonIndexed.addGroup(i * 3, 3, i);
     }
 
@@ -154,6 +293,54 @@
     const edgesMat = new THREE.LineBasicMaterial({ color: palette.edgeHi, transparent: true, opacity: 0.42 });
     const edgeLines = new THREE.LineSegments(edgesGeom, edgesMat);
     dieMesh.add(edgeLines);
+
+    // Internal holocore icosahedron (visible on Cryo & Glitch skins)
+    const innerCoreGeom = new THREE.IcosahedronGeometry(RADIUS * 0.56, 0);
+    const innerCoreMat = new THREE.MeshBasicMaterial({ color: 0x7cf3ff, wireframe: true, transparent: true, opacity: 0.65 });
+    const innerCoreMesh = new THREE.Mesh(innerCoreGeom, innerCoreMat);
+    innerCoreMesh.visible = false;
+    dieMesh.add(innerCoreMesh);
+
+    function applySkinVisuals() {
+      const isCryo = currentSkin === 'cryo';
+      const isObsidian = currentSkin === 'obsidian';
+      const isCarbon = currentSkin === 'carbon';
+      const isGlitch = currentSkin === 'glitch';
+
+      innerCoreMesh.visible = isCryo || isGlitch;
+      innerCoreMat.color.set(isGlitch ? 0xff2a85 : 0x7cf3ff);
+      innerCoreMat.opacity = isGlitch ? 0.42 : 0.72;
+
+      if (isCarbon) {
+        edgesMat.color.set(0x9aa4b2);
+        edgesMat.opacity = 0.72;
+      } else if (isCryo) {
+        edgesMat.color.set(0x8ae6ff);
+        edgesMat.opacity = 0.85;
+      } else if (isObsidian) {
+        edgesMat.color.set(0xf5c542);
+        edgesMat.opacity = 0.85;
+      } else if (isGlitch) {
+        edgesMat.color.set(0x00f0ff);
+        edgesMat.opacity = 0.92;
+      } else {
+        edgesMat.color.set(palette.edgeHi);
+        edgesMat.opacity = 0.42;
+      }
+
+      for (let i = 0; i < materials.length; i++) {
+        const mat = materials[i];
+        const oldMap = mat.map;
+        mat.map = createFaceTexture(i + 1, palette, i % 2 === 1, currentSkin);
+        mat.transparent = isCryo;
+        mat.opacity = isCryo ? 0.80 : 1.0;
+        mat.shininess = isObsidian ? 85 : isGlitch ? 70 : isCryo ? 55 : isCarbon ? 28 : 10;
+        mat.specular.set(isObsidian ? 0xd4a234 : isCryo ? 0x7cf3ff : isGlitch ? 0xaa66ff : isCarbon ? 0x475569 : 0x111111);
+        mat.needsUpdate = true;
+        if (oldMap) oldMap.dispose();
+      }
+    }
+    applySkinVisuals();
     scene.add(dieMesh);
 
     let boundX = 2.6;
@@ -414,6 +601,14 @@
         }
       }
 
+      if (innerCoreMesh.visible) {
+        innerCoreMesh.rotation.y += dt * 1.15;
+        innerCoreMesh.rotation.x -= dt * 0.75;
+      }
+      if (currentSkin === 'glitch') {
+        const hue = ((now * 0.00018) % 1);
+        edgesMat.color.setHSL(hue, 0.95, 0.60);
+      }
       dieMesh.position.set(posX, posY, 0);
       renderer.render(scene, camera);
     }
@@ -424,12 +619,7 @@
     // Re-render face textures once webfonts finish loading so Barlow Condensed renders crisp on the 3D die
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
-        for (let i = 0; i < materials.length; i++) {
-          const oldMap = materials[i].map;
-          materials[i].map = createFaceTexture(i + 1, palette, i % 2 === 1);
-          materials[i].needsUpdate = true;
-          if (oldMap) oldMap.dispose();
-        }
+        applySkinVisuals();
       });
     }
 
@@ -451,13 +641,11 @@
       setTheme: function (themeKey) {
         palette = THEME_PALETTES[themeKey] || THEME_PALETTES.volt;
         scene.background = new THREE.Color(palette.bg);
-        edgesMat.color.set(palette.edgeHi);
-        for (let i = 0; i < materials.length; i++) {
-          const oldMap = materials[i].map;
-          materials[i].map = createFaceTexture(i + 1, palette, i % 2 === 1);
-          materials[i].needsUpdate = true;
-          if (oldMap) oldMap.dispose();
-        }
+        applySkinVisuals();
+      },
+      setSkin: function (skinKey) {
+        currentSkin = skinKey || 'default';
+        applySkinVisuals();
       },
       isBusy: function () {
         return mode === 'throwing' || mode === 'settling';
@@ -489,6 +677,7 @@
       },
       showFace: function (n) { currentNum = n; draw(); },
       setTheme: function () { draw(); },
+      setSkin: function () { draw(); },
       isBusy: function () { return false; }
     };
   }

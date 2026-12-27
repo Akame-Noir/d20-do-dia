@@ -215,7 +215,7 @@
           <!-- Pane 4: All 36 Cards Catalog with Category Filter -->
           <div id="roguePane-all" style="display:none;">
             <div class="rogue-cat-bar">
-              <button type="button" class="rogue-cat-pill active" data-rcat="TODAS">TODAS (36)</button>
+              <button type="button" class="rogue-cat-pill active" data-rcat="TODAS">TODAS (46)</button>
               <button type="button" class="rogue-cat-pill" data-rcat="VIDA">VIDA</button>
               <button type="button" class="rogue-cat-pill" data-rcat="DADOS">DADOS</button>
               <button type="button" class="rogue-cat-pill" data-rcat="MULT">MULT</button>
@@ -231,8 +231,8 @@
               <div class="ric-title">COMO FUNCIONA // PROTOCOLO ROGUELIKE</div>
               <div class="ric-grid">
                 <div class="ric-item">
-                  <strong>1. PRESSÃO DOS SETORES (ESCALADA DE RISCO)</strong>
-                  <p>A cada <b>5 rodadas</b> você sobe de Setor. No Setor 1 cada lance custa <b>1 Vida</b>; no Setor 2 custa <b>2 Vidas</b>; no Setor 3 custa <b>3 Vidas</b> e assim por diante! Fechar um Setor garante <b>+1 Reroll</b> e um draft de alta raridade.</p>
+                  <strong>1. PRESSÃO DOS SETORES (A CADA 8 RODADAS + BÔNUS)</strong>
+                  <p>A cada <b>8 rodadas</b> você sobe de Setor. O custo por lance sobe (+1 Vida por Setor), mas cada Setor também dá <b>+20% de bônus nos pontos</b> (Setor 2 = <b>×1.2</b>, Setor 3 = <b>×1.4</b>...). Fechar um Setor garante <b>+1 Reroll</b> e um draft raro!</p>
                 </div>
                 <div class="ric-item">
                   <strong>2. ZONA DE WIPE &amp; TETO DE 3 ESCUDOS</strong>
@@ -310,6 +310,12 @@
           <h2 class="section-title">Estilo</h2>
           <span class="section-sub">GRAPHIC REALISM</span>
         </div>
+
+        <div class="group-label-row">
+          <div class="group-label" style="margin:0;">Skins do D20 // Codex</div>
+          <span class="skin-codex-pill" id="skinCodexSummary">0 / 400 LOGS</span>
+        </div>
+        <div class="skin-grid" id="diceSkinsGrid"></div>
 
         <div class="group-label">Paleta Marathon</div>
         <div class="theme-grid" id="themeGrid">

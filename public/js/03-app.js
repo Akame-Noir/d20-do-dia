@@ -3,9 +3,19 @@
   const PREVIEW_CLOUD_KEY = 'd20_preview_mock_cloud_v1';
   const DB = window.D20_MESSAGES || {};
   const VALID_THEMES = { volt: true, cobalt: true, signal: true, mono: true, tauceti: true, glitch: true, mida: true, lab: true };
+  const DICE_SKINS = [
+    { id: 'default', name: 'PADRÃO UESC', req: 0, desc: 'Acabamento fosco tático sincronizado com a paleta.' },
+    { id: 'carbon', name: 'CARBONO TÁTICO', req: 10, desc: 'Fibra de carbono tecida com moldura de titânio e rebites.' },
+    { id: 'cryo', name: 'CRISTAL CRIOGÊNICO', req: 50, desc: 'Vidro fosco translúcido gelo-ciano com núcleo energético.' },
+    { id: 'obsidian', name: 'OBSIDIANA & OURO', req: 150, desc: 'Obsidiana polida com filetes duplos em ouro escovado.' },
+    { id: 'glitch', name: 'SINGULARIDADE GLITCH', req: 300, desc: 'Cromo iridescente com arestas prismáticas animadas.' }
+  ];
+  const VALID_SKINS = { default: true, carbon: true, cryo: true, obsidian: true, glitch: true };
+  let skinPreviewTimer = null;
 
   const defaultState = {
     theme: 'volt',
+    diceSkin: 'default',
     sound: true,
     music: true,
     musicVol: 20,
@@ -50,6 +60,7 @@
         history: Array.isArray(parsed.history) ? parsed.history : []
       });
       if (!VALID_THEMES[merged.theme]) merged.theme = 'volt';
+      if (!VALID_SKINS[merged.diceSkin]) merged.diceSkin = 'default';
       merged.history.forEach(function (item) {
         const key = String(item.value);
         if (!Array.isArray(merged.unlockedPhrases[key])) merged.unlockedPhrases[key] = [];
@@ -75,6 +86,7 @@
       history: Array.isArray(data.history) ? data.history : []
     });
     if (!VALID_THEMES[state.theme]) state.theme = 'volt';
+    if (!VALID_SKINS[state.diceSkin]) state.diceSkin = 'default';
     saveState();
   }
 
@@ -868,7 +880,19 @@
     return !getTodayRoll();
   }
 
+  function checkNewSkinUnlock(prevCodexCount) {
+    const nowCount = getTotalUnlockedPhrases();
+    if (nowCount <= prevCodexCount) return;
+    DICE_SKINS.forEach(function (s) {
+      if (s.req > 0 && prevCodexCount < s.req && nowCount >= s.req) {
+        triggerGlitch('crit');
+        showToast('★ NOVA SKIN DE D20 DESBLOQUEADA: ' + s.name + '!');
+      }
+    });
+  }
+
   function handleRollComplete(value, bounces) {
+    const prevCodexCount = getTotalUnlockedPhrases();
     playMarathonLock(value);
     vibrate(value === 20 ? [20, 40, 25] : 18);
     const fxKind = value === 20 ? 'crit' : (value === 1 ? 'fail' : 'normal');
@@ -939,6 +963,7 @@
 
     saveState();
     renderAll();
+    checkNewSkinUnlock(prevCodexCount);
     triggerGlitch(fxKind);
     const resInfo = getPhraseData(value, picked.idx);
     scrambleDecode(document.getElementById('resNum'), String(value), 260);
@@ -964,7 +989,91 @@
       muteBtn.classList.toggle('muted', muted);
     }
     document.getElementById('toggleVibrate').checked = !!state.vibrate;
-    if (diceEngine) diceEngine.setTheme(state.theme);
+    if (diceEngine) {
+      diceEngine.setTheme(state.theme);
+      if (diceEngine.setSkin) diceEngine.setSkin(getEffectiveSkin());
+    }
+    renderSkins();
+  }
+
+  function isSkinUnlocked(skinObj) {
+    return getTotalUnlockedPhrases() >= skinObj.req;
+  }
+
+  function getEffectiveSkin() {
+    const found = DICE_SKINS.find(function (s) { return s.id === state.diceSkin; });
+    if (!found || !isSkinUnlocked(found)) return 'default';
+    return found.id;
+  }
+
+  function previewDiceSkin(skinObj) {
+    if (!diceEngine || !diceEngine.setSkin) return;
+    if (skinPreviewTimer) clearTimeout(skinPreviewTimer);
+    diceEngine.setSkin(skinObj.id);
+    switchTab('roll');
+    showToast('PREVIEW 4S: ' + skinObj.name + ' (LIBERA COM ' + skinObj.req + ' NO CODEX)');
+    skinPreviewTimer = setTimeout(function () {
+      if (diceEngine && diceEngine.setSkin) diceEngine.setSkin(getEffectiveSkin());
+      skinPreviewTimer = null;
+    }, 4200);
+  }
+
+  function renderSkins() {
+    const grid = document.getElementById('diceSkinsGrid');
+    const sumEl = document.getElementById('skinCodexSummary');
+    if (!grid) return;
+    const unlockedCount = getTotalUnlockedPhrases();
+    if (sumEl) sumEl.textContent = unlockedCount + ' / 400 LOGS';
+    const activeSkin = getEffectiveSkin();
+
+    grid.innerHTML = DICE_SKINS.map(function (s) {
+      const unlocked = unlockedCount >= s.req;
+      const isEquipped = activeSkin === s.id;
+      const pct = s.req === 0 ? 100 : Math.min(100, Math.round((unlockedCount / s.req) * 100));
+      const reqLabel = s.req === 0 ? 'INICIAL' : (unlocked ? 'DESBLOQUEADA (' + s.req + '+)' : unlockedCount + ' / ' + s.req + ' NO CODEX');
+      const actionHtml = unlocked
+        ? '<button type="button" class="skin-btn' + (isEquipped ? ' primary' : '') + '" data-equip-skin="' + s.id + '">' + (isEquipped ? 'EQUIPADA' : 'EQUIPAR') + '</button>'
+        : '<button type="button" class="skin-btn" data-preview-skin="' + s.id + '">TESTAR 4S</button>';
+
+      return '<div class="skin-card' + (isEquipped ? ' active' : '') + (!unlocked ? ' locked' : '') + '">' +
+        '<div class="skin-top">' +
+          '<div class="skin-orb skin-orb-' + s.id + '">20</div>' +
+          '<div class="skin-info">' +
+            '<div class="skin-name">' + s.name + '</div>' +
+            '<div class="skin-req">' + reqLabel + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="skin-desc">' + s.desc + '</div>' +
+        '<div class="skin-prog-track"><div class="skin-prog-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="skin-actions">' + actionHtml + '</div>' +
+      '</div>';
+    }).join('');
+
+    grid.querySelectorAll('[data-equip-skin]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const sid = btn.getAttribute('data-equip-skin');
+        state.diceSkin = sid;
+        saveState();
+        if (skinPreviewTimer) { clearTimeout(skinPreviewTimer); skinPreviewTimer = null; }
+        renderThemeAndSettings();
+        triggerGlitch('theme');
+        playMarathonStaticTick();
+        syncToCloud(false);
+        const sObj = DICE_SKINS.find(function (x) { return x.id === sid; });
+        showToast('SKIN EQUIPADA: ' + (sObj ? sObj.name : sid));
+      });
+    });
+
+    grid.querySelectorAll('[data-preview-skin]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const sid = btn.getAttribute('data-preview-skin');
+        const sObj = DICE_SKINS.find(function (x) { return x.id === sid; });
+        if (sObj) {
+          playMarathonStaticTick();
+          previewDiceSkin(sObj);
+        }
+      });
+    });
   }
 
   function renderRollView() {
@@ -1369,6 +1478,7 @@
     arenaEl: document.getElementById('arenaWrap'),
     canvasEl: document.getElementById('dice3dCanvas'),
     theme: state.theme,
+    skin: getEffectiveSkin(),
     canInteract: function () {
       if (!canRollNow()) {
         showToast('CICLO ATUAL CONCLUÍDO — RESET ÀS 00H E 12H (OU USE MODO LIVRE)');

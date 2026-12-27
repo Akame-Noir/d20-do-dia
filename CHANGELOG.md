@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.0] - 2026-12-27
+### Adicionado
+- **Skins 3D do D20 desbloqueáveis pelo Codex:** 5 acabamentos 3D procedurais no Three.js (`Padrão UESC`, `Carbono Tático` com 10/400, `Cristal Criogênico` com núcleo interno giratório em 50/400, `Obsidiana & Ouro` em 150/400 e `Singularidade Glitch` com arestas prismáticas animadas em 300/400).
+- **Seletor na aba `ESTILO` + Preview de 4s:** Barra de progresso do Codex em cada skin, botão **TESTAR 4S** para experimentar skins ainda bloqueadas direto na arena 3D, notificação de desbloqueio ao atingir marcos e sincronização da skin equipada na nuvem (Cloudflare D1).
+
+## [2.2.0] - 2026-12-27
+### Adicionado
+- **+10 novas cartas no Roguelike (total de 46 cartas):**
+  - **5 cartas focadas em Multiplicador:** `Fúria Crescente` (+0.35x por dado extra), `Foco Cirúrgico` (12–19 = ×1.6), `Ressonância de Setor` (+0.4x × Setor), `Escala Geométrica` (+1.25x base + +0.15x base por crítico 18–20) e `Pico de Tensão` (soma ≥ 25 = ×1.8).
+  - **5 cartas de Buff + Debuff (risco-recompensa):** `Protocolo Vidro` (+1.8x base / -2 Vidas e teto seguro -2), `Núcleo Instável` (≥10 = ×2.5 / 2–9 = -1 Vida), `Sobrecarga de Titã` (+1 D20 e +0.8x / +1 Vida por lance), `Tributo de Sangue` (+1.1x e +1 Escudo / -1 Vida a cada 4 rodadas) e `Canhão de Vidro` (0 Escudos = ×2.5 / quebra 1 Escudo ao equipar).
+
+### Melhorado
+- **Pressão de Setor mais espaçada e recompensadora:** A troca de Setor agora ocorre a cada **8 rodadas** (antes 5) e concede **+20% de bônus de pontos por Setor** (Setor 2 = ×1.2, Setor 3 = ×1.4...), mantendo a tensão sem travar a pontuação cedo demais.
+
 ## [2.1.1] - 2026-12-27
 ### Corrigido
 - **Bug definitivo no `worker.js` (`JSON inválido.` no Top 10):** As rotas `GET /api/roguelike/leaderboard` e `POST /api/roguelike/score` foram movidas para **antes** do parser global `await request.json()`, que antes rejeitava o `GET` sem corpo com `400 JSON inválido.` e consumia o stream do `POST` antes da rota ler o `score`.
