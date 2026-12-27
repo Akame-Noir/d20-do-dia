@@ -7,6 +7,8 @@
   const defaultState = {
     theme: 'volt',
     sound: true,
+    music: true,
+    musicVol: 20,
     vibrate: true,
     history: [],
     discovered: {},
@@ -368,6 +370,300 @@
     } catch (e) {}
   }
 
+
+  // -------------------------------------------------------------------------
+  // Marathon Glitch FX & Text Scramble Decoder
+  // -------------------------------------------------------------------------
+  function playMarathonStaticTick() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2900, now);
+      bp.frequency.exponentialRampToValueAtTime(1600, now + 0.045);
+      bp.Q.setValueAtTime(1.4, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.022, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.048);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.052);
+    } catch (e) {}
+  }
+
+  function triggerGlitch(kind) {
+    const overlay = document.getElementById('fxGlitchOverlay');
+    if (overlay) {
+      overlay.classList.remove('burst-normal', 'burst-crit', 'burst-fail', 'burst-theme', 'burst-nav');
+      void overlay.offsetWidth;
+      overlay.classList.add('burst-' + (kind || 'normal'));
+    }
+    if (kind !== 'theme' && kind !== 'nav') {
+      const arena = document.getElementById('arenaWrap');
+      if (arena) {
+        arena.classList.remove('glitch-hit');
+        void arena.offsetWidth;
+        arena.classList.add('glitch-hit');
+      }
+      const card = document.getElementById('resultCard');
+      if (card && card.style.display !== 'none') {
+        card.classList.remove('glitch-reveal');
+        void card.offsetWidth;
+        card.classList.add('glitch-reveal');
+      }
+    }
+  }
+
+  function scrambleDecode(el, finalText, durationMs) {
+    if (!el) return;
+    const glyphs = '0123456789ABCDEF/#@XZ$%';
+    const target = String(finalText || '');
+    const totalFrames = Math.max(6, Math.round((durationMs || 320) / 32));
+    let frame = 0;
+    clearInterval(el._scrambleTimer);
+    el._scrambleTimer = setInterval(function () {
+      frame++;
+      const progress = frame / totalFrames;
+      if (progress >= 1) {
+        clearInterval(el._scrambleTimer);
+        el.textContent = target;
+        return;
+      }
+      const revealCount = Math.floor(progress * target.length);
+      let out = '';
+      for (let i = 0; i < target.length; i++) {
+        if (i < revealCount || target[i] === ' ') {
+          out += target[i];
+        } else {
+          out += glyphs[Math.floor(Math.random() * glyphs.length)];
+        }
+      }
+      el.textContent = out;
+    }, 32);
+  }
+
+  // -------------------------------------------------------------------------
+  // Marathon Ambient Music Engine (Custom /audio/bgm.mp3|mp4 OR Built-in Synth)
+  // -------------------------------------------------------------------------
+  let bgmRunning = false;
+  let bgmCustomEl = null;
+  let bgmMasterGain = null;
+  let bgmDroneNodes = [];
+  let bgmArpTimer = null;
+  let bgmCustomChecked = false;
+  let bgmCustomUrl = null;
+
+  let bgmFadeTimer = null;
+
+  function getMusicVolRatio() {
+    if (!state.music) return 0;
+    const v = Math.max(0, Math.min(100, Number(state.musicVol)));
+    return (Number.isFinite(v) ? v : 20) / 100;
+  }
+
+  function getMusicGainLevel() {
+    return getMusicVolRatio() * 0.18;
+  }
+
+  function fadeHtmlAudioTo(targetVol, durationMs) {
+    if (!bgmCustomEl) return;
+    if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    const startVol = bgmCustomEl.volume || 0;
+    const target = Math.max(0, Math.min(1, targetVol));
+    const steps = Math.max(1, Math.round((durationMs || 3200) / 50));
+    let step = 0;
+    bgmFadeTimer = setInterval(function () {
+      step++;
+      const t = Math.min(1, step / steps);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      try {
+        bgmCustomEl.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * eased));
+      } catch (e) {}
+      if (t >= 1) {
+        clearInterval(bgmFadeTimer);
+        bgmFadeTimer = null;
+      }
+    }, 50);
+  }
+
+  async function detectCustomBgm() {
+    if (bgmCustomChecked) return bgmCustomUrl;
+    bgmCustomChecked = true;
+    if (location.protocol === 'about:' || location.protocol === 'blob:' || location.protocol === 'file:' || !location.hostname) {
+      return null;
+    }
+    const candidates = ['/audio/bgm.mp3', '/audio/bgm.mp4', '/audio/bgm.ogg'];
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const res = await fetch(candidates[i], { method: 'HEAD' });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && (ct.indexOf('audio') !== -1 || ct.indexOf('video') !== -1 || ct.indexOf('octet-stream') !== -1)) {
+          bgmCustomUrl = candidates[i];
+          const desc = document.getElementById('bgmStatusDesc');
+          if (desc) desc.textContent = 'Trilha Marathon.mp3 ativa em loop suave.';
+          return bgmCustomUrl;
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function stopBgm() {
+    bgmRunning = false;
+    if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    if (bgmArpTimer) { clearInterval(bgmArpTimer); bgmArpTimer = null; }
+    bgmDroneNodes.forEach(function (n) {
+      try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {}
+    });
+    bgmDroneNodes = [];
+    if (bgmMasterGain) {
+      try { bgmMasterGain.disconnect(); } catch (e) {}
+      bgmMasterGain = null;
+    }
+    if (bgmCustomEl) {
+      try { bgmCustomEl.pause(); bgmCustomEl.volume = 0; } catch (e) {}
+    }
+  }
+
+  async function startBgm() {
+    if (!state.music || bgmRunning || getMusicVolRatio() <= 0) return;
+    bgmRunning = true;
+
+    const customUrl = await detectCustomBgm();
+    if (!state.music) { bgmRunning = false; return; }
+
+    if (customUrl) {
+      try {
+        if (!bgmCustomEl) {
+          bgmCustomEl = new Audio(customUrl);
+          bgmCustomEl.loop = true;
+          bgmCustomEl.preload = 'auto';
+          bgmCustomEl.addEventListener('ended', function () {
+            if (state.music) {
+              bgmCustomEl.currentTime = 0;
+              bgmCustomEl.volume = 0;
+              bgmCustomEl.play().then(function () {
+                fadeHtmlAudioTo(getMusicVolRatio(), 2500);
+              }).catch(function () {});
+            }
+          });
+        }
+        bgmCustomEl.volume = 0;
+        await bgmCustomEl.play();
+        fadeHtmlAudioTo(getMusicVolRatio(), 3500);
+        return;
+      } catch (e) {
+        bgmRunning = false;
+        return;
+      }
+    }
+
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { bgmRunning = false; return; }
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (e) {}
+      }
+      if (audioCtx.state !== 'running') {
+        bgmRunning = false;
+        return;
+      }
+
+      const now = audioCtx.currentTime;
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(Math.max(0.0001, getMusicGainLevel()), now + 3.5);
+      master.connect(audioCtx.destination);
+      bgmMasterGain = master;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(300, now);
+      lp.Q.setValueAtTime(2.0, now);
+      lp.connect(master);
+
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(0.1, now);
+      lfoGain.gain.setValueAtTime(120, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(lp.frequency);
+      lfo.start(now);
+
+      const osc1 = audioCtx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(73.42, now);
+      const g1 = audioCtx.createGain();
+      g1.gain.setValueAtTime(0.24, now);
+      osc1.connect(g1);
+      g1.connect(lp);
+      osc1.start(now);
+
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(110.0, now);
+      osc2.detune.setValueAtTime(6, now);
+      const g2 = audioCtx.createGain();
+      g2.gain.setValueAtTime(0.18, now);
+      osc2.connect(g2);
+      g2.connect(lp);
+      osc2.start(now);
+
+      bgmDroneNodes = [lfo, lfoGain, osc1, g1, osc2, g2, lp];
+
+      const notes = [293.66, 349.23, 440.0, 523.25, 440.0, 329.63, 293.66, 220.0];
+      let step = 0;
+      bgmArpTimer = setInterval(function () {
+        if (!bgmRunning || !bgmMasterGain || !audioCtx || audioCtx.state !== 'running') return;
+        try {
+          const t = audioCtx.currentTime;
+          const note = notes[step % notes.length];
+          step++;
+          if (step % 3 === 0) return;
+          const pOsc = audioCtx.createOscillator();
+          const pFilt = audioCtx.createBiquadFilter();
+          const pGain = audioCtx.createGain();
+          pOsc.type = 'triangle';
+          pOsc.frequency.setValueAtTime(note, t);
+          pFilt.type = 'lowpass';
+          pFilt.frequency.setValueAtTime(1000, t);
+          pGain.gain.setValueAtTime(0.0001, t);
+          pGain.gain.linearRampToValueAtTime(0.14, t + 0.04);
+          pGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+          pOsc.connect(pFilt);
+          pFilt.connect(pGain);
+          pGain.connect(bgmMasterGain);
+          pOsc.start(t);
+          pOsc.stop(t + 0.7);
+        } catch (e) {}
+      }, 650);
+    } catch (e) {
+      bgmRunning = false;
+    }
+  }
+
+  function updateBgmVolume() {
+    const ratio = getMusicVolRatio();
+    if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    if (bgmCustomEl) {
+      bgmCustomEl.volume = ratio;
+    }
+    if (bgmMasterGain && audioCtx) {
+      try {
+        bgmMasterGain.gain.setTargetAtTime(Math.max(0.0001, getMusicGainLevel()), audioCtx.currentTime, 0.08);
+      } catch (e) {}
+    }
+  }
+
   function vibrate(pattern) {
     if (!state.vibrate) return;
     try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
@@ -588,12 +884,15 @@
   function handleRollComplete(value, bounces) {
     playMarathonLock(value);
     vibrate(value === 20 ? [20, 40, 25] : 18);
+    const fxKind = value === 20 ? 'crit' : (value === 1 ? 'fail' : 'normal');
 
     if (rollMode === 'free') {
       freeLastRoll = { value: value, bounces: bounces || 0 };
       freeRecent.unshift(value);
       if (freeRecent.length > 10) freeRecent = freeRecent.slice(0, 10);
       renderRollView();
+      triggerGlitch(fxKind);
+      scrambleDecode(document.getElementById('freeNumDisplay'), String(value), 240);
       return;
     }
 
@@ -625,6 +924,10 @@
 
     saveState();
     renderAll();
+    triggerGlitch(fxKind);
+    const resInfo = getPhraseData(value, picked.idx);
+    scrambleDecode(document.getElementById('resNum'), String(value), 260);
+    scrambleDecode(document.getElementById('resTitle'), resInfo.title, 360);
     syncToCloud(false);
   }
 
@@ -634,6 +937,18 @@
       btn.classList.toggle('active', btn.getAttribute('data-theme-opt') === state.theme);
     });
     document.getElementById('toggleSound').checked = !!state.sound;
+    const isMusicOn = !!state.music;
+    const mvRaw = Number(state.musicVol);
+    const mv = Math.max(0, Math.min(100, Number.isFinite(mvRaw) ? mvRaw : 20));
+    document.getElementById('toggleMusic').checked = isMusicOn;
+    document.getElementById('musicVolSlider').value = String(mv);
+    document.getElementById('musicVolLabel').textContent = isMusicOn && mv > 0 ? mv + '%' : 'MUDO';
+    const muteBtn = document.getElementById('muteMusicBtn');
+    if (muteBtn) {
+      const muted = !isMusicOn || mv === 0;
+      muteBtn.textContent = muted ? 'ATIVAR' : 'MUTAR';
+      muteBtn.classList.toggle('muted', muted);
+    }
     document.getElementById('toggleVibrate').checked = !!state.vibrate;
     if (diceEngine) diceEngine.setTheme(state.theme);
   }
@@ -877,7 +1192,14 @@
     renderCodexView();
   }
 
+  let currentTab = 'roll';
+
   function switchTab(tabName) {
+    if (tabName !== currentTab) {
+      currentTab = tabName;
+      triggerGlitch('nav');
+      playMarathonStaticTick();
+    }
     document.querySelectorAll('.view').forEach(function (v) {
       v.classList.toggle('active', v.id === 'view-' + tabName);
     });
@@ -1058,7 +1380,12 @@
   document.querySelectorAll('[data-mode]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       if (diceEngine && diceEngine.isBusy()) return;
-      rollMode = btn.getAttribute('data-mode');
+      const nextMode = btn.getAttribute('data-mode');
+      if (nextMode !== rollMode) {
+        rollMode = nextMode;
+        triggerGlitch('nav');
+        playMarathonStaticTick();
+      }
       if (rollMode === 'daily') {
         const t = getTodayRoll();
         if (t && diceEngine) diceEngine.showFace(t.value, false);
@@ -1095,6 +1422,8 @@
       state.theme = btn.getAttribute('data-theme-opt');
       saveState();
       renderThemeAndSettings();
+      triggerGlitch('theme');
+      playMarathonStaticTick();
       syncToCloud(false);
       showToast('TEMA ATUALIZADO');
     });
@@ -1228,6 +1557,51 @@
     saveState();
     syncToCloud(false);
   });
+
+  document.getElementById('toggleMusic').addEventListener('change', function (e) {
+    state.music = e.target.checked;
+    if (state.music && (!state.musicVol || state.musicVol === 0)) state.musicVol = 20;
+    saveState();
+    renderThemeAndSettings();
+    if (state.music) startBgm(); else stopBgm();
+  });
+
+  document.getElementById('muteMusicBtn').addEventListener('click', function () {
+    if (state.music && state.musicVol > 0) {
+      state.music = false;
+      stopBgm();
+    } else {
+      state.music = true;
+      if (!state.musicVol || state.musicVol === 0) state.musicVol = 20;
+      startBgm();
+    }
+    saveState();
+    renderThemeAndSettings();
+  });
+
+  document.getElementById('musicVolSlider').addEventListener('input', function (e) {
+    const val = Number(e.target.value);
+    state.musicVol = Number.isFinite(val) ? val : 20;
+    if (state.musicVol > 0 && !state.music) {
+      state.music = true;
+      startBgm();
+    } else if (state.musicVol === 0) {
+      stopBgm();
+    } else {
+      updateBgmVolume();
+    }
+    saveState();
+    renderThemeAndSettings();
+  });
+
+  document.addEventListener('pointerdown', function () {
+    if (state.music && !bgmRunning) startBgm();
+  }, { passive: true });
+  document.addEventListener('keydown', function () {
+    if (state.music && !bgmRunning) startBgm();
+  }, { passive: true });
+
+  if (state.music) setTimeout(function () { startBgm(); }, 250);
 
   document.getElementById('toggleVibrate').addEventListener('change', function (e) {
     state.vibrate = e.target.checked;

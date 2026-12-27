@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="/css/01-main.css" />
 </head>
 <body>
+  <div class="fx-scanlines" aria-hidden="true"></div>
+  <div class="fx-glitch-overlay" id="fxGlitchOverlay" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
@@ -286,6 +288,26 @@
           <input type="checkbox" id="toggleSound" />
           <span class="slider"></span>
         </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Música de fundo (Marathon)</div>
+          <div class="setting-desc" id="bgmStatusDesc">Toca suave em loop com fade-in ao abrir o app.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleMusic" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 2px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="setting-title" style="font-size:0.78rem;">Volume da música</span>
+          <span class="setting-desc" id="musicVolLabel">20%</span>
+        </div>
+        <div class="bgm-controls-row">
+          <button type="button" class="bgm-mute-btn" id="muteMusicBtn">MUTAR</button>
+          <input type="range" id="musicVolSlider" class="vol-slider" style="margin-top:0;" min="0" max="100" value="20" />
+        </div>
       </div>
       <div class="setting-row">
         <div>

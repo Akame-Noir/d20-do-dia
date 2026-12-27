@@ -1516,3 +1516,184 @@ body {
 .topbar-right { gap: 5px; flex-shrink: 0; }
 .streak-pill { white-space: nowrap; padding: 4px 7px; font-size: 0.66rem; }
 .acct-btn, .icon-btn { white-space: nowrap; padding: 5px 8px; font-size: 0.66rem; }
+
+
+/* v1.5.0 Marathon Glitch FX, Telemetry Animations & BGM Controls */
+.fx-scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.7;
+}
+
+.fx-glitch-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 910;
+  opacity: 0;
+  background:
+    linear-gradient(90deg, var(--accent-soft), transparent 28%, transparent 72%, var(--accent-soft)),
+    repeating-linear-gradient(0deg, var(--accent-soft) 0 2px, transparent 2px 6px);
+  mix-blend-mode: screen;
+}
+
+.fx-glitch-overlay.burst-normal { animation: fxGlitchBurst 0.34s steps(2, end); }
+.fx-glitch-overlay.burst-crit   { animation: fxGlitchCrit 0.52s steps(3, end); }
+.fx-glitch-overlay.burst-fail   { animation: fxGlitchFail 0.48s steps(2, end); }
+.fx-glitch-overlay.burst-theme  { animation: fxThemeSweep 0.32s ease-out; }
+.fx-glitch-overlay.burst-nav    { animation: fxGlitchNav 0.2s steps(2, end); }
+
+@keyframes fxGlitchNav {
+  0%   { opacity: 0.45; transform: translateX(-3px); clip-path: inset(22% 0 58% 0); }
+  50%  { opacity: 0.32; transform: translateX(3px);  clip-path: inset(60% 0 20% 0); }
+  100% { opacity: 0;    transform: none;             clip-path: inset(0 0 0 0); }
+}
+
+@keyframes fxGlitchBurst {
+  0%   { opacity: 0.85; transform: translateX(-5px) skewX(-3deg); clip-path: inset(12% 0 60% 0); }
+  25%  { opacity: 0.65; transform: translateX(6px) skewX(2deg);   clip-path: inset(48% 0 18% 0); }
+  55%  { opacity: 0.45; transform: translateX(-3px);              clip-path: inset(70% 0 8% 0); }
+  80%  { opacity: 0.25; transform: translateX(2px);               clip-path: inset(5% 0 80% 0); }
+  100% { opacity: 0;    transform: none;                          clip-path: inset(0 0 0 0); }
+}
+
+@keyframes fxGlitchCrit {
+  0%   { opacity: 0.95; filter: hue-rotate(0deg);   transform: scale(1.01) translateX(-6px); }
+  30%  { opacity: 0.75; filter: hue-rotate(40deg);  transform: scale(1.0) translateX(6px); }
+  60%  { opacity: 0.45; filter: hue-rotate(-25deg); transform: translateX(-3px); }
+  100% { opacity: 0;    filter: none;               transform: none; }
+}
+
+@keyframes fxGlitchFail {
+  0%   { opacity: 0.95; background: rgba(255, 45, 32, 0.32); transform: translate(-6px, 2px); }
+  30%  { opacity: 0.7;  background: rgba(255, 45, 32, 0.18); transform: translate(5px, -2px); }
+  60%  { opacity: 0.45; background: rgba(255, 45, 32, 0.24); transform: translate(-3px, 1px); }
+  100% { opacity: 0;    transform: none; }
+}
+
+@keyframes fxThemeSweep {
+  0%   { opacity: 0.65; background: linear-gradient(180deg, var(--accent) 0%, transparent 45%); transform: translateY(-25%); }
+  100% { opacity: 0;    background: linear-gradient(180deg, var(--accent) 0%, transparent 45%); transform: translateY(100%); }
+}
+
+/* Glitch shake on arena & result card */
+.arena-wrap.glitch-hit {
+  animation: arenaGlitch 0.3s steps(2, end);
+  box-shadow: -3px 0 0 var(--accent), 3px 0 0 var(--secondary-accent);
+}
+@keyframes arenaGlitch {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-3px, 1px); }
+  50%  { transform: translate(3px, -1px); }
+  75%  { transform: translate(-2px, 0); }
+  100% { transform: translate(0, 0); }
+}
+
+.result-card.glitch-reveal {
+  animation: cardGlitchIn 0.38s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes cardGlitchIn {
+  0%   { opacity: 0; transform: translateY(8px) skewX(-2deg); filter: brightness(1.4); }
+  45%  { opacity: 1; transform: translateX(-2px) skewX(1deg);  text-shadow: -2px 0 var(--accent), 2px 0 var(--secondary-accent); }
+  75%  { transform: translateX(1px); text-shadow: 1px 0 var(--accent); }
+  100% { opacity: 1; transform: none; filter: none; text-shadow: none; }
+}
+
+/* Animated topbar telemetry strip */
+.brand-strip i:nth-child(1) { animation: stripPulse 2.4s ease-in-out infinite; }
+.brand-strip i:nth-child(2) { animation: stripPulse 2.4s ease-in-out 0.35s infinite; }
+.brand-strip i:nth-child(3) { animation: stripPulse 2.4s ease-in-out 0.7s infinite; }
+@keyframes stripPulse {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  50%      { opacity: 0.45; transform: scaleY(0.85); }
+}
+
+/* Animated tab view transitions */
+.view.active {
+  animation: viewCyberIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes viewCyberIn {
+  0%   { opacity: 0; transform: translateY(6px); filter: contrast(1.15); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* Animated theme cards & active pulse */
+.theme-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.theme-card:hover { transform: translateY(-2px); }
+.theme-card:active { transform: scale(0.98); }
+.theme-card.active::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: themeScan 2.6s linear infinite;
+}
+@keyframes themeScan {
+  0%   { left: -60%; }
+  100% { left: 120%; }
+}
+
+/* Animated modal entry & Codex tile pop */
+.modal-backdrop.open .modal-sheet {
+  animation: modalCyberIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes modalCyberIn {
+  0%   { opacity: 0; transform: translateY(14px) scale(0.98); }
+  100% { opacity: 1; transform: none; }
+}
+.face-tile { transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease; }
+.face-tile:active { transform: scale(0.95); }
+
+/* Volume range slider in Config */
+.vol-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-scanlines, .fx-glitch-overlay, .brand-strip i, .theme-card.active::after, .view.active, .result-card.glitch-reveal {
+    animation: none !important;
+  }
+}
+
+
+.bgm-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.bgm-mute-btn {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.bgm-mute-btn.muted {
+  color: var(--danger);
+  border-color: var(--danger);
+}
