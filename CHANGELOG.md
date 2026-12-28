@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.5.1] - 2026-12-27
+### Melhorado
+- **Visual fiel do Compilador da UESC (S'pht):** Arte SVG refeita inspirada no Compilador de Marathon, com manto carmesim alongado em coluna/cobra, cabeça cibernética estreita, núcleo peitoral verde neon brilhante e asas de energia verde pulsantes.
+- **Duelo do Vigia da UESC mais lento e dramático:** Animação do D20 hostil do Vigia estendida para `4.4s` (giro mais lento e leitura clara antes de sumir) e abertura do draft atrasada para `3.2s` para acompanhar o duelo por completo.
+- **Regra punitiva do Vigia:** O duelo compara exclusivamente o **D20 principal** contra o dado do Vigia; em caso de derrota, **somente o dado principal conta nos pontos da rodada** (dados extras anulados) e o jogador sofre **-5 Vidas** de dano direto.
+
+## [2.5.0] - 2026-12-27
+### Adicionado
+- **Invasões Aleatórias — Sentinelas da UESC:** A partir da Rodada 4 (~18% de chance fora de rodadas de chefe), 3 variantes (`Sentinela Interceptadora`, `Sentinela Parasita` e `Sentinela de Contenção`) invadem a rodada com desafios táticos de 1 turno e recompensas de multiplicador, vida, escudo ou reroll.
+- **Chefe de Setor — Vigia da UESC (Duelo D20 vs D20):** Surge no fechamento de Setores ímpares (Rodadas 12, 36, 60...) lançando o próprio D20 vermelho hostil visivelmente dentro da arena 3D, que gira, revela o número e desaparece em glitch após o duelo.
+- **Chefão de 3 Turnos — Compilador da UESC na Arena:** Surge nos 3 turnos finais de Setores pares (Rodadas 22–24, 46–48, 70–72...) descendo animadamente do topo da arena 3D com barra de HP escalada à build atual, contador de turnos (`TURNO X/3`), animação de dano e explosão ao ser derrotado.
+- **4 Relíquias Exclusivas de Chefe (`B1–B4`, catálogo expandido para 53 cartas):** `Núcleo do Vigia`, `Código do Compilador`, `Blindagem S'pht` e `Chave de Contenção`, oferecidas exclusivamente em drafts de vitória contra Chefes.
+- **Áudio Sintetizado de Chefes:** Novos alertas Web Audio para invasões, impacto no Compilador e fanfarra de vitória contra Chefes.
+
 ## [2.4.0] - 2026-12-27
 ### Corrigido
 - **Encerramento real ao zerar vidas:** A checagem de `run.lives <= 0` agora ocorre **imediatamente** após o desconto do custo do Setor e do Dreno de Excesso (antes de qualquer cura de cartas/dados no meio da rodada), encerrando a run na hora em `0` vidas e salvando o score no Top 10 sem nunca ficar negativo ou ressuscitar sem `Último Suspiro`.

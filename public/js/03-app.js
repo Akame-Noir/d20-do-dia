@@ -2366,6 +2366,62 @@
   }
 
 
+  function playBossAlarm(kind) {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = kind === 'compiler' ? [146.8, 110, 146.8, 92.5] : kind === 'vigia' ? [220, 185, 146.8] : [293.6, 220];
+    freqs.forEach(function (f, i) {
+      const t = now + i * 0.11;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.15);
+    });
+  }
+
+  function playBossHit() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.12, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.26);
+  }
+
+  function playBossWin() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [392, 523.25, 659.25, 783.99].forEach(function (f, i) {
+      const t = now + i * 0.07;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.27);
+    });
+  }
+
   if (window.D20Roguelike) {
     window.D20Roguelike.init({
       triggerRoll: function () {
@@ -2382,7 +2438,11 @@
       playLifeUp: playLifeUp,
       playShield: playShieldBlock,
       playWipe: playWipeAlarm,
-      playCardEquip: playCardEquip
+      playCardEquip: playCardEquip,
+      playBossAlarm: playBossAlarm,
+      playBossHit: playBossHit,
+      playBossWin: playBossWin,
+      isRogueMode: function () { return rollMode === 'roguelike'; }
     });
   }
 

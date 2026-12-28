@@ -2914,3 +2914,298 @@ body {
   padding: 8px 6px;
   font-size: 10px;
 }
+
+/* ==================== v2.5.0 BOSSES & INVASÕES UESC ==================== */
+.arena-wrap.boss-sentinel {
+  border-color: rgba(255, 138, 0, 0.72) !important;
+  box-shadow: inset 0 0 28px rgba(255, 138, 0, 0.14), 0 0 18px rgba(255, 138, 0, 0.2);
+}
+.arena-wrap.boss-vigia {
+  border-color: rgba(255, 46, 85, 0.85) !important;
+  box-shadow: inset 0 0 34px rgba(255, 46, 85, 0.18), 0 0 22px rgba(255, 46, 85, 0.25);
+}
+.arena-wrap.boss-compiler {
+  border-color: rgba(255, 32, 82, 0.95) !important;
+  box-shadow: inset 0 0 42px rgba(255, 32, 82, 0.24), 0 0 26px rgba(255, 32, 82, 0.34);
+  animation: arenaBossPulse 2.4s ease-in-out infinite;
+}
+@keyframes arenaBossPulse {
+  0%, 100% { box-shadow: inset 0 0 36px rgba(255, 32, 82, 0.2), 0 0 18px rgba(255, 32, 82, 0.25); }
+  50% { box-shadow: inset 0 0 54px rgba(255, 32, 82, 0.36), 0 0 30px rgba(255, 32, 82, 0.48); }
+}
+
+/* Compilador da UESC descendo na arena */
+.rogue-compiler-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 10px 8px;
+  opacity: 0;
+  transform: translateY(-105%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+.rogue-compiler-overlay.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+.rogue-compiler-overlay.defeated {
+  opacity: 0;
+  transform: translateY(-70%) scale(1.18);
+  filter: brightness(2.2) saturate(2);
+  transition: transform 0.8s ease-in, opacity 0.75s ease-in, filter 0.3s ease;
+}
+.rco-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(92%, 300px);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff9cb0;
+  background: rgba(20, 6, 12, 0.82);
+  border: 1px solid rgba(255, 46, 85, 0.5);
+  padding: 3px 8px;
+}
+.rco-turn {
+  color: #fff;
+  background: #ff2e55;
+  padding: 1px 6px;
+  font-weight: 800;
+}
+.rco-hp-wrap {
+  width: min(92%, 300px);
+  margin-top: 4px;
+  background: rgba(14, 6, 10, 0.84);
+  border: 1px solid rgba(255, 46, 85, 0.42);
+  padding: 3px 6px;
+}
+.rco-hp-bar {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.rco-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff2e55, #ff7b00);
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 10px rgba(255, 46, 85, 0.7);
+}
+.rco-hp-txt {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #ffd0d9;
+  font-weight: 700;
+}
+.rco-unit {
+  position: relative;
+  margin-top: 2px;
+  animation: compilerHover 3.1s ease-in-out infinite;
+}
+.rco-svg {
+  width: 112px;
+  height: 105px;
+  filter: drop-shadow(0 0 16px rgba(181, 23, 30, 0.65)) drop-shadow(0 0 10px rgba(125, 255, 43, 0.35));
+}
+.rco-wings {
+  transform-origin: 80px 56px;
+  animation: compilerWingsPulse 2.2s ease-in-out infinite;
+}
+@keyframes compilerWingsPulse {
+  0%, 100% { opacity: 0.78; transform: scaleX(0.96); }
+  50% { opacity: 1; transform: scaleX(1.06); }
+}
+.rco-unit.hit {
+  animation: compilerHitShake 0.46s ease-out;
+}
+.rco-dmg-pop {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 900;
+  color: #d9ff00;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.95), 0 0 12px rgba(217, 255, 0, 0.8);
+  opacity: 0;
+  white-space: nowrap;
+}
+.rco-dmg-pop.show {
+  animation: compilerDmgFloat 1.15s ease-out forwards;
+}
+@keyframes compilerHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes compilerHitShake {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(2.4); }
+  20% { transform: translate(-8px, 3px) scale(0.95); filter: brightness(2); }
+  45% { transform: translate(8px, -3px) scale(1.04); filter: brightness(1.6); }
+  75% { transform: translate(-4px, 2px) scale(0.98); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+@keyframes compilerDmgFloat {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
+  18% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); }
+  80% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.92); }
+}
+
+/* Vigia da UESC: Dado D20 Hostil lançado e sumindo na arena */
+.rogue-boss-die-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vigia-die-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: vigiaDieLaunch 4.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.vigia-die-poly {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff2e55;
+  filter: drop-shadow(0 0 16px rgba(255, 46, 85, 0.85));
+}
+.vigia-die-poly svg {
+  width: 100%;
+  height: 100%;
+  animation: vigiaDieSpin 1.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vigia-die-num {
+  position: absolute;
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 12px rgba(255, 46, 85, 0.95);
+}
+.vigia-die-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  background: rgba(18, 6, 10, 0.92);
+  border: 1px solid #ff2e55;
+  color: #ff9eb2;
+}
+.vigia-die-card.won .vigia-die-label {
+  border-color: #d9ff00;
+  color: #d9ff00;
+}
+@keyframes vigiaDieLaunch {
+  0% { opacity: 0; transform: translate(86px, -74px) scale(0.42) rotate(-140deg); }
+  22% { opacity: 1; transform: translate(0px, 8px) scale(1.14) rotate(12deg); }
+  34% { opacity: 1; transform: translate(0px, 0px) scale(1.02) rotate(0deg); }
+  80% { opacity: 1; transform: translate(0px, 0px) scale(1.02); filter: blur(0px); }
+  100% { opacity: 0; transform: translate(-24px, -36px) scale(0.62); filter: blur(4px); }
+}
+@keyframes vigiaDieSpin {
+  0% { transform: rotate(0deg) scale(0.6); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+/* Banner tático de encontro no painel RUN */
+.rogue-boss-banner {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 46, 85, 0.65);
+  background: linear-gradient(135deg, rgba(46, 10, 20, 0.92), rgba(16, 12, 18, 0.96));
+  box-shadow: 0 0 16px rgba(255, 46, 85, 0.16);
+}
+.rogue-boss-banner.kind-sentinel {
+  border-color: rgba(255, 149, 0, 0.72);
+  background: linear-gradient(135deg, rgba(44, 24, 6, 0.92), rgba(16, 14, 14, 0.96));
+  box-shadow: 0 0 14px rgba(255, 149, 0, 0.14);
+}
+.rbb-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.rbb-badge {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  background: #ff2e55;
+  color: #fff;
+}
+.rogue-boss-banner.kind-sentinel .rbb-badge {
+  background: #ff9500;
+  color: #0b0c0d;
+}
+.rbb-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffd0d9;
+}
+.rbb-name {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.rbb-rule {
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #f3c6d0;
+}
+.rogue-boss-banner.kind-sentinel .rbb-rule {
+  color: #ffe2b3;
+}
+.rbb-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+.rbb-hp-track {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.rbb-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff2e55, #ff7b00);
+  transition: width 0.35s ease;
+}
+.rbb-hp-val {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffd0d9;
+  white-space: nowrap;
+}

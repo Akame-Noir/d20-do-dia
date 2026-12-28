@@ -97,7 +97,13 @@
     // 3 New Sector Pressure Mitigation Relics (R27 - R29)
     { face: 'R27', id: 'sector_damper', name: 'AMORTECEDOR DE SETOR', rarity: 'ÉPICA', cat: 'SAVE', summary: '-1 NÍVEL NO DANO DO SETOR (MÁX -2)', icon: 'shield', desc: 'Reduz o custo de vida do Setor em -1 nível por lance (mínimo 1 Vida por lance). Equilibrado para chegar muito mais longe!' },
     { face: 'R28', id: 'cryo_filter', name: 'FILTRO CRIOGÊNICO', rarity: 'RARA', cat: 'VIDA', summary: '+3 LIMITE SEGURO · -1 DRENO DE EXCESSO', icon: 'heart', desc: 'Aumenta o limite seguro de vidas em +3 (evita sobrecarga cedo) e reduz o Dreno de Excesso em 1 Vida por lance.' },
-    { face: 'R29', id: 'pressure_stabilizer', name: 'ESTABILIZADOR DE PRESSÃO', rarity: 'LENDÁRIA', cat: 'SAVE', summary: '-1 NÍVEL NO DANO DO SETOR · +2 VIDAS · +0.5x', icon: 'core', desc: 'Reduz o dano de vida do Setor em -1 nível (teto combinado de -3 níveis, mín. 1 Vida), concede +2 Vidas e +0.5x no mult base!' }
+    { face: 'R29', id: 'pressure_stabilizer', name: 'ESTABILIZADOR DE PRESSÃO', rarity: 'LENDÁRIA', cat: 'SAVE', summary: '-1 NÍVEL NO DANO DO SETOR · +2 VIDAS · +0.5x', icon: 'core', desc: 'Reduz o dano de vida do Setor em -1 nível (teto combinado de -3 níveis, mín. 1 Vida), concede +2 Vidas e +0.5x no mult base!' },
+
+    // 4 Exclusive Boss Relics (B1 - B4 — only offered on Boss victories!)
+    { face: 'B1', id: 'watcher_core', name: 'NÚCLEO DO VIGIA', rarity: 'LENDÁRIA', cat: 'MULT', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +1.5x BASE · +35% DANO EM CHEFES', icon: 'target', desc: 'Troféu do Vigia da UESC: concede +1.5x permanente no multiplicador base e aumenta em +35% todo dano contra Compiladores e bônus de Chefes.' },
+    { face: 'B2', id: 'compiler_code', name: 'CÓDIGO DO COMPILADOR', rarity: 'LENDÁRIA', cat: 'DADOS', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +1 D20 EXTRA · +1.0x BASE · +1 REROLL', icon: 'crown', desc: 'Código-fonte roubado do Compilador: lança +1 D20 extra em toda rodada, +1.0x permanente no mult base e +1 Reroll imediato.' },
+    { face: 'B3', id: 'spht_armor', name: "BLINDAGEM S'PHT", rarity: 'LENDÁRIA', cat: 'SAVE', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +2 ESCUDOS · -1 NÍVEL SETOR · +3 VIDAS', icon: 'shield', desc: "Armadura cibernética S'pht: +2 Escudos Anti-Wipe, +3 Vidas ao equipar e reduz -1 nível no dano do Setor." },
+    { face: 'B4', id: 'containment_key', name: 'CHAVE DE CONTENÇÃO', rarity: 'LENDÁRIA', cat: 'VIDA', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +4 VIDAS · +0.75x · ANULA CONTRA-ATAQUE', icon: 'heart', desc: 'Chave mestra da UESC: +4 Vidas e +0.75x permanente. Anula completamente danos de contra-ataque de Sentinelas, Vigias e Compiladores!' }
   ];
 
   const CARD_BY_FACE = {};
@@ -126,7 +132,9 @@
       status: 'active',   // 'active' | 'draft' | 'dead_one' | 'dead_lives'
       pendingDraft: null,
       pendingFace: null,
-      pendingDraftMode: 'normal', // 'normal' | 'blood_capsule' | 'sector_bonus'
+      pendingDraftMode: 'normal', // 'normal' | 'blood_capsule' | 'sector_bonus' | 'boss_relic'
+      boss: null,
+      bossesDefeated: 0,
       lastLog: null,
       bestScore: bestScore || 0,
       bestRound: bestRound || 0
@@ -173,7 +181,8 @@
   function getSectorReduction() {
     const damper = Math.min(2, countCard('sector_damper'));
     const stab = Math.min(2, countCard('pressure_stabilizer'));
-    return Math.min(3, damper + stab);
+    const spht = Math.min(1, countCard('spht_armor'));
+    return Math.min(3, damper + stab + spht);
   }
 
   function getSectorInfo(nextRoundNum) {
@@ -197,7 +206,7 @@
   }
 
   function getTotalDicePerRoll() {
-    const extraD20 = Math.min(4, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload'));
+    const extraD20 = Math.min(5, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code'));
     const extraD12 = Math.min(2, countCard('phantom_d12'));
     const extraD6 = Math.min(4, countCard('mida_d6') * 2 + countCard('singularity'));
     return { d20: 1 + extraD20, d12: extraD12, d6: extraD6 };
@@ -218,19 +227,30 @@
     return base;
   }
 
-  function buildDraft(faceRolled, excludeIds, highRarityOnly) {
+  function buildDraft(faceRolled, excludeIds, highRarityOnly, bossRelicDraft) {
     const exclude = excludeIds || [];
     const luck = countCard('runner_luck');
     const picked = [];
 
-    if (!highRarityOnly && faceRolled) {
+    if (bossRelicDraft) {
+      const bossPool = CARDS.filter(function (c) { return !!c.bossOnly && exclude.indexOf(c.id) === -1; });
+      while (picked.length < 3 && bossPool.length > 0) {
+        const i = Math.floor(Math.random() * bossPool.length);
+        picked.push(bossPool[i].id);
+        bossPool.splice(i, 1);
+      }
+      if (picked.length >= 3) return picked;
+    }
+
+    if (!highRarityOnly && !bossRelicDraft && faceRolled) {
       const faceCard = CARD_BY_FACE[faceRolled] || CARD_BY_FACE[2];
       if (exclude.indexOf(faceCard.id) === -1) picked.push(faceCard.id);
     }
 
     const pool = CARDS.filter(function (c) {
+      if (c.bossOnly && !bossRelicDraft) return false;
       if (picked.indexOf(c.id) !== -1 || exclude.indexOf(c.id) !== -1) return false;
-      if (highRarityOnly) return c.rarity === 'ÉPICA' || c.rarity === 'CAOS' || c.rarity === 'LENDÁRIA';
+      if (highRarityOnly || bossRelicDraft) return c.rarity === 'ÉPICA' || c.rarity === 'CAOS' || c.rarity === 'LENDÁRIA';
       return true;
     });
 
@@ -247,6 +267,146 @@
       pool.splice(chosenIdx, 1);
     }
     return picked;
+  }
+
+  // ==================== BOSS & INVASION ENGINE (v2.5.0) ====================
+  const SENTINEL_VARIANTS = [
+    { id: 'interceptor', name: 'SENTINELA INTERCEPTADORA', badge: 'INVASÃO UESC', rule: 'META: D20 PRINCIPAL ≥ 10 · VITÓRIA: ×1.8 PTS + 1 VIDA · DERROTA: -1 VIDA' },
+    { id: 'parasite', name: 'SENTINELA PARASITA', badge: 'INVASÃO UESC', rule: 'META: SOMA DOS DADOS ≥ 16 · VITÓRIA: ×1.8 PTS + 1 ESCUDO · DERROTA: -1 VIDA' },
+    { id: 'containment', name: 'SENTINELA DE CONTENÇÃO', badge: 'INVASÃO UESC', rule: 'META: D20 PRINCIPAL ≥ 12 · VITÓRIA: ×2.0 PTS + 1 REROLL · DERROTA: -1 VIDA' }
+  ];
+
+  function calcCompilerHp(nextRound) {
+    const d = getTotalDicePerRoll();
+    const sec = getSectorInfo(nextRound);
+    const estSum = d.d20 * 11 + d.d12 * 6.5 + d.d6 * 3.5;
+    const raw = Math.round(estSum * Math.max(1, run.mult) * sec.sectorPointMult * 2.45);
+    return Math.max(450, Math.round(raw / 50) * 50);
+  }
+
+  function prepareNextEncounter() {
+    if (run.status !== 'active') return;
+    if (run.boss && run.boss.kind === 'compiler' && run.boss.turnsLeft > 0) {
+      syncArenaBossVisuals();
+      return;
+    }
+    const nextRound = run.round + 1;
+    const mod24 = nextRound % 24;
+    if (mod24 === 22) {
+      const hp = calcCompilerHp(nextRound);
+      run.boss = {
+        kind: 'compiler',
+        name: 'COMPILADOR DA UESC',
+        badge: 'CHEFÃO · 3 TURNOS',
+        rule: 'DESCEU NA ARENA! ZERE O HP EM 3 TURNOS COM SEUS PONTOS · RECOMPENSA: +3 VIDAS, +1 ESCUDO, +1.0x & RELÍQUIA DE CHEFE',
+        hp: hp,
+        maxHp: hp,
+        turnsLeft: 3,
+        maxTurns: 3
+      };
+      if (bridge && bridge.playBossAlarm) bridge.playBossAlarm('compiler');
+      if (bridge && bridge.showToast) bridge.showToast('⚠ ALERTA: COMPILADOR DA UESC DESCENDO NA ARENA!');
+    } else if (mod24 === 12) {
+      run.boss = {
+        kind: 'vigia',
+        name: 'VIGIA DA UESC',
+        badge: 'CHEFE DE SETOR',
+        rule: 'DUELO D20 PRINCIPAL vs VIGIA: EMPATE OU VENÇA = ×2.5 PTS, +2 VIDAS, +1 ESCUDO & RELÍQUIA · DERROTA = SÓ VALE D20 PRINCIPAL & -5 VIDAS!',
+        turnsLeft: 1,
+        maxTurns: 1
+      };
+      if (bridge && bridge.playBossAlarm) bridge.playBossAlarm('vigia');
+      if (bridge && bridge.showToast) bridge.showToast('⚠ CHEFE DE SETOR: VIGIA DA UESC DETECTADO!');
+    } else if (nextRound >= 4 && mod24 !== 23 && mod24 !== 0 && Math.random() < 0.18) {
+      const v = SENTINEL_VARIANTS[Math.floor(Math.random() * SENTINEL_VARIANTS.length)];
+      run.boss = {
+        kind: 'sentinel',
+        variant: v.id,
+        name: v.name,
+        badge: v.badge,
+        rule: v.rule,
+        turnsLeft: 1,
+        maxTurns: 1
+      };
+      if (bridge && bridge.playBossAlarm) bridge.playBossAlarm('sentinel');
+      if (bridge && bridge.showToast) bridge.showToast('⚠ INVASÃO: ' + v.name + '!');
+    } else {
+      run.boss = null;
+    }
+    saveRun();
+    syncArenaBossVisuals();
+  }
+
+  function spawnVigiaDieVisual(vigiaVal, playerWon) {
+    const layer = document.getElementById('rogueBossDieLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    const card = document.createElement('div');
+    card.className = 'vigia-die-card ' + (playerWon ? 'won' : 'lost');
+    card.innerHTML =
+      '<div class="vigia-die-poly">' +
+        '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+          '<polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="rgba(26,6,12,0.95)" stroke="#ff2e55" stroke-width="2.8"/>' +
+          '<polygon points="32,12 49,22 49,42 32,52 15,42 15,22" fill="none" stroke="#ff7a96" stroke-opacity="0.45" stroke-width="1.3"/>' +
+        '</svg>' +
+        '<span class="vigia-die-num">' + vigiaVal + '</span>' +
+      '</div>' +
+      '<span class="vigia-die-label">D20 VIGIA: ' + vigiaVal + (playerWon ? ' · DERROTADO!' : ' · VENCEU DUELO!') + '</span>';
+    layer.appendChild(card);
+    setTimeout(function () {
+      if (card.parentNode === layer) layer.removeChild(card);
+    }, 4550);
+  }
+
+  function triggerCompilerHitVisual(dmg, defeated) {
+    const unit = document.getElementById('rogueCompilerUnit');
+    const pop = document.getElementById('rogueCompilerDmgPop');
+    const overlay = document.getElementById('rogueCompilerOverlay');
+    if (unit) {
+      unit.classList.remove('hit');
+      void unit.offsetWidth;
+      unit.classList.add('hit');
+    }
+    if (pop) {
+      pop.textContent = '-' + dmg.toLocaleString('pt-BR') + ' HP';
+      pop.classList.remove('show');
+      void pop.offsetWidth;
+      pop.classList.add('show');
+    }
+    if (defeated && overlay) {
+      overlay.classList.add('defeated');
+      setTimeout(function () {
+        overlay.classList.remove('active', 'defeated');
+      }, 820);
+    }
+  }
+
+  function syncArenaBossVisuals() {
+    const arena = document.getElementById('arenaWrap');
+    const compOverlay = document.getElementById('rogueCompilerOverlay');
+    const isRogue = !bridge || !bridge.isRogueMode || bridge.isRogueMode();
+    const activeBoss = (isRogue && run.status !== 'dead_one' && run.status !== 'dead_lives') ? run.boss : null;
+
+    if (arena) {
+      arena.classList.toggle('boss-sentinel', !!(activeBoss && activeBoss.kind === 'sentinel'));
+      arena.classList.toggle('boss-vigia', !!(activeBoss && activeBoss.kind === 'vigia'));
+      arena.classList.toggle('boss-compiler', !!(activeBoss && activeBoss.kind === 'compiler'));
+    }
+    if (compOverlay) {
+      const showComp = !!(activeBoss && activeBoss.kind === 'compiler');
+      compOverlay.classList.toggle('active', showComp);
+      if (showComp) {
+        compOverlay.classList.remove('defeated');
+        const turnNum = (activeBoss.maxTurns - activeBoss.turnsLeft) + 1;
+        const turnEl = document.getElementById('rogueCompilerTurn');
+        const fillEl = document.getElementById('rogueCompilerHpFill');
+        const txtEl = document.getElementById('rogueCompilerHpTxt');
+        const pct = Math.max(0, Math.min(100, Math.round((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100)));
+        if (turnEl) turnEl.textContent = 'TURNO ' + turnNum + '/' + activeBoss.maxTurns;
+        if (fillEl) fillEl.style.width = pct + '%';
+        if (txtEl) txtEl.textContent = 'HP ' + Math.max(0, activeBoss.hp).toLocaleString('pt-BR') + ' / ' + activeBoss.maxHp.toLocaleString('pt-BR');
+      }
+    }
   }
 
   function dieShapeSvg(kind) {
@@ -830,9 +990,114 @@
       events.push({ icon: 'crown', text: 'SETOR ' + sec.sector + ' CONCLUÍDO! +1 REROLL & DRAFT RARO!', kind: 'save' });
     }
 
-    // 7. Final Score = Pure Dice Sum × Round Multiplier
+    // 7. Final Score = Pure Dice Sum × Round Multiplier + Boss / Invasion Resolution (v2.5.0)
+    let bossRelicReward = false;
+    let bossMultBonus = 1;
+    const activeBoss = run.boss;
+    const hasContainmentKey = countCard('containment_key') > 0;
+    const bossDmgScale = 1 + countCard('watcher_core') * 0.35;
+
+    if (activeBoss && activeBoss.kind === 'sentinel') {
+      let wonSent = false;
+      if (activeBoss.variant === 'interceptor') wonSent = (mainVal >= 10);
+      else if (activeBoss.variant === 'parasite') wonSent = (baseSum >= 16);
+      else wonSent = (mainVal >= 12);
+
+      if (wonSent) {
+        bossMultBonus = activeBoss.variant === 'containment' ? 2.0 : 1.8;
+        roundMult *= Number((bossMultBonus * (1 + countCard('watcher_core') * 0.15)).toFixed(2));
+        if (activeBoss.variant === 'interceptor') {
+          run.lives += 1;
+          events.push({ icon: 'target', text: activeBoss.name + ' ABATIDA! ×1.8 PTS & +1 VIDA!', kind: 'good' });
+        } else if (activeBoss.variant === 'parasite') {
+          addShields(1);
+          events.push({ icon: 'shield', text: activeBoss.name + ' ABATIDA! ×1.8 PTS & +1 ESCUDO!', kind: 'good' });
+        } else {
+          run.rerolls += 1;
+          events.push({ icon: 'crown', text: activeBoss.name + ' ABATIDA! ×2.0 PTS & +1 REROLL!', kind: 'good' });
+        }
+        run.bossesDefeated = (run.bossesDefeated || 0) + 1;
+        if (bridge && bridge.playBossWin) bridge.playBossWin();
+      } else {
+        if (hasContainmentKey) {
+          events.push({ icon: 'shield', text: 'CHAVE DE CONTENÇÃO: CONTRA-ATAQUE DA ' + activeBoss.name + ' ANULADO!', kind: 'save' });
+        } else {
+          run.lives = Math.max(0, run.lives - 1);
+          events.push({ icon: 'chaos', text: activeBoss.name + ' RESISTIU! CONTRA-ATAQUE: -1 VIDA!', kind: 'danger' });
+          if (bridge && bridge.playBossHit) bridge.playBossHit();
+        }
+      }
+      run.boss = null;
+    } else if (activeBoss && activeBoss.kind === 'vigia') {
+      const vigiaRoll = Math.min(19, 5 + Math.floor(Math.random() * 14));
+      const wonVigia = mainVal >= vigiaRoll;
+      spawnVigiaDieVisual(vigiaRoll, wonVigia);
+      if (wonVigia) {
+        roundMult *= Number((2.5 * bossDmgScale).toFixed(2));
+        run.lives += 2;
+        addShields(1);
+        run.bossesDefeated = (run.bossesDefeated || 0) + 1;
+        bossRelicReward = true;
+        events.push({ icon: 'crown', text: 'VIGIA DA UESC DERROTADO (D20 PRINCIPAL ' + mainVal + ' vs ' + vigiaRoll + ')! ×2.5 PTS, +2 VIDAS, +1 ESCUDO & RELÍQUIA!', kind: 'good' });
+        if (bridge && bridge.playBossWin) bridge.playBossWin();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      } else {
+        // Derrota no Vigia: apenas o dado principal conta na pontuação da rodada (extras anulados) + -5 Vidas!
+        if (diceList.length > 1) {
+          diceList.length = 1;
+        }
+        baseSum = mainVal;
+        if (hasContainmentKey) {
+          events.push({ icon: 'shield', text: 'VIGIA ROLOU ' + vigiaRoll + ' (vs D20 ' + mainVal + '): EXTRAS ANULADOS, MAS CHAVE DE CONTENÇÃO BLOQUEOU OS -5 VIDAS!', kind: 'save' });
+        } else {
+          run.lives = Math.max(0, run.lives - 5);
+          events.push({ icon: 'chaos', text: 'VIGIA VENCEU (' + vigiaRoll + ' vs D20 ' + mainVal + ')! EXTRAS ANULADOS NA RODADA & -5 VIDAS!', kind: 'danger' });
+          if (bridge && bridge.playBossHit) bridge.playBossHit();
+          if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
+        }
+      }
+      run.boss = null;
+    }
+
     const totalMult = Math.round(roundMult * 100) / 100;
-    const pointsGained = Math.max(1, Math.round(baseSum * totalMult));
+    let pointsGained = Math.max(1, Math.round(baseSum * totalMult));
+
+    if (activeBoss && activeBoss.kind === 'compiler') {
+      const dmg = Math.max(1, Math.round(pointsGained * bossDmgScale));
+      activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+      activeBoss.turnsLeft -= 1;
+      if (activeBoss.hp <= 0) {
+        triggerCompilerHitVisual(dmg, true);
+        pointsGained = Math.round(pointsGained * 1.5);
+        run.lives += 3;
+        addShields(1);
+        run.mult = Number((run.mult + 1.0).toFixed(2));
+        run.bossesDefeated = (run.bossesDefeated || 0) + 1;
+        bossRelicReward = true;
+        events.push({ icon: 'crown', text: 'COMPILADOR DA UESC DESTRUÍDO (-' + dmg.toLocaleString('pt-BR') + ' HP)! +3 VIDAS, +1 ESCUDO, +1.0x & RELÍQUIA!', kind: 'good' });
+        run.boss = null;
+        if (bridge && bridge.playBossWin) bridge.playBossWin();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      } else if (activeBoss.turnsLeft > 0) {
+        triggerCompilerHitVisual(dmg, false);
+        events.push({ icon: 'boom', text: 'COMPILADOR ATINGIDO (-' + dmg.toLocaleString('pt-BR') + ' HP) · RESTAM ' + activeBoss.hp.toLocaleString('pt-BR') + ' HP (' + activeBoss.turnsLeft + (activeBoss.turnsLeft === 1 ? ' TURNO)' : ' TURNOS)'), kind: 'buff' });
+        if (bridge && bridge.playBossHit) bridge.playBossHit();
+      } else {
+        triggerCompilerHitVisual(dmg, true);
+        if (hasContainmentKey) {
+          events.push({ icon: 'shield', text: 'COMPILADOR RECUA! CHAVE DE CONTENÇÃO ANULOU O PULSO DE FUGA!', kind: 'save' });
+        } else if (run.shields > 0) {
+          run.shields -= 1;
+          events.push({ icon: 'shield', text: 'COMPILADOR ESCAPOU COM ' + activeBoss.hp.toLocaleString('pt-BR') + ' HP! ESCUDO ABSORVEU O PULSO!', kind: 'save' });
+          if (bridge && bridge.playShield) bridge.playShield();
+        } else {
+          run.lives = Math.max(0, run.lives - 3);
+          events.push({ icon: 'chaos', text: 'COMPILADOR ESCAPOU COM ' + activeBoss.hp.toLocaleString('pt-BR') + ' HP! PULSO DE FUGA: -3 VIDAS!', kind: 'danger' });
+          if (bridge && bridge.playBossHit) bridge.playBossHit();
+        }
+        run.boss = null;
+      }
+    }
     if (totalMult >= 2 && bridge && bridge.playCombo) bridge.playCombo();
     run.score += pointsGained;
     if (run.score > run.bestScore) run.bestScore = run.score;
@@ -863,12 +1128,12 @@
     // 9. Open 3-Card Draft
     run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
     run.pendingFace = rawValue;
-    run.pendingDraftMode = sectorCleared ? 'sector_bonus' : 'normal';
-    run.pendingDraft = buildDraft(rawValue, [], sectorCleared);
+    run.pendingDraftMode = bossRelicReward ? 'boss_relic' : (sectorCleared ? 'sector_bonus' : 'normal');
+    run.pendingDraft = buildDraft(rawValue, [], sectorCleared || bossRelicReward, bossRelicReward);
     run.status = 'draft';
     saveRun();
     render();
-    setTimeout(openDraftModal, phantomVisuals.length > 0 ? 780 : 420);
+    setTimeout(openDraftModal, (activeBoss && activeBoss.kind === 'vigia') ? 3200 : (phantomVisuals.length > 0 ? 780 : 420));
   }
 
   function rerollDraft() {
@@ -876,7 +1141,8 @@
     run.rerolls -= 1;
     const prev = run.pendingDraft || [];
     const highOnly = run.pendingDraftMode === 'blood_capsule' || run.pendingDraftMode === 'sector_bonus';
-    run.pendingDraft = buildDraft(run.pendingFace, prev, highOnly);
+    const isBossDraft = run.pendingDraftMode === 'boss_relic';
+    run.pendingDraft = buildDraft(run.pendingFace, prev, highOnly || isBossDraft, isBossDraft);
     saveRun();
     if (bridge) {
       if (bridge.playStatic) bridge.playStatic();
@@ -947,12 +1213,24 @@
     } else if (cardId === 'pressure_stabilizer') {
       run.lives += 2;
       run.mult = Number((run.mult + 0.5).toFixed(2));
+    } else if (cardId === 'watcher_core') {
+      run.mult = Number((run.mult + 1.5).toFixed(2));
+    } else if (cardId === 'compiler_code') {
+      run.mult = Number((run.mult + 1.0).toFixed(2));
+      run.rerolls += 1;
+    } else if (cardId === 'spht_armor') {
+      addShields(2);
+      run.lives += 3;
+    } else if (cardId === 'containment_key') {
+      run.lives += 4;
+      run.mult = Number((run.mult + 0.75).toFixed(2));
     }
 
     run.pendingDraft = null;
     run.pendingFace = null;
     run.pendingDraftMode = 'normal';
     run.status = 'active';
+    prepareNextEncounter();
     saveRun();
 
     const modal = document.getElementById('rogueDraftModal');
@@ -995,7 +1273,10 @@
     const gridEl = document.getElementById('rogueDraftGrid');
     const rerollBtn = document.getElementById('rogueDraftRerollBtn');
 
-    if (run.pendingDraftMode === 'blood_capsule') {
+    if (run.pendingDraftMode === 'boss_relic') {
+      titleEl.textContent = 'RELÍQUIA DE CHEFE // ESPÓLIO DA UESC';
+      subEl.textContent = 'ESCOLHA 1 RELÍQUIA LENDÁRIA EXCLUSIVA DE CHEFE · ' + run.lives + ' VIDAS';
+    } else if (run.pendingDraftMode === 'blood_capsule') {
       titleEl.textContent = 'CÁPSULA DE SANGUE // ALTA RARIDADE';
       subEl.textContent = 'ESCOLHA 1 CARTA ÉPICA, CAOS OU LENDÁRIA · ' + run.lives + ' VIDAS';
     } else if (run.pendingDraftMode === 'sector_bonus') {
@@ -1412,6 +1693,33 @@
     const eqBar = document.getElementById('rogueEquationBar');
     const feedBox = document.getElementById('rogueFeed');
 
+    // Boss & Invasion Tactical Banner + Arena Overlays
+    const bossBanner = document.getElementById('rogueBossBanner');
+    const showBossBanner = !!(run.boss && run.status !== 'dead_one' && run.status !== 'dead_lives');
+    if (bossBanner) {
+      bossBanner.style.display = showBossBanner ? 'block' : 'none';
+      if (showBossBanner) {
+        bossBanner.className = 'rogue-boss-banner kind-' + run.boss.kind;
+        document.getElementById('rogueBossBadge').textContent = run.boss.badge || 'ALERTA UESC';
+        document.getElementById('rogueBossName').textContent = run.boss.name;
+        document.getElementById('rogueBossRule').textContent = run.boss.rule;
+        const subEl = document.getElementById('rogueBossSub');
+        const hpRow = document.getElementById('rogueBossHpRow');
+        if (run.boss.kind === 'compiler') {
+          const turnNum = (run.boss.maxTurns - run.boss.turnsLeft) + 1;
+          subEl.textContent = 'TURNO ' + turnNum + '/' + run.boss.maxTurns;
+          hpRow.style.display = 'flex';
+          const pct = Math.max(0, Math.min(100, Math.round((run.boss.hp / Math.max(1, run.boss.maxHp)) * 100)));
+          document.getElementById('rogueBossHpFill').style.width = pct + '%';
+          document.getElementById('rogueBossHpVal').textContent = 'HP ' + run.boss.hp.toLocaleString('pt-BR') + '/' + run.boss.maxHp.toLocaleString('pt-BR');
+        } else {
+          subEl.textContent = run.boss.kind === 'vigia' ? 'DUELO D20' : '1 RODADA';
+          hpRow.style.display = 'none';
+        }
+      }
+    }
+    syncArenaBossVisuals();
+
     if (run.status === 'dead_one' || run.status === 'dead_lives') {
       rollBtn.style.display = 'none';
       draftReopenBtn.style.display = 'none';
@@ -1584,6 +1892,7 @@
     init: init,
     onRoll: onRoll,
     render: render,
+    syncArena: syncArenaBossVisuals,
     canRoll: function () { return run.status === 'active'; },
     getStatus: function () { return run.status; },
     refreshLeaderboard: loadLeaderboard
