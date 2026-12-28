@@ -925,7 +925,7 @@
 
     if (rollMode === 'roguelike') {
       triggerGlitch(fxKind);
-      if (window.D20Roguelike) window.D20Roguelike.onRoll(value, bounces || 0);
+      if (window.D20Roguelike) window.D20Roguelike.onRoll(value, bounces || 0, meta || null);
       return;
     }
 
@@ -1530,7 +1530,7 @@
         bEl.classList.add('visible');
       }
     },
-    onRollEnd: function (faceNum, bounces) {
+    onRollEnd: function (faceNum, bounces, meta) {
       handleRollComplete(faceNum, bounces);
     }
   });
@@ -1545,6 +1545,9 @@
       const nextMode = btn.getAttribute('data-mode');
       if (nextMode !== rollMode) {
         rollMode = nextMode;
+    if (diceEngine && diceEngine.clearExtraDice) diceEngine.clearExtraDice();
+    if (diceEngine && diceEngine.revertFromD100) diceEngine.revertFromD100();
+    if (diceEngine && diceEngine.setPendingExtraCount && nextMode !== 'roguelike') diceEngine.setPendingExtraCount(0);
         triggerGlitch('nav');
         playMarathonStaticTick();
       }
@@ -2500,6 +2503,92 @@
     osc.start(now); osc.stop(now + 0.29);
   }
 
+  function playEnemySlam() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    // Heavy sub-bass thunder slam
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, t);
+    osc.frequency.exponentialRampToValueAtTime(28, t + 0.42);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.32, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.5);
+
+    // Electric lightning crackle burst
+    const bufLen = Math.floor(ctx.sampleRate * 0.24);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.28));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(2600, t);
+    hp.Q.value = 1.6;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.28, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    noise.connect(hp);
+    hp.connect(ng);
+    ng.connect(ctx.destination);
+    noise.start(t);
+  }
+
+  function playDieShatter() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const freqs = [1680, 2340, 3120, 1240, 2760];
+    freqs.forEach(function (f, idx) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      const st = t + idx * 0.025;
+      o.frequency.setValueAtTime(f, st);
+      o.frequency.exponentialRampToValueAtTime(f * 0.45, st + 0.18);
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.14, st + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(st);
+      o.stop(st + 0.24);
+    });
+  }
+
+  function playD100Burst() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    chord.forEach(function (f, idx) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      const st = t + idx * 0.045;
+      o.frequency.setValueAtTime(f, st);
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.12, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.48);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(st);
+      o.stop(st + 0.52);
+    });
+  }
+
   function playWipeAlarm() {
     if (!state.sound) return;
     const ctx = getAudioCtx();
@@ -2649,7 +2738,32 @@
       playBossHit: playBossHit,
       playBossWin: playBossWin,
       playCompilerUlt: playCompilerUltimate,
-      isRogueMode: function () { return rollMode === 'roguelike'; }
+      isRogueMode: function () { return rollMode === 'roguelike'; },
+      setPendingExtraCount: function (n) { if (diceEngine && diceEngine.setPendingExtraCount) diceEngine.setPendingExtraCount(rollMode === 'roguelike' ? n : 0); },
+      spawnExtraDice3D: function (items) { if (diceEngine && diceEngine.spawnExtraDice) diceEngine.spawnExtraDice(items); },
+      playEnemySlam: playEnemySlam,
+      playDieShatter: playDieShatter,
+      playD100Burst: playD100Burst,
+      transformToD100: function () {
+        if (diceEngine && diceEngine.transformToD100) {
+          return diceEngine.transformToD100(function () { try { playD100Burst(); } catch (e) {} });
+        }
+        return false;
+      },
+      revertFromD100: function () {
+        if (diceEngine && diceEngine.revertFromD100) diceEngine.revertFromD100();
+      },
+      spawnEnemyDie3D: function (kind, val, duelOpts) {
+        if (diceEngine && diceEngine.spawnEnemyDie) {
+          const opts = Object.assign({}, duelOpts || {}, {
+            onImpact: function () { try { playEnemySlam(); } catch (e) {} if (duelOpts && duelOpts.onImpact) { try { duelOpts.onImpact(); } catch (e) {} } },
+            onShatter: function (won) { try { playDieShatter(); } catch (e) {} if (duelOpts && duelOpts.onShatter) { try { duelOpts.onShatter(won); } catch (e) {} } }
+          });
+          diceEngine.spawnEnemyDie(kind, val, opts);
+        }
+      },
+      clearExtraDice3D: function () { if (diceEngine && diceEngine.clearExtraDice) diceEngine.clearExtraDice(); },
+      areAllDiceSettled: function () { return diceEngine && diceEngine.areAllDiceSettled ? diceEngine.areAllDiceSettled() : true; }
     });
   }
 

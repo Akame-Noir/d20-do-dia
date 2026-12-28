@@ -106,7 +106,17 @@
     { face: 'B1', id: 'watcher_core', name: 'NÚCLEO DO VIGIA', rarity: 'LENDÁRIA', cat: 'MULT', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +1.5x BASE · +35% DANO EM CHEFES', icon: 'target', desc: 'Troféu do Vigia da UESC: concede +1.5x permanente no multiplicador base e aumenta em +35% todo dano contra Compiladores e bônus de Chefes.' },
     { face: 'B2', id: 'compiler_code', name: 'CÓDIGO DO COMPILADOR', rarity: 'LENDÁRIA', cat: 'DADOS', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +1 D20 EXTRA · +1.0x BASE · +1 REROLL', icon: 'crown', desc: 'Código-fonte roubado do Compilador: lança +1 D20 extra em toda rodada, +1.0x permanente no mult base e +1 Reroll imediato.' },
     { face: 'B3', id: 'spht_armor', name: "BLINDAGEM S'PHT", rarity: 'LENDÁRIA', cat: 'SAVE', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +2 ESCUDOS · -1 NÍVEL SETOR · +3 VIDAS', icon: 'shield', desc: "Armadura cibernética S'pht: +2 Escudos Anti-Wipe, +3 Vidas ao equipar e reduz -1 nível no dano do Setor." },
-    { face: 'B4', id: 'containment_key', name: 'CHAVE DE CONTENÇÃO', rarity: 'LENDÁRIA', cat: 'VIDA', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +4 VIDAS · +0.75x · ANULA CONTRA-ATAQUE', icon: 'heart', desc: 'Chave mestra da UESC: +4 Vidas e +0.75x permanente. Anula completamente danos de contra-ataque de Sentinelas, Vigias e Compiladores!' }
+    { face: 'B4', id: 'containment_key', name: 'CHAVE DE CONTENÇÃO', rarity: 'LENDÁRIA', cat: 'VIDA', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +4 VIDAS · +0.75x · ANULA CONTRA-ATAQUE', icon: 'heart', desc: 'Chave mestra da UESC: +4 Vidas e +0.75x permanente. Anula completamente danos de contra-ataque de Sentinelas, Vigias e Compiladores!' },
+
+    // 8 Exclusive D100 Overpower Prismatic Cards (P1 - P8 — ONLY offered when rolling the D100!)
+    { face: 'P1', id: 'd100_ascension', name: 'ASCENSÃO PRISMÁTICA', rarity: 'PRISMÁTICA', cat: 'MULT', d100Only: true, summary: 'EXCLUSIVA D100: +2.5x BASE · +0.35x PERMANENTE TODA RODADA', icon: 'crown', desc: 'Energia pura do D100: concede +2.5x permanente agora e aumenta seu multiplicador base em +0.35x automaticamente a cada rodada sobrevivida.' },
+    { face: 'P2', id: 'd100_dice_storm', name: 'CHUVA DE DADOS SUPREMA', rarity: 'PRISMÁTICA', cat: 'DADOS', d100Only: true, summary: 'EXCLUSIVA D100: +2 D20 + 1 D12 TODA RODADA · +1.2x BASE', icon: 'swarmDice', desc: 'Rompe o limite normal da mesa: adiciona +2 D20 e +1 D12 simultâneos em TODA rodada (elevando os tetos da mesa) e +1.2x permanente.' },
+    { face: 'P3', id: 'd100_aegis', name: 'ÉGIDE ABSOLUTA', rarity: 'PRISMÁTICA', cat: 'SAVE', d100Only: true, summary: 'EXCLUSIVA D100: ESCUDO CHEIO · +4 VIDAS · -2 SETOR · 50% REGEN', icon: 'shield', desc: 'Fortaleza prismática: enche seus Escudos (3/3), +4 Vidas, reduz -2 níveis no custo do Setor e tem 50% de chance de regenerar +1 Escudo toda rodada.' },
+    { face: 'P4', id: 'd100_crit_collapse', name: 'COLAPSO CRÍTICO', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: QUALQUER D20 ≥ 15 = ×2.5 & +1 VIDA · +1.5x BASE', icon: 'boom', desc: 'Sobrecarga crítica: +1.5x base imediato. Em toda rodada, se qualquer D20 da mesa cair 15 ou mais (ou D100 ≥ 75), multiplica a rodada por ×2.5 e cura +1 Vida.' },
+    { face: 'P5', id: 'd100_infinite_engine', name: 'MOTOR INFINITO', rarity: 'PRISMÁTICA', cat: 'MULT', d100Only: true, summary: 'EXCLUSIVA D100: MULT ATUAL ×1.45 · +2 REROLLS · ×2 EM CHEFES', icon: 'trend', desc: 'Escala exponencial: multiplica seu multiplicador base atual por ×1.45 na hora, dá +2 Rerolls e dobra (×2.0) toda pontuação contra Sentinelas, Vigias e Compiladores.' },
+    { face: 'P6', id: 'd100_immortal', name: 'PROTOCOLO IMORTAL', rarity: 'PRISMÁTICA', cat: 'VIDA', d100Only: true, summary: 'EXCLUSIVA D100: +6 VIDAS · +2 REVIVES (+5 VIDAS/+2 ESC) · IMUNE A CONTRA-ATAQUE', icon: 'heart', desc: 'Sobrevivência suprema: +6 Vidas, +6 no limite seguro de sobrecarga, +2 cargas de Revive turbinado (+5 Vidas & +2 Escudos) e anula 100% dos contra-ataques de Chefes.' },
+    { face: 'P7', id: 'd100_singularity_forge', name: 'FORJA DE SINGULARIDADE', rarity: 'PRISMÁTICA', cat: 'DADOS', d100Only: true, summary: 'EXCLUSIVA D100: +1 D20 + 1 D12 + 2 D6 · CALIBRAGEM +4 · +1.0x', icon: 'quantum', desc: 'Arsenal completo: lança +1 D20, +1 D12 e +2 D6 extras em toda rodada, aplica +4 de calibragem fixa em todos os D20 (máx 20) e +1.0x permanente.' },
+    { face: 'P8', id: 'd100_orbital_exec', name: 'EXECUÇÃO ORBITAL', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: +2.0x · +1 ESCUDO · +60% DANO & IGNORA TRAVAS DO BOSS', icon: 'target', desc: 'Arma anti-Compilador: +2.0x permanente, +1 Escudo, +60% de dano contra Chefes e ignora totalmente a Barreira do Turno 1 e as Travas de Segmento do Compilador!' }
   ];
 
   const CARD_BY_FACE = {};
@@ -127,6 +137,8 @@
       nextMultBoost: 1,
       bloodOverdrive: false,
       bloodExtraD20: 0,
+      d100Charge: 0,
+      d100Armed: false,
       bloodWipeImmune: false,
       lastMainVal: 0,
       emergencyCharges: 0,
@@ -212,7 +224,7 @@
 
   // Sector Pressure (every 12 rounds) + Sector Mitigation Cards + High-Life Overload Drain
   function getLifeSafeCap() {
-    return Math.max(4, LIFE_SAFE_CAP + countCard('cryo_filter') * 3 - countCard('glass_protocol') * 2);
+    return Math.max(4, LIFE_SAFE_CAP + countCard('cryo_filter') * 3 + countCard('d100_immortal') * 6 - countCard('glass_protocol') * 2);
   }
 
   function getExcessLifeDrain(livesCount) {
@@ -227,7 +239,8 @@
     const damper = Math.min(2, countCard('sector_damper'));
     const stab = Math.min(2, countCard('pressure_stabilizer'));
     const spht = Math.min(1, countCard('spht_armor'));
-    return Math.min(3, damper + stab + spht);
+    const aegis = Math.min(2, countCard('d100_aegis') * 2);
+    return Math.min(4, damper + stab + spht + aegis);
   }
 
   function getSectorInfo(nextRoundNum) {
@@ -251,9 +264,13 @@
   }
 
   function getTotalDicePerRoll() {
-    const extraD20 = Math.min(5, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code'));
-    const extraD12 = Math.min(2, countCard('phantom_d12'));
-    const extraD6 = Math.min(4, countCard('mida_d6') * 2 + countCard('singularity'));
+    const hasD100Dice = countCard('d100_dice_storm') > 0 || countCard('d100_singularity_forge') > 0;
+    const capD20 = hasD100Dice ? 7 : 5;
+    const capD12 = hasD100Dice ? 3 : 2;
+    const capD6 = hasD100Dice ? 6 : 4;
+    const extraD20 = Math.min(capD20, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code') + countCard('d100_dice_storm') * 2 + countCard('d100_singularity_forge'));
+    const extraD12 = Math.min(capD12, countCard('phantom_d12') + countCard('d100_dice_storm') + countCard('d100_singularity_forge'));
+    const extraD6 = Math.min(capD6, countCard('mida_d6') * 2 + countCard('singularity') + countCard('d100_singularity_forge') * 2);
     return { d20: 1 + extraD20, d12: extraD12, d6: extraD6 };
   }
 
@@ -272,10 +289,23 @@
     return base;
   }
 
-  function buildDraft(faceRolled, excludeIds, highRarityOnly, bossRelicDraft) {
+  function buildDraft(faceRolled, excludeIds, highRarityOnly, bossRelicDraft, d100PrismaticDraft) {
     const exclude = excludeIds || [];
     const luck = countCard('runner_luck');
     const picked = [];
+
+    if (d100PrismaticDraft) {
+      let d100Pool = CARDS.filter(function (c) { return !!c.d100Only && exclude.indexOf(c.id) === -1; });
+      if (d100Pool.length < 3) {
+        d100Pool = CARDS.filter(function (c) { return !!c.d100Only; });
+      }
+      while (picked.length < 3 && d100Pool.length > 0) {
+        const i = Math.floor(Math.random() * d100Pool.length);
+        picked.push(d100Pool[i].id);
+        d100Pool.splice(i, 1);
+      }
+      return picked;
+    }
 
     if (bossRelicDraft) {
       const bossPool = CARDS.filter(function (c) { return !!c.bossOnly && exclude.indexOf(c.id) === -1; });
@@ -293,6 +323,7 @@
     }
 
     const pool = CARDS.filter(function (c) {
+      if (c.d100Only) return false;
       if (c.bossOnly && !bossRelicDraft) return false;
       if (picked.indexOf(c.id) !== -1 || exclude.indexOf(c.id) !== -1) return false;
       if (highRarityOnly || bossRelicDraft) return c.rarity === 'ÉPICA' || c.rarity === 'CAOS' || c.rarity === 'LENDÁRIA';
@@ -424,7 +455,8 @@
     return lo + bucket;
   }
 
-  function spawnCompilerAttackDieVisual(compRoll, dmgLives) {
+  function spawnCompilerAttackDieVisual(compRoll, dmgLives, playerParried) {
+    if (bridge && bridge.spawnEnemyDie3D) bridge.spawnEnemyDie3D('compiler', compRoll, { playerWon: Boolean(playerParried) });
     const layer = document.getElementById('rogueBossDieLayer');
     if (!layer) return;
     layer.innerHTML = '';
@@ -545,6 +577,7 @@
   }
 
   function spawnVigiaDieVisual(vigiaVal, playerWon) {
+    if (bridge && bridge.spawnEnemyDie3D) bridge.spawnEnemyDie3D('vigia', vigiaVal, { playerWon: Boolean(playerWon) });
     const layer = document.getElementById('rogueBossDieLayer');
     if (!layer) return;
     layer.innerHTML = '';
@@ -642,9 +675,14 @@
   }
 
   function showSimultaneousDice(items) {
-    const overlay = document.getElementById('roguePhantomOverlay');
-    if (!overlay || !items || !items.length) return;
+    if (!items || !items.length) return;
     if (bridge && bridge.playExtraDice) bridge.playExtraDice(items.length);
+    if (bridge && bridge.spawnExtraDice3D) {
+      bridge.spawnExtraDice3D(items);
+      return;
+    }
+    const overlay = document.getElementById('roguePhantomOverlay');
+    if (!overlay) return;
 
     overlay.innerHTML = items.map(function (it, i) {
       const k = it.kind || 'd20';
@@ -843,7 +881,7 @@
     }
   }
 
-  function onRoll(rawValue) {
+  function onRoll(rawValue, bounces, meta) {
     if (run.status !== 'active') return;
 
     const events = [];
@@ -851,33 +889,44 @@
     const phantomVisuals = [];
     run.round += 1;
     const sec = getSectorInfo(run.round);
+    const d100Active = Boolean((run.d100Armed && (run.d100Charge || 0) > 0) || (meta && meta.isD100));
+    if (d100Active) {
+      run.d100Charge = 0;
+      run.d100Armed = false;
+      run.bloodImmunity = true; // Imunidade total a Wipe garantida pelo D100
+      events.push({ icon: 'crown', text: '⚡ D100 PRISMÁTICO ATIVADO: 0 CUSTO DE VIDA, IMUNE A WIPE & PERFURA BOSS!', kind: 'save' });
+    }
 
     // 1. Sector Life Cost (refundable) + Excess Life Overload Drain (non-refundable)
-    const excessDrain = getExcessLifeDrain(run.lives);
-    const refundStacks = countCard('echo_refund');
-    const refundChance = Math.min(0.70, refundStacks * 0.35);
-    const refunded = refundStacks > 0 && Math.random() < refundChance;
-    if (refunded) {
-      events.push({ icon: 'rewind', text: 'ECO DE REEMBOLSO: CUSTO DO SETOR ' + sec.sector + ' ANULADO!', kind: 'good' });
-    } else {
-      run.lives -= sec.rollCost;
-      if (sec.sectorReduction > 0 && sec.sector > 1) {
-        events.push({ icon: 'shield', text: 'AMORTECIMENTO (-' + sec.sectorReduction + ' NV): CUSTO SETOR ' + sec.sector + ' REDUZIDO PARA -' + sec.rollCost + '!', kind: 'save' });
-      } else if (sec.rollCost > 1) {
-        events.push({ icon: 'chaos', text: 'PRESSÃO SETOR ' + sec.sector + ': -' + sec.rollCost + ' VIDAS NO LANCE', kind: 'buff' });
+    if (!d100Active) {
+      const excessDrain = getExcessLifeDrain(run.lives);
+      const refundStacks = countCard('echo_refund');
+      const refundChance = Math.min(0.70, refundStacks * 0.35);
+      const refunded = refundStacks > 0 && Math.random() < refundChance;
+      if (refunded) {
+        events.push({ icon: 'rewind', text: 'ECO DE REEMBOLSO: CUSTO DO SETOR ' + sec.sector + ' ANULADO!', kind: 'good' });
+      } else {
+        run.lives -= sec.rollCost;
+        if (sec.sectorReduction > 0 && sec.sector > 1) {
+          events.push({ icon: 'shield', text: 'AMORTECIMENTO (-' + sec.sectorReduction + ' NV): CUSTO SETOR ' + sec.sector + ' REDUZIDO PARA -' + sec.rollCost + '!', kind: 'save' });
+        } else if (sec.rollCost > 1) {
+          events.push({ icon: 'chaos', text: 'PRESSÃO SETOR ' + sec.sector + ': -' + sec.rollCost + ' VIDAS NO LANCE', kind: 'buff' });
+        }
       }
-    }
-    if (excessDrain > 0) {
-      run.lives -= excessDrain;
-      events.push({ icon: 'fang', text: 'SOBRECARGA DE SHELL (>' + getLifeSafeCap() + ' VIDAS): -' + excessDrain + (excessDrain === 1 ? ' VIDA DRENADA' : ' VIDAS DRENADAS') + '!', kind: 'danger' });
+      if (excessDrain > 0) {
+        run.lives -= excessDrain;
+        events.push({ icon: 'fang', text: 'SOBRECARGA DE SHELL (>' + getLifeSafeCap() + ' VIDAS): -' + excessDrain + (excessDrain === 1 ? ' VIDA DRENADA' : ' VIDAS DRENADAS') + '!', kind: 'danger' });
+      }
     }
 
     // Immediate 0-Life Check BEFORE mid-round heals can wrongly resurrect the player!
     if (run.lives <= 0) {
       if (run.emergencyCharges > 0) {
         run.emergencyCharges -= 1;
-        run.lives = 4;
-        events.push({ icon: 'battery', text: 'ÚLTIMO SUSPIRO: REVIVEU COM +4 VIDAS!', kind: 'save' });
+        const immRevive = countCard('d100_immortal') > 0;
+        run.lives = immRevive ? 5 : 4;
+        if (immRevive) addShields(2);
+        events.push({ icon: 'battery', text: immRevive ? 'PROTOCOLO IMORTAL: REVIVEU COM +5 VIDAS & +2 ESCUDOS!' : 'ÚLTIMO SUSPIRO: REVIVEU COM +4 VIDAS!', kind: 'save' });
         if (bridge && bridge.playLifeUp) bridge.playLifeUp();
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
       } else {
@@ -958,13 +1007,20 @@
       events.push({ icon: 'glitch', text: 'MÁSCARA DE GLITCH: [' + mainVal + '] → [' + dbl + ']!', kind: 'chaos' });
       mainVal = dbl;
     }
-    const calibBonus = Math.min(6, countCard('calibration') * 2);
+    const forgeCalib = countCard('d100_singularity_forge') * 4;
+    const calibBonus = Math.min(forgeCalib > 0 ? 10 : 6, countCard('calibration') * 2 + forgeCalib);
     if (calibBonus > 0 && rawValue > sec.wipeMaxFace) {
       const prev = mainVal;
       mainVal = Math.min(20, mainVal + calibBonus);
       if (mainVal > prev) events.push({ icon: 'target', text: 'CALIBRAGEM: D20 [' + prev + ' → ' + mainVal + ']', kind: 'buff' });
     }
-    diceList.push({ label: 'D20', value: mainVal, kind: 'main' });
+    if (d100Active) {
+      const d100Val = Math.max(1, Math.min(100, Number(rawValue) || (1 + Math.floor(Math.random() * 100))));
+      mainVal = d100Val;
+      diceList.push({ label: 'D100', value: d100Val, kind: 'd100' });
+    } else {
+      diceList.push({ label: 'D20', value: mainVal, kind: 'main' });
+    }
 
     // 4. Simultaneous Extra Dice
     const diceCfg = getTotalDicePerRoll();
@@ -1042,7 +1098,24 @@
       diceList.push({ label: 'D6', value: sd6, kind: 'd6' });
       phantomVisuals.push({ label: 'SING D6', value: sd6, kind: 'd6' });
     }
+    const forgeD6 = Math.min(4, countCard('d100_singularity_forge') * 2);
+    for (let fs = 0; fs < forgeD6; fs++) {
+      const fd6 = Math.floor(Math.random() * 6) + 1;
+      diceList.push({ label: 'D6', value: fd6, kind: 'd6' });
+      phantomVisuals.push({ label: 'FORJA D6', value: fd6, kind: 'd6' });
+    }
 
+    if (d100Active) {
+      let d100Msg = '⚡ D100 PRISMÁTICO ROLOU [' + mainVal + ']!';
+      if (mainVal >= 50) {
+        if (addShields(1) > 0) d100Msg += ' +1 ESCUDO!';
+      }
+      if (mainVal >= 85) {
+        run.lives += 2;
+        d100Msg += ' CRÍTICO PRISMÁTICO (+2 VIDAS)!';
+      }
+      events.push({ icon: 'crown', text: d100Msg, kind: 'good' });
+    }
     if (phantomVisuals.length > 0) {
       showSimultaneousDice(phantomVisuals);
       if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
@@ -1149,6 +1222,26 @@
       run.mult = Number((run.mult + gain).toFixed(2));
       events.push({ icon: 'snowball', text: 'BOLA DE NEVE: MULT BASE +' + gain + 'x', kind: 'buff' });
     }
+    if (countCard('d100_ascension') > 0) {
+      const gain = Number((0.35 * countCard('d100_ascension')).toFixed(2));
+      run.mult = Number((run.mult + gain).toFixed(2));
+      events.push({ icon: 'crown', text: 'ASCENSÃO PRISMÁTICA: +' + gain + 'x BASE PERMANENTE!', kind: 'good' });
+    }
+    if (countCard('d100_aegis') > 0 && run.shields < MAX_SHIELDS && Math.random() < 0.50) {
+      if (addShields(1) > 0) {
+        events.push({ icon: 'shield', text: 'ÉGIDE ABSOLUTA: +1 ESCUDO REGENERADO!', kind: 'save' });
+      }
+    }
+    if (countCard('d100_crit_collapse') > 0) {
+      const hasPrismaticCrit = diceList.some(function (d) {
+        return (d.kind === 'd100' && d.value >= 75) || ((d.kind === 'main' || d.kind === 'd20') && d.value >= 15);
+      });
+      if (hasPrismaticCrit) {
+        roundMult *= 2.5;
+        run.lives += 1;
+        events.push({ icon: 'boom', text: 'COLAPSO CRÍTICO (15+): ×2.5 NA RODADA & +1 VIDA!', kind: 'good' });
+      }
+    }
 
     // New v2.2.0 Multiplier & Buff/Debuff Relic Triggers
     if (sec.sectorPointMult > 1) {
@@ -1216,8 +1309,13 @@
     let bossRelicReward = false;
     let bossMultBonus = 1;
     const activeBoss = run.boss;
-    const hasContainmentKey = countCard('containment_key') > 0;
-    const bossDmgScale = 1 + countCard('watcher_core') * 0.35;
+    const hasContainmentKey = countCard('containment_key') > 0 || countCard('d100_immortal') > 0;
+    const hasOrbitalExec = countCard('d100_orbital_exec') > 0;
+    const bossDmgScale = 1 + countCard('watcher_core') * 0.35 + countCard('d100_orbital_exec') * 0.60;
+    if (activeBoss && countCard('d100_infinite_engine') > 0) {
+      roundMult *= 2;
+      events.push({ icon: 'trend', text: 'MOTOR INFINITO (CHEFES): PONTUAÇÃO ×2.0!', kind: 'good' });
+    }
 
     if (activeBoss && activeBoss.kind === 'sentinel') {
       let wonSent = false;
@@ -1334,7 +1432,7 @@
         activeBoss.coreBreakBoost = false;
         events.push({ icon: 'boom', text: 'NÚCLEO EXPOSTO: +25% DE DANO NESTE ATAQUE!', kind: 'good' });
       }
-      const turn1Cap = Math.ceil(activeBoss.maxHp * 0.50);
+      const turn1Cap = (d100Active || hasOrbitalExec) ? activeBoss.maxHp : Math.ceil(activeBoss.maxHp * 0.50);
       if (isTurn1 && dmg > turn1Cap) {
         dmg = turn1Cap;
         events.push({ icon: 'shield', text: "BARREIRA S'PHT (TURNO 1): DANO LIMITADO A 50% DO HP MÁXIMO!", kind: 'buff' });
@@ -1342,7 +1440,7 @@
 
       const prevHp = activeBoss.hp;
       const nextSegIdx = activeBoss.segmentsBroken + 1;
-      const hasLockedBoundary = nextSegIdx < segs;
+      const hasLockedBoundary = !hasOrbitalExec && (nextSegIdx < segs);
       const segFloor = hasLockedBoundary ? Math.floor(activeBoss.maxHp * (segs - nextSegIdx) / segs) : 0;
       let segmentBrokeNow = false;
 
@@ -1401,6 +1499,12 @@
         run.bossesDefeated = (run.bossesDefeated || 0) + 1;
         run.compilersDefeated = (run.compilersDefeated || 0) + 1;
         bossRelicReward = true;
+        if ((run.d100Charge || 0) < 1) {
+          run.d100Charge = 1;
+          events.push({ icon: 'crown', text: '🌟 DROP EXCLUSIVO: D100 PRISMÁTICO (1/1) ADQUIRIDO! ATIVE NA PRÓXIMA JOGADA!', kind: 'save' });
+        } else {
+          events.push({ icon: 'chaos', text: '⚠ D100 JÁ ACUMULADO (1/1) — USE ANTES DE DERROTAR OUTRO COMPILADOR!', kind: 'buff' });
+        }
         const rewardTxt = stageNum >= 3
           ? 'CURA TOTAL, ESCUDO CHEIO, +1.5x & RELÍQUIA APEX!'
           : stageNum === 2
@@ -1436,6 +1540,7 @@
           run.shields = Math.max(0, run.shields - 1);
           const reflectDmg = Math.max(1, Math.round(activeBoss.hp * 0.15));
           activeBoss.hp = Math.max(0, activeBoss.hp - reflectDmg);
+          spawnCompilerAttackDieVisual(compRoll, 0, true);
           events.push({ icon: 'shield', text: '🛡 PARRY PERFEITO! CONTRA-ATAQUE (D20 ' + compRoll + ') ANULADO & REFLETIU -' + reflectDmg.toLocaleString('pt-BR') + ' HP NO BOSS!', kind: 'save' });
           if (bridge && bridge.playLifeUp) bridge.playLifeUp();
           if (activeBoss.hp <= 0) {
@@ -1484,8 +1589,10 @@
     if (run.lives <= 0) {
       if (run.emergencyCharges > 0) {
         run.emergencyCharges -= 1;
-        run.lives = 4;
-        events.push({ icon: 'battery', text: 'ÚLTIMO SUSPIRO: REVIVEU COM +4 VIDAS!', kind: 'save' });
+        const immRevive = countCard('d100_immortal') > 0;
+        run.lives = immRevive ? 5 : 4;
+        if (immRevive) addShields(2);
+        events.push({ icon: 'battery', text: immRevive ? 'PROTOCOLO IMORTAL: REVIVEU COM +5 VIDAS & +2 ESCUDOS!' : 'ÚLTIMO SUSPIRO: REVIVEU COM +4 VIDAS!', kind: 'save' });
         if (bridge && bridge.playLifeUp) bridge.playLifeUp();
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
       } else {
@@ -1503,13 +1610,14 @@
 
     // 9. Open 3-Card Draft
     run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
-    run.pendingFace = rawValue;
-    run.pendingDraftMode = bossRelicReward ? 'boss_relic' : (sectorCleared ? 'sector_bonus' : 'normal');
-    run.pendingDraft = buildDraft(rawValue, [], sectorCleared || bossRelicReward, bossRelicReward);
+    run.pendingFace = d100Active ? mainVal : rawValue;
+    run.pendingDraftMode = d100Active ? 'd100_prismatic' : (bossRelicReward ? 'boss_relic' : (sectorCleared ? 'sector_bonus' : 'normal'));
+    run.pendingDraft = buildDraft(run.pendingFace, [], sectorCleared || bossRelicReward, bossRelicReward, d100Active);
     run.status = 'draft';
     saveRun();
     render();
-    setTimeout(openDraftModal, (activeBoss && activeBoss.kind === 'vigia') ? 3200 : compilerAttacked ? 2600 : (phantomVisuals.length > 0 ? 780 : 420));
+    const hasTableDice = (phantomVisuals.length > 0) || Boolean(activeBoss && activeBoss.kind === 'vigia') || Boolean(compilerAttacked);
+    scheduleDraftAfterDiceSettle(hasTableDice ? 320 : 120, hasTableDice ? 950 : 520);
   }
 
   function rerollDraft() {
@@ -1518,7 +1626,8 @@
     const prev = run.pendingDraft || [];
     const highOnly = run.pendingDraftMode === 'blood_capsule' || run.pendingDraftMode === 'sector_bonus';
     const isBossDraft = run.pendingDraftMode === 'boss_relic';
-    run.pendingDraft = buildDraft(run.pendingFace, prev, highOnly || isBossDraft, isBossDraft);
+    const isD100Draft = run.pendingDraftMode === 'd100_prismatic';
+    run.pendingDraft = buildDraft(run.pendingFace, prev, highOnly || isBossDraft, isBossDraft, isD100Draft);
     saveRun();
     if (bridge) {
       if (bridge.playStatic) bridge.playStatic();
@@ -1600,9 +1709,30 @@
     } else if (cardId === 'containment_key') {
       run.lives += 4;
       run.mult = Number((run.mult + 0.75).toFixed(2));
+    } else if (cardId === 'd100_ascension') {
+      run.mult = Number((run.mult + 2.5).toFixed(2));
+    } else if (cardId === 'd100_dice_storm') {
+      run.mult = Number((run.mult + 1.2).toFixed(2));
+    } else if (cardId === 'd100_aegis') {
+      addShields(MAX_SHIELDS);
+      run.lives += 4;
+    } else if (cardId === 'd100_crit_collapse') {
+      run.mult = Number((run.mult + 1.5).toFixed(2));
+    } else if (cardId === 'd100_infinite_engine') {
+      run.mult = Number((run.mult * 1.45).toFixed(2));
+      run.rerolls += 2;
+    } else if (cardId === 'd100_immortal') {
+      run.lives += 6;
+      run.emergencyCharges += 2;
+    } else if (cardId === 'd100_singularity_forge') {
+      run.mult = Number((run.mult + 1.0).toFixed(2));
+    } else if (cardId === 'd100_orbital_exec') {
+      run.mult = Number((run.mult + 2.0).toFixed(2));
+      addShields(1);
     }
 
     run.pendingDraft = null;
+    if (bridge && bridge.revertFromD100) bridge.revertFromD100();
     run.pendingFace = null;
     run.pendingDraftMode = 'normal';
     run.status = 'active';
@@ -1644,7 +1774,38 @@
     }
   }
 
+  let draftWaitTimer = null;
+  function cancelPendingDraftTimer() {
+    if (draftWaitTimer) {
+      clearTimeout(draftWaitTimer);
+      draftWaitTimer = null;
+    }
+  }
+  function scheduleDraftAfterDiceSettle(minWaitMs, pauseAfterSettleMs) {
+    cancelPendingDraftTimer();
+    const startedAt = Date.now();
+    const maxWaitMs = 6500;
+    function poll() {
+      if (run.status !== 'draft' || !run.pendingDraft) {
+        draftWaitTimer = null;
+        return;
+      }
+      const elapsed = Date.now() - startedAt;
+      const settled = (bridge && bridge.areAllDiceSettled) ? bridge.areAllDiceSettled() : true;
+      if ((elapsed >= minWaitMs && settled) || elapsed >= maxWaitMs) {
+        draftWaitTimer = setTimeout(function () {
+          draftWaitTimer = null;
+          openDraftModal();
+        }, pauseAfterSettleMs);
+      } else {
+        draftWaitTimer = setTimeout(poll, 80);
+      }
+    }
+    draftWaitTimer = setTimeout(poll, Math.max(80, minWaitMs));
+  }
+
   function openDraftModal() {
+    cancelPendingDraftTimer();
     if (run.status !== 'draft' || !run.pendingDraft) return;
     const modal = document.getElementById('rogueDraftModal');
     if (!modal) return;
@@ -1653,7 +1814,11 @@
     const gridEl = document.getElementById('rogueDraftGrid');
     const rerollBtn = document.getElementById('rogueDraftRerollBtn');
 
-    if (run.pendingDraftMode === 'boss_relic') {
+    if (run.pendingDraftMode === 'd100_prismatic') {
+      titleEl.textContent = '⚡ ESPÓLIO DO D100 PRISMÁTICO // CARTAS OVERPOWER';
+      const ptsD100 = run.lastLog ? run.lastLog.pointsGained : 0;
+      subEl.textContent = 'ESCOLHA 1 DE 3 CARTAS EXCLUSIVAS DO D100 · +' + ptsD100.toLocaleString('pt-BR') + ' PTS · ' + run.lives + ' VIDAS';
+    } else if (run.pendingDraftMode === 'boss_relic') {
       titleEl.textContent = 'RELÍQUIA DE CHEFE // ESPÓLIO DA UESC';
       subEl.textContent = 'ESCOLHA 1 RELÍQUIA LENDÁRIA EXCLUSIVA DE CHEFE · ' + run.lives + ' VIDAS';
     } else if (run.pendingDraftMode === 'blood_capsule') {
@@ -1668,6 +1833,21 @@
       subEl.textContent = '+' + pts.toLocaleString('pt-BR') + ' PTS · TOTAL: ' + run.score.toLocaleString('pt-BR') + ' · ' + run.lives + (run.lives === 1 ? ' VIDA' : ' VIDAS');
     }
 
+    const facesEl = document.getElementById('rogueDraftFaces');
+    if (facesEl) {
+      const rolled = (run.lastLog && Array.isArray(run.lastLog.diceList)) ? run.lastLog.diceList : [];
+      if (rolled.length > 0) {
+        facesEl.style.display = 'flex';
+        facesEl.innerHTML = '<span class="rdf-label">DADOS:</span>' + rolled.map(function (d) {
+          const kClass = d.kind === 'main' ? 'k-main' : d.kind === 'd12' ? 'k-d12' : d.kind === 'd6' ? 'k-d6' : d.kind === 'd100' ? 'k-d100' : 'k-d20';
+          return '<span class="rdf-chip ' + kClass + '">' + d.label + ': ' + d.value + '</span>';
+        }).join('');
+      } else {
+        facesEl.style.display = 'none';
+        facesEl.innerHTML = '';
+      }
+    }
+
     if (rerollBtn) {
       rerollBtn.disabled = run.rerolls <= 0;
       rerollBtn.textContent = 'TROCAR CARTAS (' + run.rerolls + ')';
@@ -1677,10 +1857,12 @@
       const c = CARD_BY_ID[cid];
       const owned = countCard(cid);
       const isFaceMatch = idx === 0 && c.face === run.pendingFace && run.pendingDraftMode === 'normal';
-      const rClass = c.rarity === 'LENDÁRIA' ? 'r-legend' : c.rarity === 'CAOS' ? 'r-chaos' : c.rarity === 'ÉPICA' ? 'r-epic' : c.rarity === 'RARA' ? 'r-rare' : 'r-common';
-      const faceBadge = isFaceMatch
-        ? 'FACE #' + c.face + ' GARANTIDA'
-        : (typeof c.face === 'number' ? 'FACE #' + c.face + ' · ' + c.cat : 'RELÍQUIA · ' + c.cat);
+      const rClass = c.rarity === 'PRISMÁTICA' ? 'r-prismatic' : c.rarity === 'LENDÁRIA' ? 'r-legend' : c.rarity === 'CAOS' ? 'r-chaos' : c.rarity === 'ÉPICA' ? 'r-epic' : c.rarity === 'RARA' ? 'r-rare' : 'r-common';
+      const faceBadge = c.d100Only
+        ? '⚡ EXCLUSIVA D100 · ' + c.cat
+        : (isFaceMatch
+          ? 'FACE #' + c.face + ' GARANTIDA'
+          : (typeof c.face === 'number' ? 'FACE #' + c.face + ' · ' + c.cat : 'RELÍQUIA · ' + c.cat));
       return '<button type="button" class="rogue-draft-card ' + rClass + '" style="animation-delay:' + (idx * 70) + 'ms" data-pick-card="' + c.id + '">' +
         '<div class="rdc-top">' +
           '<span class="rdc-face-tag">' + faceBadge + '</span>' +
@@ -2071,6 +2253,10 @@
     if (!livesEl) return;
 
     const diceInfo = getTotalDicePerRoll();
+    if (bridge && bridge.setPendingExtraCount) {
+      const pendingExtras = Math.max(0, (diceInfo.d20 - 1) + (run.bloodExtraD20 || 0) + diceInfo.d12 + diceInfo.d6 + ((run.d100Armed && (run.d100Charge || 0) > 0) ? 1 : 0));
+      bridge.setPendingExtraCount(run.status === 'active' ? pendingExtras : 0);
+    }
     const diceDesc = formatDiceSummary(diceInfo);
     const nextSec = getSectorInfo(run.round + 1);
     const wipeTxt = nextSec.wipeMaxFace === 1 ? 'WIPE [1]' : 'WIPE [1–' + nextSec.wipeMaxFace + ']';
@@ -2122,6 +2308,21 @@
         : 'TERMINAL DE SANGUE // TROQUE VIDAS POR PODER';
     }
     const bOver = document.getElementById('bloodOverdriveBtn');
+    const d100Bar = document.getElementById('d100VaultBar');
+    const d100Btn = document.getElementById('d100ActivateBtn');
+    const d100Title = document.getElementById('d100BtnTitle');
+    if (d100Bar && d100Btn) {
+      const hasD100 = (run.d100Charge || 0) > 0 && run.status === 'active';
+      d100Bar.style.display = hasD100 ? 'block' : 'none';
+      d100Btn.classList.toggle('armed', Boolean(run.d100Armed && hasD100));
+      d100Btn.disabled = Boolean(run.d100Armed);
+      if (d100Title) {
+        d100Title.textContent = run.d100Armed
+          ? '⚡ D100 TRANSFORMADO NA MESA — JOGUE AGORA!'
+          : '⚡ TRANSFORMAR D20 EM D100 PRISMÁTICO (1/1)';
+      }
+    }
+
     const bExtraD20 = document.getElementById('bloodExtraDieBtn');
     const bShield = document.getElementById('bloodShieldBtn');
     const bImm = document.getElementById('bloodImmunityBtn');
@@ -2418,13 +2619,17 @@
         render();
       });
     }
-    const previewUltBtn = document.getElementById('previewCompilerUltBtn');
-    if (previewUltBtn) {
-      previewUltBtn.addEventListener('click', function () {
-        subTab = 'run';
+    const d100ActBtn = document.getElementById('d100ActivateBtn');
+    if (d100ActBtn) {
+      d100ActBtn.addEventListener('click', function () {
+        if (run.status !== 'active' || (run.d100Charge || 0) <= 0 || run.d100Armed) return;
+        run.d100Armed = true;
+        saveRun();
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setTimeout(function () { playCompilerFinalAttackAnimation(true); }, 180);
+        if (bridge && bridge.transformToD100) bridge.transformToD100();
+        if (bridge && bridge.showToast) {
+          bridge.showToast('⚡ D20 TRANSFORMADO EM D100! Jogue agora — comba com extras, Imune a Wipe & 0 Custo de Vida!');
+        }
       });
     }
 

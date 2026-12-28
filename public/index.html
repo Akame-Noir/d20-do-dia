@@ -326,6 +326,14 @@
               <button type="button" class="btn btn-secondary rogue-mini-btn" id="rogueRestartMiniBtn" title="Reiniciar Run">NOVA RUN</button>
             </div>
 
+            <!-- D100 Prismático — Drop Exclusivo do Compilador (máx. 1 acumulado) -->
+            <div class="d100-vault-bar" id="d100VaultBar" style="display:none;">
+              <button type="button" class="d100-activate-btn" id="d100ActivateBtn">
+                <span class="d100-btn-title" id="d100BtnTitle">⚡ ATIVAR D100 PRISMÁTICO (1/1)</span>
+                <span class="d100-btn-sub">COMBA COM TODOS OS DADOS · IMUNE A WIPE · 0 CUSTO VIDA · PERFURA BOSS</span>
+              </button>
+            </div>
+
             <!-- Terminal de Sangue v2.1.0: 6 opções táticas para queimar vidas excedentes -->
             <div class="blood-terminal" id="bloodTerminalBox">
               <div class="bt-head" id="bloodTerminalHead">TERMINAL DE SANGUE // TROQUE VIDAS POR PODER</div>
@@ -434,7 +442,6 @@
                 <div class="ric-item">
                   <strong>5. INVASÕES &amp; CHEFES DA UESC</strong>
                   <p>A partir da Rodada 4, <b>Sentinelas da UESC</b> invadem por 1 rodada. Em Setores ímpares (<b>Rod 12, 36...</b>), o <b>Vigia da UESC</b> duela seu D20 contra o seu <b>D20 principal</b> (derrota = só vale D20 principal &amp; <b>-5 Vidas</b>). Em Setores pares (<b>Rod 22–24, 46–48...</b>), o <b>Compilador da UESC</b> desce com <b>HP adaptativo</b> ao seu deck (barreira de 55% no Turno 1 para evitar 1-hit): ao fim dos Turnos 1 e 2 ele lança seu próprio D20 causando <b>1 a 5 de dano na vida</b>, e se sobreviver ao <b>Turno 3</b> dispara o <b>Ataque Final de Aniquilação</b> destruindo todas as suas vidas!</p>
-                  <button type="button" class="btn btn-danger" id="previewCompilerUltBtn" style="margin-top:8px; width:100%;">▶ SIMULAR ATAQUE FINAL DO COMPILADOR</button>
                 </div>
                 <div class="ric-item">
                   <strong>6. PLACAR GLOBAL TOP 10</strong>
@@ -904,6 +911,7 @@
         </div>
         <button type="button" class="btn-icon rogue-reroll-btn" id="rogueDraftRerollBtn">TROCAR CARTAS (1)</button>
       </div>
+      <div class="rogue-draft-faces" id="rogueDraftFaces" style="display:none;"></div>
       <div class="rogue-draft-grid" id="rogueDraftGrid"></div>
     </div>
   </div>

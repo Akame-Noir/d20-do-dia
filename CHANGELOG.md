@@ -1,5 +1,35 @@
 # Changelog
 
+## [3.4.0] - 2026-12-28
+### Transformação 3D do D100 Prismático
+- **Transformação Irreversível do D20 em D100:** Ativar o D100 trava o botão (sem poder alternar) e dispara uma animação 3D com raios dourados, onda de choque e partículas que transforma o próprio D20 principal no **D100 Prismático** naquela rodada, mantendo o disparo de todos os dados extras e retornando automaticamente ao D20 na rodada seguinte.
+- **Faces Nativas 3D no D100:** Removido o sprite flutuante — os números 1 a 100 agora são gravados diretamente nas faces 3D do poliedro prismático com iluminação real e anel orbital dourado.
+
+## [3.3.1] - 2026-12-28
+### Correções Críticas
+- **Duelo Vigia / Compilador & D100 Destravados:** Corrigido `ReferenceError` na checagem de som (`soundEnabled` → `state.sound`) nos novos efeitos de áudio (`playEnemySlam`, `playDieShatter`, `playD100Burst`) que abortava o spawn do D20 inimigo e do D100 Prismático e travava a rodada do Vigia.
+- **Blindagem de Callbacks 3D:** Callbacks de impacto e estilhaçamento protegidos com `try/catch` para nunca interromper a física ou o avanço da run.
+
+## [3.3.0] - 2026-12-28
+### Novidades & Polimento 3D
+- **D12 com Textura Nativa nas Faces:** Corrigido o D12 3D — números 1 a 12 gravados diretamente nas 12 faces pentagonais com travamento voltado para a câmera.
+- **Entrada Explosiva do D20 Inimigo & Destruição do Perdedor:** D20 do Vigia e do Compilador entra com raios 3D, onda de choque e som de trovão, arremessando os dados extras do jogador para fora da mesa; após o comparativo, o dado perdedor estilhaça em fragmentos 3D com som dedicado.
+- **D100 Prismático (Drop Exclusivo do Compilador):** Máximo de 1 acumulado por vez (pode ser obtido novamente ao vencer outro Compilador após gastar), com botão de ativação na HUD, combo com todos os dados extras, visual 3D dourado-violeta com anel orbital e vantagens exclusivas (Imunidade a Wipe, Custo Zero de Vida, Perfuração de Barreira do Boss, +1 Escudo em ≥50 e +2 Vidas em ≥85).
+- **Faces Caídas no Topo das Cartas:** O modal de escolha de cartas exibe chips limpos apenas com as faces sorteadas na rodada acima das 3 opções.
+
+## [3.2.1] - 2026-12-28
+### Melhorias & Polimento
+- **Painel de Cartas Translúcido:** Modal de escolha de 1 de 3 cartas no Roguelike agora usa efeito translúcido (vidro fosco) para manter os dados 3D parados visíveis ao fundo.
+- **Sincronização Real com a Mesa 3D:** O painel de cartas agora aguarda **todos** os dados lançados (principal, extras D20/D12/D6 e dado inimigo) terminarem de rolar e pararem completamente, com uma pausa de leitura antes de abrir.
+- **Produção Limpa:** Removidos os botões internos de simulação da versão de deploy da Cloudflare.
+
+## [3.2.0] - 2026-12-28
+### Adicionado (Mesa 3D Caótica Multi-Dados & Dados 3D Inimigos)
+- **Aura de Carga ao Sacudir:** Na mesa parada aparece apenas o D20 principal; ao segurar e sacudir com dados extras acumulados, surge um anel de energia + partículas orbitando o D20 indicando os dados prontos para disparar.
+- **Explosão 3D Caótica na Mesa:** Ao lançar, todos os dados extras acumulados (**D20 neon-lima**, **D12 ciano** e **D6 âmbar**) são gerados em 3D real na mesa, quicam nas bordas, colidem uns com os outros com faíscas e caem exatamente no número sorteado.
+- **Dados 3D de Inimigos na Mesa:** O D20 vermelho do **Vigia da UESC** e o contra-ataque D20 do **Compilador da UESC** agora também entram fisicamente na mesa 3D, quicando e colidindo antes de parar no número sorteado.
+- **Simulador Rápido na Aba INFO:** Botão `SIMULAR EXPLOSÃO 3D CAÓTICA` na aba INFO do Roguelike para testar a física multi-dados + dado inimigo na hora.
+
 ## [3.1.0] - 2026-12-28
 ### Adicionado & Melhorado (Evolução do Compilador da UESC)
 - **3 Estágios Progressivos do Compilador (Visual + Mecânica):**
@@ -94,6 +124,16 @@
 ### Adicionado
 - **Dreno de Excesso de Vidas (Sobrecarga de Shell):** Acima de **10 Vidas**, cada rolagem drena **+1 Vida extra a cada 4 vidas excedentes** (não reembolsável), impedindo acúmulo infinito e incentivando o gasto tático de vidas.
 - **Terminal de Sangue Expandido (6 opções):** Adicionadas 3 novas ações de alto impacto: **+1 D20 Extra** (`-3 Vidas`), **Imunidade Total a Wipe** na próxima rolagem (`-4 Vidas`) e **+0.5x Permanente** no multiplicador base (`-6 Vidas`), somando-se a Sobrecarga ×2, Forjar Escudo e Cápsula Rara.
+
+## v3.5.0 — 8 Cartas Exclusivas OVERPOWER do D100 Prismático (Draft Exclusivo)
+- **Pool Exclusivo de Cartas Prismáticas (P1–P8):** Criadas 8 cartas Overpower exclusivas da raridade `PRISMÁTICA` (`Ascensão Prismática`, `Chuva de Dados Suprema`, `Égide Absoluta`, `Colapso Crítico`, `Motor Infinito`, `Protocolo Imortal`, `Forja de Singularidade`, `Execução Orbital`).
+- **Draft 100% Exclusivo ao Girar o D100:** Sempre que o D100 Prismático é lançado na rodada, o modal de escolha de cartas oferece **apenas 3 cartas exclusivas do D100** (incluindo ao usar Trocar Cartas/Reroll), e nenhuma carta do D100 pode cair em drafts normais.
+- **Visual Prismático Dourado-Violeta:** Novo estilo `.r-prismatic` no modal translúcido de escolha com borda dourada/violeta brilhante e tag `⚡ EXCLUSIVA D100`.
+
+## v3.4.1 — D100 Zocchihedron Real de 100 Faces + Animação Completa de Sacudida e Lançamento
+- **D100 Zocchihedron Autêntico (100 Faces Reais):** Substituído o icosaedro de 20 faces por uma esfera geodésica facetada (`IcosahedronGeometry` subdividida) revestida com **100 facetas hexagonais numeradas de 1 a 100** distribuídas em espiral de Fibonacci, com bordas douradas e sublinhado nos números 6 e 9.
+- **Animação Fluida ao Balançar e Jogar:** O D100 agora acompanha o cursor/toque em tempo real ao arrastar e sacudir, girando em 3D com faíscas douradas e aura de carga dourada pulsante, quicando nas paredes e parando com rotação `slerp` exata na faceta sorteada (com ampliação + anel dourado de destaque no número vencedor).
+- **Visibilidade Exclusiva da Rodada:** Continua sendo ativado apenas uma vez (sem alternar), substitui o D20 principal somente naquela rodada disparando todos os dados extras, e reverte automaticamente para o D20 ao encerrar a rodada.
 
 ## v1.7.0 (2026-12-27)
 - **Sistema Anti-Cheat no servidor (`POST /api/roll` + `/api/sync` blindado):** rolagens de contas logadas agora são validadas pelo relógio do servidor (horário de Brasília `UTC-3`, imune a troca de data no celular/PC), sorteio de frases protegido no servidor e bloqueio de injeção via DevTools/`localStorage` com registro automático de alertas.
