@@ -125,6 +125,12 @@
 - **Dreno de Excesso de Vidas (Sobrecarga de Shell):** Acima de **10 Vidas**, cada rolagem drena **+1 Vida extra a cada 4 vidas excedentes** (não reembolsável), impedindo acúmulo infinito e incentivando o gasto tático de vidas.
 - **Terminal de Sangue Expandido (6 opções):** Adicionadas 3 novas ações de alto impacto: **+1 D20 Extra** (`-3 Vidas`), **Imunidade Total a Wipe** na próxima rolagem (`-4 Vidas`) e **+0.5x Permanente** no multiplicador base (`-6 Vidas`), somando-se a Sobrecarga ×2, Forjar Escudo e Cápsula Rara.
 
+## v3.5.2 — Versão do App Sempre Visível no Topo
+- **Badge de Versão no Cabeçalho (`index.html` / `01-main.css`):** Exibição permanente da versão atual (`v3.5.2`) ao lado de `UESC // CICLO 12H` no topo do app (mobile e desktop) para facilitar a conferência imediata após cada deploy.
+
+## v3.5.1 — Correção Crítica de Contagem de Rodadas, Pontos e Draft no Roguelike
+- **Correção de `handleRollComplete` (`03-app.js`):** Adicionado o parâmetro `meta` faltante em `handleRollComplete(value, bounces, meta)` e repassado corretamente a partir de `onRollEnd(faceNum, bounces, meta)`, eliminando o `ReferenceError: meta is not defined` que travava a subida de rodadas, pontuação e abertura do draft de cartas na versão final.
+
 ## v3.5.0 — 8 Cartas Exclusivas OVERPOWER do D100 Prismático (Draft Exclusivo)
 - **Pool Exclusivo de Cartas Prismáticas (P1–P8):** Criadas 8 cartas Overpower exclusivas da raridade `PRISMÁTICA` (`Ascensão Prismática`, `Chuva de Dados Suprema`, `Égide Absoluta`, `Colapso Crítico`, `Motor Infinito`, `Protocolo Imortal`, `Forja de Singularidade`, `Execução Orbital`).
 - **Draft 100% Exclusivo ao Girar o D100:** Sempre que o D100 Prismático é lançado na rodada, o modal de escolha de cartas oferece **apenas 3 cartas exclusivas do D100** (incluindo ao usar Trocar Cartas/Reroll), e nenhuma carta do D100 pode cair em drafts normais.

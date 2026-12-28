@@ -907,7 +907,7 @@
     });
   }
 
-  function handleRollComplete(value, bounces) {
+  function handleRollComplete(value, bounces, meta) {
     const prevCodexCount = getTotalUnlockedPhrases();
     playMarathonLock(value);
     vibrate(value === 20 ? [20, 40, 25] : 18);
@@ -1531,7 +1531,7 @@
       }
     },
     onRollEnd: function (faceNum, bounces, meta) {
-      handleRollComplete(faceNum, bounces);
+      handleRollComplete(faceNum, bounces, meta);
     }
   });
 

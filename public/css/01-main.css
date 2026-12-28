@@ -3937,3 +3937,5 @@ body {
   color: #fff7cc;
   box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
 }
+
+.app-ver-tag { color: var(--accent, #c2ff00); font-weight: 700; letter-spacing: 0.08em; }
