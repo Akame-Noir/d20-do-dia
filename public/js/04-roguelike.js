@@ -175,10 +175,13 @@
       const merged = Object.assign(freshRun(0, 0), parsed);
       merged.ownerKey = owner || activeOwnerKey;
       // Never trust localStorage bestScore over server when logged in (server overrides via loadLeaderboard)
+<<<<<<< HEAD
       if (merged && merged.status === 'active' && merged.boss && merged.boss.kind === 'compiler' && merged.boss.hp > 0 && merged.boss.turnsLeft <= 0) {
         merged.boss.turnsLeft = 1;
         merged.boss.suddenDeathUsed = true;
       }
+=======
+>>>>>>> 002513a3ec9db4123a30cf81615f5865f8ff2e37
       return merged;
     } catch (e) {
       return freshRun(0, 0);
@@ -1587,6 +1590,10 @@
           run.emergencyCharges = 0;
           events.push({ icon: 'chaos', text: "TURNOS ESGOTADOS (" + activeBoss.hp.toLocaleString('pt-BR') + " HP RESTANTES): COLAPSO S'PHT DESTRUIU TODAS AS SUAS VIDAS!", kind: 'danger' });
           playCompilerFinalAttackAnimation(false);
+<<<<<<< HEAD
+=======
+          run.boss = null;
+>>>>>>> 002513a3ec9db4123a30cf81615f5865f8ff2e37
         }
       }
     }
@@ -1609,7 +1616,10 @@
       } else {
         run.lives = 0;
         run.status = compilerAnnihilated ? 'dead_boss' : 'dead_lives';
+<<<<<<< HEAD
         if (compilerAnnihilated) run.boss = null;
+=======
+>>>>>>> 002513a3ec9db4123a30cf81615f5865f8ff2e37
         submitScoreIfRecord(run.score, run.round, run.totalCards, true);
         run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
         saveRun();
