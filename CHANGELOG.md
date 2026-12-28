@@ -125,14 +125,11 @@
 - **Dreno de Excesso de Vidas (Sobrecarga de Shell):** Acima de **10 Vidas**, cada rolagem drena **+1 Vida extra a cada 4 vidas excedentes** (não reembolsável), impedindo acúmulo infinito e incentivando o gasto tático de vidas.
 - **Terminal de Sangue Expandido (6 opções):** Adicionadas 3 novas ações de alto impacto: **+1 D20 Extra** (`-3 Vidas`), **Imunidade Total a Wipe** na próxima rolagem (`-4 Vidas`) e **+0.5x Permanente** no multiplicador base (`-6 Vidas`), somando-se a Sobrecarga ×2, Forjar Escudo e Cápsula Rara.
 
-<<<<<<< HEAD
 ## v3.5.3 — Correção Crítica do Compilador Apex (Último Fôlego / Último Suspiro / Vitória)
 - **Correção de `getMaxShields is not defined` (`04-roguelike.js`):** Definida a função `getMaxShields()` que estava ausente e causava erro de execução no último turno do Compilador (Protocolo Último Fôlego com 3/3 escudos), na renderização do banner do turno final e na vitória contra o Compilador Estágio 3 (Apex), travando a rodada e permitindo girar o dado sem efeito.
 - **Persistência Blindada do Boss:** O Compilador agora **nunca** sai da arena enquanto ainda tiver HP e o jogador continuar vivo (inclusive após ativar Último Suspiro, Protocolo Imortal ou Último Fôlego) — só desaparece ao ser destruído (`hp <= 0`) ou ao derrotar o jogador de vez (`dead_boss`).
 - **Auto-Recuperação de Saves Travados:** Runs salvas que ficaram presas no turno final do Compilador na v3.5.2 são recuperadas automaticamente para 1 turno de Morte Súbita ao recarregar.
 
-=======
->>>>>>> 002513a3ec9db4123a30cf81615f5865f8ff2e37
 ## v3.5.2 — Versão do App Sempre Visível no Topo
 - **Badge de Versão no Cabeçalho (`index.html` / `01-main.css`):** Exibição permanente da versão atual (`v3.5.2`) ao lado de `UESC // CICLO 12H` no topo do app (mobile e desktop) para facilitar a conferência imediata após cada deploy.
 
