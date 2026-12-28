@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.1.0] - 2026-12-28
+### Adicionado & Melhorado (Evolução do Compilador da UESC)
+- **3 Estágios Progressivos do Compilador (Visual + Mecânica):**
+  - **Estágio 1 (Base · Setores 1–2):** HP 2,2× dano médio, 2 segmentos de escudo, contra-ataque 1–3 de dano, barreira de 50% no Turno 1.
+  - **Estágio 2 (Blindado · Setores 3–4):** HP 2,5× dano médio, 3 segmentos, asas de plasma + orbes no SVG, bloqueia 1 dado extra por turno, contra-ataque 1–4.
+  - **Estágio 3 (Apex · Setor 5+):** HP 2,8× dano médio, 3 segmentos + 2 drones que regeneram 10% do HP por turno até quebrar segmentos, coroa mecha + 4 drones no SVG, contra-ataque 2–5, recompensa com Cura Total e Relíquia Apex.
+- **Escudo de Núcleo Segmentado:** Trava de fase anti-1-hit com recompensa de **Quebra de Núcleo** (+25% dano no próximo turno + 1 Escudo) e **perfuração crítica (18–20 vaza 30% do excesso)**.
+- **Mecânicas Anti-Wipe & Contra-Play:** Intenção visível do boss antes de rolar, **🛡 Parry de Escudo** (anula contra-ataque e reflete 15% do HP restante), **🎲 Reroll Tático de Boss** (1 por luta, relança se D20 ≤ 8), **⚡ Quebra de Carga** (+1 turno na Aniquilação com 20 natural ou quebra de segmento no Turno 2+) e **🛡 Protocolo Último Fôlego** (Escudo 3/3 sobrevive à Aniquilação com 1 Vida + 1 turno de Morte Súbita).
+
 ## [3.0.0] - 2026-12-28
 ### Reformulado — Top 10 Blindado (Temporada 2 + Sessões de Run Assinadas no Servidor)
 - **Zera automaticamente todas as pontuações no deploy (Servidor D1 + Navegadores):** Ao subir a v3.0.0, uma migração única zera `rogue_best_score` de todos os usuários no D1, cria a **Temporada #2** e limpa automaticamente todos os caches antigos de `localStorage` nos navegadores dos jogadores.

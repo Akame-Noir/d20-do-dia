@@ -3738,3 +3738,79 @@ body {
     font-size: 24px;
   }
 }
+
+/* === v3.1.0 Compilador Evolução (3 Estágios), Escudo Segmentado & Contra-Play === */
+.rco-hp-bar, .rbb-hp-track { position: relative; }
+.rco-hp-segs, .rbb-hp-segs {
+  position: absolute; inset: 0; pointer-events: none;
+  display: flex; justify-content: space-evenly; align-items: stretch;
+}
+.rco-seg-tick, .rbb-seg-tick {
+  width: 2px; height: 100%; background: rgba(7, 8, 10, 0.92);
+  box-shadow: 0 0 6px rgba(157, 255, 43, 0.75);
+}
+.rco-seg-tick.broken, .rbb-seg-tick.broken {
+  background: rgba(255, 255, 255, 0.25); box-shadow: none;
+}
+.comp-stage-wings, .comp-stage-orbs, .comp-stage-apex { opacity: 0; transition: opacity 0.35s ease; }
+.rogue-compiler-overlay[data-stage="2"] .comp-stage-wings,
+.rogue-compiler-overlay[data-stage="2"] .comp-stage-orbs,
+.rogue-compiler-overlay[data-stage="3"] .comp-stage-wings,
+.rogue-compiler-overlay[data-stage="3"] .comp-stage-orbs,
+.rogue-compiler-overlay[data-stage="3"] .comp-stage-apex { opacity: 1; }
+.rogue-compiler-overlay[data-stage="3"] .rco-svg {
+  filter: drop-shadow(0 0 18px rgba(157, 255, 43, 0.45)) drop-shadow(0 0 26px rgba(255, 46, 85, 0.55));
+}
+.rbb-intent {
+  margin: 6px 0 4px; padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.04em; border-radius: 6px;
+  background: rgba(255, 46, 85, 0.14); border: 1px solid rgba(255, 46, 85, 0.45);
+  color: #ffd1d9;
+}
+.rbb-intent.lethal {
+  background: rgba(255, 46, 85, 0.28); border-color: #ff2e55;
+  color: #fff; animation: pulseBorderRed 1.2s ease-in-out infinite;
+}
+@keyframes pulseBorderRed {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 46, 85, 0); }
+  50% { box-shadow: 0 0 12px rgba(255, 46, 85, 0.55); }
+}
+.rbb-tactics {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center;
+}
+.rbb-tac-btn {
+  min-height: 36px; padding: 6px 10px; border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+  background: rgba(15, 22, 26, 0.9); color: #d8f8ff;
+  border: 1px solid rgba(90, 220, 255, 0.42); cursor: pointer;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+}
+.rbb-tac-btn:hover:not(:disabled) { border-color: #c8ff00; color: #c8ff00; }
+.rbb-tac-btn:active:not(:disabled) { transform: scale(0.97); }
+.rbb-tac-btn.armed {
+  background: rgba(200, 255, 0, 0.18); border-color: #c8ff00; color: #c8ff00;
+  box-shadow: 0 0 10px rgba(200, 255, 0, 0.28);
+}
+.rbb-tac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.rbb-tac-pill {
+  padding: 5px 8px; border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600;
+  background: rgba(200, 255, 0, 0.14); border: 1px solid rgba(200, 255, 0, 0.45);
+  color: #c8ff00;
+}
+
+.rogue-compiler-overlay.survive-laser .rco-laser-core {
+  background: linear-gradient(90deg, rgba(92,225,255,0) 0%, rgba(92,225,255,0.85) 18%, rgba(157,255,43,0.95) 38%, #ffffff 50%, rgba(157,255,43,0.95) 62%, rgba(92,225,255,0.85) 82%, rgba(92,225,255,0) 100%);
+  box-shadow: 0 0 38px rgba(92,225,255,0.95), 0 0 70px rgba(157,255,43,0.7);
+}
+.rogue-compiler-overlay.survive-laser .rco-laser-banner {
+  border-color: #5ce1ff;
+  box-shadow: 0 0 24px rgba(92,225,255,0.9);
+  color: #d8f8ff;
+}
+
+.comp-apex-halo { transform-origin: 80px 66px; animation: compApexSpin 12s linear infinite; }
+.comp-stage-orbs { animation: compOrbBob 2.4s ease-in-out infinite; }
+@keyframes compApexSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes compOrbBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
