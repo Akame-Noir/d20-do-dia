@@ -532,6 +532,18 @@
           <button type="button" class="btn btn-danger adm-hard-reset-btn" id="admHardResetRankBtn">ZERAR RANK GLOBAL</button>
         </div>
 
+        <div class="adm-pass-reset-bar">
+          <div class="adm-rrb-info">
+            <strong>SENHAS // REDEFINIR TODOS OS USUÁRIOS</strong>
+            <span>Define uma senha padrão (mín. 6 caracteres) para todas as contas (mantém a sua conta ADM protegida) para repassar se precisarem.</span>
+          </div>
+          <div class="adm-pass-controls">
+            <input type="text" id="admBulkPassInput" class="adm-num-input" placeholder="Nova senha (mín. 6)" autocomplete="off" />
+            <button type="button" class="btn btn-secondary adm-pass-copy-btn" id="admCopyBulkPassBtn">COPIAR</button>
+            <button type="button" class="btn btn-danger adm-hard-reset-btn" id="admResetAllPassBtn">REDEFINIR TODAS</button>
+          </div>
+        </div>
+
         <div class="adm-user-list" id="admUserList"></div>
       </section>
     </main>
@@ -754,6 +766,18 @@
         <div class="adm-rogue-actions">
           <button type="button" class="btn btn-secondary" id="admSaveRogueBtn">SALVAR PONTUAÇÃO</button>
           <button type="button" class="btn btn-danger" id="admResetRogueBtn">APAGAR DO TOP 10</button>
+        </div>
+      </div>
+
+      <div class="adm-rogue-box" id="admPassBox" style="margin-top: 10px;">
+        <div class="group-label" style="margin-top:0; margin-bottom:6px;">Segurança // Redefinir Senha do Usuário</div>
+        <div class="setting-desc" style="margin-bottom:8px;">Defina uma nova senha (mín. 6 caracteres) para este usuário e copie para repassar a ele.</div>
+        <div class="adm-pass-controls">
+          <input type="text" id="admUserPassInput" class="adm-num-input" placeholder="Nova senha para o usuário" autocomplete="off" />
+          <button type="button" class="btn btn-secondary adm-pass-copy-btn" id="admCopyUserPassBtn">COPIAR</button>
+        </div>
+        <div class="adm-rogue-actions" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary" id="admSetUserPassBtn">REDEFINIR SENHA</button>
         </div>
       </div>
 

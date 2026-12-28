@@ -500,6 +500,48 @@ async function handleApi(request, env, url) {
       return jsonRes({ ok: true });
     }
 
+    // POST /api/admin/set-password (v2.7.0 — Redefinir senha de um usuário específico)
+    if (path === '/api/admin/set-password' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      const newPassword = typeof adminBody.newPassword === 'string' ? adminBody.newPassword : '';
+      if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
+      if (newPassword.length < 6 || newPassword.length > 128) {
+        return jsonRes({ error: 'A nova senha deve ter entre 6 e 128 caracteres.' }, 400);
+      }
+      const target = await env.DB.prepare('SELECT id, nick, nick_key FROM users WHERE id = ?').bind(targetId).first();
+      if (!target) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+      const passObj = await hashSecret(newPassword);
+      const now = Date.now();
+      await env.DB.prepare(
+        'UPDATE users SET pass_hash = ?, pass_salt = ?, updated_at = ? WHERE id = ?'
+      ).bind(passObj.hash, passObj.salt, now, targetId).run();
+      await env.DB.prepare('DELETE FROM auth_attempts WHERE key LIKE ?').bind('login:' + target.nick_key + ':%').run();
+      return jsonRes({ ok: true, nick: target.nick });
+    }
+
+    // POST /api/admin/reset-all-passwords (v2.7.0 — Redefinir senha de todos os usuários)
+    if (path === '/api/admin/reset-all-passwords' && request.method === 'POST') {
+      const newPassword = typeof adminBody.newPassword === 'string' ? adminBody.newPassword : '';
+      const includeSelf = adminBody.includeSelf === true;
+      if (newPassword.length < 6 || newPassword.length > 128) {
+        return jsonRes({ error: 'A nova senha deve ter entre 6 e 128 caracteres.' }, 400);
+      }
+      const allUsers = await env.DB.prepare('SELECT id, nick, nick_key FROM users').all();
+      const rows = allUsers.results || [];
+      const now = Date.now();
+      let updatedCount = 0;
+      for (const u of rows) {
+        if (!includeSelf && u.id === admRow.id) continue;
+        const passObj = await hashSecret(newPassword);
+        await env.DB.prepare(
+          'UPDATE users SET pass_hash = ?, pass_salt = ?, updated_at = ? WHERE id = ?'
+        ).bind(passObj.hash, passObj.salt, now, u.id).run();
+        await env.DB.prepare('DELETE FROM auth_attempts WHERE key LIKE ?').bind('login:' + u.nick_key + ':%').run();
+        updatedCount += 1;
+      }
+      return jsonRes({ ok: true, updatedCount });
+    }
+
     // POST /api/admin/reset-all-roguelike (v2.6.0 — Hard Reset Global Rank: D1 + Browser Epoch)
     if (path === '/api/admin/reset-all-roguelike' && request.method === 'POST') {
       const epoch = Date.now();

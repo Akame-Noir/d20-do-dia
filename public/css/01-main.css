@@ -3469,3 +3469,32 @@ body {
     max-width: 640px;
   }
 }
+
+/* ==================== v2.7.0 ADM PASSWORD RESET CONTROLS ==================== */
+.adm-pass-reset-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(217, 255, 0, 0.35);
+  background: rgba(18, 22, 14, 0.72);
+}
+.adm-pass-reset-bar .adm-rrb-info strong {
+  color: var(--accent);
+}
+.adm-pass-controls {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.adm-pass-controls .adm-num-input {
+  flex: 1 1 160px;
+  min-height: 44px;
+}
+.adm-pass-copy-btn {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 10.5px;
+}

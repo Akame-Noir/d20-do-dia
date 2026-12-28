@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.7.0] - 2026-12-28
+### Adicionado
+- **Redefinição de Senhas pelo Painel ADM (Individual e Em Massa):**
+  - **Por usuário:** No modal de detalhes de qualquer jogador, novo bloco `Segurança // Redefinir Senha do Usuário` (`POST /api/admin/set-password`) para definir a senha desejada (mín. 6 caracteres), limpar bloqueios de tentativas de login e copiar com 1 clique para repassar ao jogador.
+  - **Em massa (todos os usuários):** No topo do Painel ADM, nova barra `SENHAS // REDEFINIR TODOS OS USUÁRIOS` (`POST /api/admin/reset-all-passwords`) com confirmação em 2 cliques e botão `COPIAR`, aplicando a senha escolhida com salt único por conta (mantendo a conta ADM protegida).
+
 ## [2.6.1] - 2026-12-27
 ### Melhorado & Blindado
 - **Blindagem total do Hard Reset Global:** `POST /api/roguelike/score` agora valida `resetEpoch` contra o banco D1 e bloqueia (HTTP `409`) qualquer pontuação antiga enviada por abas já abertas antes do reset, forçando a limpeza imediata de todas as chaves Roguelike (`v1`–`v4`) no `localStorage`.

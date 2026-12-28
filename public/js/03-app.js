@@ -722,6 +722,12 @@
   function handlePreviewMockApi(path, method, payload) {
     cloudState.mode = 'preview';
     const db = loadPreviewCloud();
+    if (path === '/api/admin/set-password') {
+      return { ok: true, data: { ok: true, nick: 'Usuario' } };
+    }
+    if (path === '/api/admin/reset-all-passwords') {
+      return { ok: true, data: { ok: true, updatedCount: 3 } };
+    }
     if (path === '/api/admin/reset-all-roguelike') {
       return { ok: true, data: { ok: true, resetEpoch: Date.now() } };
     }
@@ -2206,6 +2212,114 @@
       loadAdminUsers();
       if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) window.D20Roguelike.refreshLeaderboard();
       showToast('PONTUAÇÃO DE @' + admSelectedUser.nick + ' REMOVIDA DO TOP 10!');
+    });
+  }
+
+  function copyPlainText(txt, okMsg) {
+    if (!txt) { showToast('DIGITE UMA SENHA PRIMEIRO'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        showToast(okMsg || 'SENHA COPIADA!');
+      }).catch(function () {
+        fallbackCopyText(txt, okMsg);
+      });
+    } else {
+      fallbackCopyText(txt, okMsg);
+    }
+  }
+  function fallbackCopyText(txt, okMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(okMsg || 'SENHA COPIADA!');
+    } catch (e) {
+      showToast('NÃO FOI POSSÍVEL COPIAR');
+    }
+  }
+
+  // ADM: Redefinir senha de todos os usuários (em massa, com confirmação em 2 cliques)
+  const admBulkPassInput = document.getElementById('admBulkPassInput');
+  const admCopyBulkPassBtn = document.getElementById('admCopyBulkPassBtn');
+  const admResetAllPassBtn = document.getElementById('admResetAllPassBtn');
+  if (admCopyBulkPassBtn && admBulkPassInput) {
+    admCopyBulkPassBtn.addEventListener('click', function () {
+      copyPlainText(admBulkPassInput.value, 'SENHA COPIADA PARA REPASSAR!');
+    });
+  }
+  let admBulkPassArmed = false;
+  let admBulkPassTimer = null;
+  if (admResetAllPassBtn && admBulkPassInput) {
+    admResetAllPassBtn.addEventListener('click', async function () {
+      const newPassword = admBulkPassInput.value;
+      if (!newPassword || newPassword.length < 6) {
+        showToast('A SENHA DEVE TER PELO MENOS 6 CARACTERES');
+        return;
+      }
+      if (!admBulkPassArmed) {
+        admBulkPassArmed = true;
+        admResetAllPassBtn.classList.add('armed');
+        admResetAllPassBtn.textContent = 'CONFIRMAR TODAS?';
+        if (admBulkPassTimer) clearTimeout(admBulkPassTimer);
+        admBulkPassTimer = setTimeout(function () {
+          admBulkPassArmed = false;
+          admResetAllPassBtn.classList.remove('armed');
+          admResetAllPassBtn.textContent = 'REDEFINIR TODAS';
+        }, 6000);
+        return;
+      }
+      admBulkPassArmed = false;
+      if (admBulkPassTimer) clearTimeout(admBulkPassTimer);
+      admResetAllPassBtn.classList.remove('armed');
+      admResetAllPassBtn.disabled = true;
+      admResetAllPassBtn.textContent = 'APLICANDO...';
+      const res = await apiRequest('/api/admin/reset-all-passwords', 'POST', { newPassword: newPassword, includeSelf: false });
+      admResetAllPassBtn.disabled = false;
+      admResetAllPassBtn.textContent = 'REDEFINIR TODAS';
+      if (res && res.ok && res.data && res.data.ok) {
+        const cnt = Number(res.data.updatedCount || 0);
+        showToast('SENHA REDEFINIDA EM ' + cnt + (cnt === 1 ? ' CONTA!' : ' CONTAS!'));
+      } else {
+        showToast((res && res.data && res.data.error) || 'ERRO AO REDEFINIR SENHAS');
+      }
+    });
+  }
+
+  // ADM: Redefinir senha individual do usuário selecionado no modal
+  const admUserPassInput = document.getElementById('admUserPassInput');
+  const admCopyUserPassBtn = document.getElementById('admCopyUserPassBtn');
+  const admSetUserPassBtn = document.getElementById('admSetUserPassBtn');
+  if (admCopyUserPassBtn && admUserPassInput) {
+    admCopyUserPassBtn.addEventListener('click', function () {
+      copyPlainText(admUserPassInput.value, 'SENHA COPIADA PARA REPASSAR!');
+    });
+  }
+  if (admSetUserPassBtn && admUserPassInput) {
+    admSetUserPassBtn.addEventListener('click', async function () {
+      if (!admSelectedUser) return;
+      const newPassword = admUserPassInput.value;
+      if (!newPassword || newPassword.length < 6) {
+        showToast('A SENHA DEVE TER PELO MENOS 6 CARACTERES');
+        return;
+      }
+      admSetUserPassBtn.disabled = true;
+      admSetUserPassBtn.textContent = 'SALVANDO...';
+      const res = await apiRequest('/api/admin/set-password', 'POST', {
+        userId: admSelectedUser.id,
+        newPassword: newPassword
+      });
+      admSetUserPassBtn.disabled = false;
+      admSetUserPassBtn.textContent = 'REDEFINIR SENHA';
+      if (res && res.ok && res.data && res.data.ok) {
+        showToast('NOVA SENHA DEFINIDA PARA @' + admSelectedUser.nick + '!');
+      } else {
+        showToast((res && res.data && res.data.error) || 'ERRO AO REDEFINIR SENHA');
+      }
     });
   }
 
