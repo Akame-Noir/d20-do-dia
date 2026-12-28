@@ -2070,7 +2070,27 @@ body {
 .rbc-ico svg { width: 13px; height: 13px; }
 
 /* 3-Card Draft Modal */
-.rogue-draft-sheet { max-width: 460px; width: 94%; }
+#rogueDraftModal.modal-backdrop {
+  background: rgba(5, 8, 10, 0.34);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  align-items: center;
+  animation: rogueDraftFadeIn 0.24s ease-out;
+}
+@keyframes rogueDraftFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.rogue-draft-sheet {
+  max-width: 460px;
+  width: 94%;
+  background: rgba(12, 16, 18, 0.70);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(200, 255, 0, 0.32);
+  border-top: 3px solid var(--accent);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+}
 .rogue-draft-sub {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
@@ -2087,7 +2107,7 @@ body {
 .rogue-draft-card {
   width: 100%;
   text-align: left;
-  background: var(--bg);
+  background: rgba(10, 14, 16, 0.72);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
   padding: 12px;
@@ -2096,6 +2116,7 @@ body {
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .rogue-draft-card:hover {
+  background: rgba(18, 24, 27, 0.86);
   transform: translateX(3px);
   border-color: var(--accent);
   box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
@@ -2104,6 +2125,23 @@ body {
 .rogue-draft-card.r-epic { border-left-color: #a855f7; }
 .rogue-draft-card.r-chaos { border-left-color: #f43f5e; }
 .rogue-draft-card.r-legend { border-left-color: #facc15; box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.08); }
+.rogue-draft-card.r-prismatic {
+  border-color: rgba(255, 215, 0, 0.65);
+  border-left: 4px solid #ffd700;
+  background: linear-gradient(135deg, rgba(46, 16, 78, 0.88), rgba(22, 8, 40, 0.92));
+  box-shadow: 0 0 22px rgba(255, 215, 0, 0.22), inset 0 0 24px rgba(168, 85, 247, 0.25);
+}
+.rogue-draft-card.r-prismatic:hover {
+  border-color: #ffe96b;
+  box-shadow: 0 0 28px rgba(255, 215, 0, 0.42), inset 0 0 26px rgba(168, 85, 247, 0.35);
+}
+.rogue-draft-card.r-prismatic .rdc-rarity {
+  color: #ffe96b;
+  border-color: rgba(255, 215, 0, 0.72);
+  background: rgba(255, 215, 0, 0.14);
+}
+.rogue-draft-card.r-prismatic .rdc-icon { color: #ffd700; }
+.rogue-draft-card.r-prismatic .rdc-face-tag { color: #ffd700; }
 .rdc-top {
   display: flex;
   justify-content: space-between;
@@ -3469,3 +3507,435 @@ body {
     max-width: 640px;
   }
 }
+
+/* ==================== v2.7.0 ADM PASSWORD RESET CONTROLS ==================== */
+.adm-pass-reset-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(217, 255, 0, 0.35);
+  background: rgba(18, 22, 14, 0.72);
+}
+.adm-pass-reset-bar .adm-rrb-info strong {
+  color: var(--accent);
+}
+.adm-pass-controls {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.adm-pass-controls .adm-num-input {
+  flex: 1 1 160px;
+  min-height: 44px;
+}
+.adm-pass-copy-btn {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 10.5px;
+}
+
+/* ==================== v2.8.0 COMPILADOR: ATAQUE D20 + ANIMAÇÃO FINAL ANIQUILAÇÃO ==================== */
+.rco-charge-ring {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  border: 2.5px solid #9dff2b;
+  box-shadow: 0 0 18px #7dff2b, inset 0 0 12px #ff2e55;
+  opacity: 0;
+  pointer-events: none;
+}
+.rco-laser-beam {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: calc(100% - 96px);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: visible;
+}
+.rco-laser-core {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255,46,85,0) 0%, rgba(255,46,85,0.85) 16%, rgba(157,255,43,0.96) 36%, #ffffff 50%, rgba(157,255,43,0.96) 64%, rgba(255,46,85,0.85) 84%, rgba(255,46,85,0) 100%);
+  box-shadow: 0 0 38px rgba(157,255,43,0.95), 0 0 70px rgba(255,46,85,0.9);
+}
+.rco-laser-banner {
+  position: relative;
+  z-index: 15;
+  margin-bottom: 18px;
+  padding: 6px 14px;
+  background: rgba(18, 4, 10, 0.94);
+  border: 2px solid #9dff2b;
+  box-shadow: 0 0 22px rgba(255, 46, 85, 0.9), 0 0 16px rgba(157, 255, 43, 0.7);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 0 10px #ff2e55;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.rogue-compiler-overlay.final-attack {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+  background: radial-gradient(circle at 50% 34%, rgba(157,255,43,0.28), rgba(255,20,60,0.42) 60%, rgba(10,2,6,0.85) 100%);
+}
+.rogue-compiler-overlay.final-attack .rco-unit {
+  animation: compilerUltCharge 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rogue-compiler-overlay.final-attack .rco-wings {
+  animation: compilerUltWings 0.25s ease-in-out infinite;
+}
+.rogue-compiler-overlay.final-attack .rco-charge-ring {
+  animation: compilerRingPulse 0.95s ease-out 2;
+}
+.rogue-compiler-overlay.final-attack .rco-charge-ring.ring-2 {
+  animation-delay: 0.28s;
+  border-color: #ff2e55;
+}
+.rogue-compiler-overlay.final-attack .rco-laser-beam {
+  animation: compilerLaserFire 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rogue-compiler-overlay.final-attack .rco-laser-banner {
+  animation: compilerBannerFlash 3.4s ease-out forwards;
+}
+.arena-wrap.compiler-wipe-flash {
+  animation: arenaUltShake 0.45s linear 4;
+  border-color: #9dff2b !important;
+  box-shadow: inset 0 0 70px rgba(255, 32, 72, 0.8), 0 0 36px rgba(157, 255, 43, 0.75) !important;
+}
+
+@keyframes compilerUltCharge {
+  0% { transform: translateY(0) scale(1); filter: brightness(1); }
+  26% { transform: translateY(-10px) scale(1.18); filter: brightness(1.85) drop-shadow(0 0 24px #9dff2b); }
+  32% { transform: translateY(-12px) scale(1.24); filter: brightness(2.5) drop-shadow(0 0 34px #ff2e55); }
+  78% { transform: translateY(-8px) scale(1.18); filter: brightness(2.0); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes compilerUltWings {
+  0%, 100% { transform: scaleX(1.12) scaleY(1.05); opacity: 1; }
+  50% { transform: scaleX(1.32) scaleY(1.14); opacity: 0.9; }
+}
+@keyframes compilerRingPulse {
+  0% { opacity: 0.95; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(6.2); }
+}
+@keyframes compilerLaserFire {
+  0%, 26% { opacity: 0; width: 0px; }
+  31% { opacity: 1; width: 120px; }
+  42% { opacity: 1; width: 175px; }
+  74% { opacity: 1; width: 140px; }
+  88% { opacity: 0.75; width: 42px; }
+  100% { opacity: 0; width: 0px; }
+}
+@keyframes compilerBannerFlash {
+  0%, 29% { opacity: 0; transform: scale(0.8); }
+  35% { opacity: 1; transform: scale(1.06); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.95); }
+}
+@keyframes arenaUltShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 4px); }
+  40% { transform: translate(6px, -4px); }
+  60% { transform: translate(-5px, -3px); }
+  80% { transform: translate(5px, 3px); }
+}
+
+/* Dado D20 de contra-ataque do Compilador (verde neon + carmesim) */
+.vigia-die-card.compiler-atk .vigia-die-poly {
+  color: #9dff2b;
+  filter: drop-shadow(0 0 18px rgba(157, 255, 43, 0.85)) drop-shadow(0 0 10px rgba(255, 46, 85, 0.85));
+}
+.vigia-die-card.compiler-atk .vigia-die-label {
+  border-color: #9dff2b;
+  color: #d9ff00;
+  background: rgba(24, 6, 12, 0.95);
+}
+
+/* ==================== v2.8.0 ROGUELIKE TOP HUD BAR (SETOR / RODADA / MULT / PONTOS) ==================== */
+.roll-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.roll-header-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.roll-header.rogue-mode .roll-title {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.rogue-top-hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.rth-cell {
+  background: rgba(14, 17, 20, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rth-lbl {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rth-val {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rth-sector {
+  border-color: rgba(255, 166, 0, 0.45);
+}
+.rth-sector .rth-val {
+  color: #ffb347;
+}
+.rth-round .rth-val {
+  color: #e2e8f0;
+}
+.rth-mult {
+  border-color: rgba(0, 229, 255, 0.45);
+}
+.rth-mult .rth-val {
+  color: #5eead4;
+}
+.rth-score {
+  border-color: rgba(217, 255, 0, 0.55);
+  background: linear-gradient(135deg, rgba(217, 255, 0, 0.1), rgba(14, 17, 20, 0.96));
+}
+.rth-score .rth-val {
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  .rogue-top-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .rth-cell {
+    padding: 6px 9px;
+  }
+  .rth-val {
+    font-size: 18px;
+  }
+}
+@media (min-width: 860px) {
+  .rogue-top-hud {
+    gap: 10px;
+  }
+  .rth-cell {
+    padding: 9px 14px;
+  }
+  .rth-lbl {
+    font-size: 10px;
+  }
+  .rth-val {
+    font-size: 24px;
+  }
+}
+
+/* === v3.1.0 Compilador Evolução (3 Estágios), Escudo Segmentado & Contra-Play === */
+.rco-hp-bar, .rbb-hp-track { position: relative; }
+.rco-hp-segs, .rbb-hp-segs {
+  position: absolute; inset: 0; pointer-events: none;
+  display: flex; justify-content: space-evenly; align-items: stretch;
+}
+.rco-seg-tick, .rbb-seg-tick {
+  width: 2px; height: 100%; background: rgba(7, 8, 10, 0.92);
+  box-shadow: 0 0 6px rgba(157, 255, 43, 0.75);
+}
+.rco-seg-tick.broken, .rbb-seg-tick.broken {
+  background: rgba(255, 255, 255, 0.25); box-shadow: none;
+}
+.comp-stage-wings, .comp-stage-orbs, .comp-stage-apex { opacity: 0; transition: opacity 0.35s ease; }
+.rogue-compiler-overlay[data-stage="2"] .comp-stage-wings,
+.rogue-compiler-overlay[data-stage="2"] .comp-stage-orbs,
+.rogue-compiler-overlay[data-stage="3"] .comp-stage-wings,
+.rogue-compiler-overlay[data-stage="3"] .comp-stage-orbs,
+.rogue-compiler-overlay[data-stage="3"] .comp-stage-apex { opacity: 1; }
+.rogue-compiler-overlay[data-stage="3"] .rco-svg {
+  filter: drop-shadow(0 0 18px rgba(157, 255, 43, 0.45)) drop-shadow(0 0 26px rgba(255, 46, 85, 0.55));
+}
+.rbb-intent {
+  margin: 6px 0 4px; padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.04em; border-radius: 6px;
+  background: rgba(255, 46, 85, 0.14); border: 1px solid rgba(255, 46, 85, 0.45);
+  color: #ffd1d9;
+}
+.rbb-intent.lethal {
+  background: rgba(255, 46, 85, 0.28); border-color: #ff2e55;
+  color: #fff; animation: pulseBorderRed 1.2s ease-in-out infinite;
+}
+@keyframes pulseBorderRed {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 46, 85, 0); }
+  50% { box-shadow: 0 0 12px rgba(255, 46, 85, 0.55); }
+}
+.rbb-tactics {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center;
+}
+.rbb-tac-btn {
+  min-height: 36px; padding: 6px 10px; border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+  background: rgba(15, 22, 26, 0.9); color: #d8f8ff;
+  border: 1px solid rgba(90, 220, 255, 0.42); cursor: pointer;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+}
+.rbb-tac-btn:hover:not(:disabled) { border-color: #c8ff00; color: #c8ff00; }
+.rbb-tac-btn:active:not(:disabled) { transform: scale(0.97); }
+.rbb-tac-btn.armed {
+  background: rgba(200, 255, 0, 0.18); border-color: #c8ff00; color: #c8ff00;
+  box-shadow: 0 0 10px rgba(200, 255, 0, 0.28);
+}
+.rbb-tac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.rbb-tac-pill {
+  padding: 5px 8px; border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600;
+  background: rgba(200, 255, 0, 0.14); border: 1px solid rgba(200, 255, 0, 0.45);
+  color: #c8ff00;
+}
+
+.rogue-compiler-overlay.survive-laser .rco-laser-core {
+  background: linear-gradient(90deg, rgba(92,225,255,0) 0%, rgba(92,225,255,0.85) 18%, rgba(157,255,43,0.95) 38%, #ffffff 50%, rgba(157,255,43,0.95) 62%, rgba(92,225,255,0.85) 82%, rgba(92,225,255,0) 100%);
+  box-shadow: 0 0 38px rgba(92,225,255,0.95), 0 0 70px rgba(157,255,43,0.7);
+}
+.rogue-compiler-overlay.survive-laser .rco-laser-banner {
+  border-color: #5ce1ff;
+  box-shadow: 0 0 24px rgba(92,225,255,0.9);
+  color: #d8f8ff;
+}
+
+.comp-apex-halo { transform-origin: 80px 66px; animation: compApexSpin 12s linear infinite; }
+.comp-stage-orbs { animation: compOrbBob 2.4s ease-in-out infinite; }
+@keyframes compApexSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes compOrbBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* v3.3.0 — D100 Prismático & Rolled Faces Strip in Draft Modal */
+.d100-vault-bar {
+  margin: 10px 0 6px;
+}
+.d100-activate-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(66, 20, 95, 0.92), rgba(24, 14, 42, 0.94));
+  border: 1px solid #ffd700;
+  border-radius: 3px;
+  color: #fff7cc;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.25), inset 0 0 14px rgba(192, 132, 252, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.d100-activate-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(255, 215, 0, 0.48), inset 0 0 18px rgba(217, 70, 239, 0.35);
+}
+.d100-activate-btn.armed {
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.28), rgba(168, 85, 247, 0.42));
+  border-color: #fff08a;
+  box-shadow: 0 0 28px rgba(255, 215, 0, 0.65);
+  animation: d100Pulse 1.1s ease-in-out infinite;
+}
+@keyframes d100Pulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(255, 215, 0, 0.45); }
+  50% { box-shadow: 0 0 32px rgba(255, 215, 0, 0.85); }
+}
+.d100-btn-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffd700;
+}
+.d100-btn-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: #e9d5ff;
+  text-align: center;
+}
+.rogue-draft-faces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+  padding: 7px 9px;
+  background: rgba(6, 10, 12, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+}
+.rdf-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.rdf-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid rgba(200, 255, 0, 0.45);
+  background: rgba(200, 255, 0, 0.10);
+  color: #ecff9e;
+}
+.rdf-chip.k-main { border-color: #c8ff00; background: rgba(200, 255, 0, 0.18); color: #ffffff; }
+.rdf-chip.k-d12 { border-color: #4ce8ff; background: rgba(76, 232, 255, 0.12); color: #cdf8ff; }
+.rdf-chip.k-d6 { border-color: #ffae2b; background: rgba(255, 174, 43, 0.14); color: #ffe2ad; }
+.rdf-chip.k-d100 {
+  border-color: #ffd700;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.25), rgba(168, 85, 247, 0.28));
+  color: #fff7cc;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+}
+
+.app-ver-tag { color: var(--accent, #c2ff00); font-weight: 700; letter-spacing: 0.08em; }

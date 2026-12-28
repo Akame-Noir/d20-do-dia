@@ -24,7 +24,7 @@
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <span class="brand-title">PROTOCOLO D20</span>
-          <span class="brand-sub">UESC // CICLO 12H</span>
+          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v3.5.3</span></span>
         </div>
       </div>
       <div class="topbar-right">
@@ -44,9 +44,29 @@
           <button type="button" class="mode-btn mode-btn-rogue" data-mode="roguelike">Roguelike</button>
         </div>
 
-        <div class="roll-header">
-          <h1 class="roll-title" id="rollTitleHeading">Rolagem diária</h1>
-          <div class="date-label" id="todayDateLabel"></div>
+        <div class="roll-header" id="rollHeaderBlock">
+          <div class="roll-header-top">
+            <h1 class="roll-title" id="rollTitleHeading">Rolagem diária</h1>
+            <div class="date-label" id="todayDateLabel"></div>
+          </div>
+          <div class="rogue-top-hud" id="rogueTopHeaderBar" style="display: none;">
+            <div class="rth-cell rth-sector">
+              <span class="rth-lbl">SETOR</span>
+              <strong class="rth-val" id="rogueTopSectorVal">S1</strong>
+            </div>
+            <div class="rth-cell rth-round">
+              <span class="rth-lbl">RODADA</span>
+              <strong class="rth-val" id="rogueTopRoundVal">0</strong>
+            </div>
+            <div class="rth-cell rth-mult">
+              <span class="rth-lbl">MULTIPLICADOR</span>
+              <strong class="rth-val" id="rogueTopMultVal">1x</strong>
+            </div>
+            <div class="rth-cell rth-score">
+              <span class="rth-lbl">★ PONTOS</span>
+              <strong class="rth-val" id="rogueTopScoreVal">0</strong>
+            </div>
+          </div>
         </div>
 
         <div class="arena-wrap" id="arenaWrap">
@@ -60,11 +80,14 @@
           <!-- Boss Fight Overlay: Compilador da UESC (desce na arena por 3 turnos) -->
           <div class="rogue-compiler-overlay" id="rogueCompilerOverlay" aria-hidden="true">
             <div class="rco-hud">
-              <span class="rco-tag">CHEFÃO // COMPILADOR DA UESC</span>
+              <span class="rco-tag" id="rogueCompilerTag">ESTÁGIO 1 // COMPILADOR BASE</span>
               <span class="rco-turn" id="rogueCompilerTurn">TURNO 1/3</span>
             </div>
             <div class="rco-hp-wrap">
-              <div class="rco-hp-bar"><div class="rco-hp-fill" id="rogueCompilerHpFill" style="width:100%"></div></div>
+              <div class="rco-hp-bar">
+                <div class="rco-hp-fill" id="rogueCompilerHpFill" style="width:100%"></div>
+                <div class="rco-hp-segs" id="rogueCompilerSegTicks"></div>
+              </div>
               <span class="rco-hp-txt" id="rogueCompilerHpTxt">HP 1.000 / 1.000</span>
             </div>
             <div class="rco-unit" id="rogueCompilerUnit">
@@ -126,8 +149,69 @@
                 <circle cx="80" cy="56" r="16" fill="url(#compCoreGlow)"/>
                 <circle cx="80" cy="56" r="8.2" fill="#7dff2b" stroke="#dfffb0" stroke-width="1.4"/>
                 <circle cx="80" cy="56" r="4.2" fill="#f7ffe6"/>
+              
+                <!-- Estágio 2+: Armadura Pesada Blindada + Asas Amplificadas + Orbes Sentinelas -->
+                <g class="comp-stage-wings">
+                  <!-- Aura secundaria & asas de plasma estendidas -->
+                  <path d="M56 42 C32 24, 14 20, 2 34 C18 34, 34 40, 52 49 Z" fill="rgba(157,255,43,0.38)" stroke="#9dff2b" stroke-width="1.2"/>
+                  <path d="M104 42 C128 24, 146 20, 158 34 C142 34, 126 40, 108 49 Z" fill="rgba(157,255,43,0.38)" stroke="#9dff2b" stroke-width="1.2"/>
+                  <path d="M56 64 C34 68, 18 78, 8 92 C24 84, 40 76, 56 71 Z" fill="rgba(255,46,85,0.42)" stroke="#ff5c7c" stroke-width="1"/>
+                  <path d="M104 64 C126 68, 142 78, 152 92 C136 84, 120 76, 104 71 Z" fill="rgba(255,46,85,0.42)" stroke="#ff5c7c" stroke-width="1"/>
+                  <!-- Ombreiras blindadas em camadas -->
+                  <polygon points="34,34 58,24 62,48 44,54 30,44" fill="#9c1018" stroke="#ff5c7c" stroke-width="1.5"/>
+                  <polygon points="39,38 55,31 57,43 44,46" fill="#2c0508" stroke="#9dff2b" stroke-width="1"/>
+                  <polygon points="126,34 102,24 98,48 116,54 130,44" fill="#9c1018" stroke="#ff5c7c" stroke-width="1.5"/>
+                  <polygon points="121,38 105,31 103,43 116,46" fill="#2c0508" stroke="#9dff2b" stroke-width="1"/>
+                  <!-- Placas peitorais e elmo blindado -->
+                  <path d="M62 46 L72 52 L72 74 L60 66 Z" fill="#3a060b" stroke="#ff4d6d" stroke-width="1.2"/>
+                  <path d="M98 46 L88 52 L88 74 L100 66 Z" fill="#3a060b" stroke="#ff4d6d" stroke-width="1.2"/>
+                  <path d="M69 24 L65 11 L74 16 L80 9 L86 16 L95 11 L91 24 Z" fill="#5e0810" stroke="#ff5c7c" stroke-width="1.2"/>
+                  <line x1="74" y1="18" x2="86" y2="18" stroke="#9dff2b" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <g class="comp-stage-orbs">
+                  <!-- Linhas de energia + 2 Orbes Sentinelas -->
+                  <line x1="20" y1="84" x2="54" y2="62" stroke="#9dff2b" stroke-opacity="0.38" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <line x1="140" y1="84" x2="106" y2="62" stroke="#9dff2b" stroke-opacity="0.38" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <circle cx="20" cy="84" r="8" fill="#1c0408" stroke="#ff2e55" stroke-width="1.8"/>
+                  <circle cx="20" cy="84" r="3.4" fill="#9dff2b"/>
+                  <circle cx="140" cy="84" r="8" fill="#1c0408" stroke="#ff2e55" stroke-width="1.8"/>
+                  <circle cx="140" cy="84" r="3.4" fill="#9dff2b"/>
+                </g>
+                <!-- Estágio 3 (Apex): Halo Hexagonal Giratório + Coroa Soberana + Runas + 4 Drones -->
+                <g class="comp-stage-apex">
+                  <g class="comp-apex-halo">
+                    <polygon points="80,4 134,35 134,97 80,128 26,97 26,35" fill="none" stroke="#9dff2b" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="10 6"/>
+                    <circle cx="80" cy="66" r="46" fill="none" stroke="#ff2e55" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 8"/>
+                  </g>
+                  <!-- Coroa Apex Mecha + Espinhos de Plasma -->
+                  <path d="M64 24 L52 4 L68 14 L80 0 L92 14 L108 4 L96 24 L88 18 L80 23 L72 18 Z" fill="#c4121e" stroke="#9dff2b" stroke-width="1.5"/>
+                  <!-- Runas cibernéticas no manto -->
+                  <path d="M80 76 L80 132 M72 86 L80 94 L88 86 M71 104 L80 112 L89 104 M73 122 L80 128 L87 122" fill="none" stroke="#9dff2b" stroke-opacity="0.78" stroke-width="1.5" stroke-linecap="round"/>
+                  <!-- Núcleo sobrecarregado -->
+                  <circle cx="80" cy="56" r="13" fill="none" stroke="#9dff2b" stroke-width="1.5" stroke-dasharray="4 3"/>
+                  <!-- 4 Drones Orbitais com elos de plasma -->
+                  <line x1="22" y1="26" x2="66" y2="50" stroke="#9dff2b" stroke-opacity="0.4" stroke-width="1.1"/>
+                  <line x1="138" y1="26" x2="94" y2="50" stroke="#9dff2b" stroke-opacity="0.4" stroke-width="1.1"/>
+                  <line x1="24" y1="122" x2="66" y2="74" stroke="#ff2e55" stroke-opacity="0.42" stroke-width="1.1"/>
+                  <line x1="136" y1="122" x2="94" y2="74" stroke="#ff2e55" stroke-opacity="0.42" stroke-width="1.1"/>
+                  <polygon points="22,17 30,26 22,35 14,26" fill="#1a0408" stroke="#9dff2b" stroke-width="1.8"/>
+                  <circle cx="22" cy="26" r="3" fill="#ff2e55"/>
+                  <polygon points="138,17 146,26 138,35 130,26" fill="#1a0408" stroke="#9dff2b" stroke-width="1.8"/>
+                  <circle cx="138" cy="26" r="3" fill="#ff2e55"/>
+                  <polygon points="24,114 31,122 24,130 17,122" fill="#1a0408" stroke="#ff2e55" stroke-width="1.6"/>
+                  <circle cx="24" cy="122" r="2.6" fill="#9dff2b"/>
+                  <polygon points="136,114 143,122 136,130 129,122" fill="#1a0408" stroke="#ff2e55" stroke-width="1.6"/>
+                  <circle cx="136" cy="122" r="2.6" fill="#9dff2b"/>
+                </g>
               </svg>
               <div class="rco-dmg-pop" id="rogueCompilerDmgPop"></div>
+              <!-- Ataque Final do Compilador (Turno 3: Aniquilação Total) -->
+              <div class="rco-charge-ring" aria-hidden="true"></div>
+              <div class="rco-charge-ring ring-2" aria-hidden="true"></div>
+            </div>
+            <div class="rco-laser-beam" id="rogueCompilerLaser" aria-hidden="true">
+              <div class="rco-laser-core"></div>
+              <div class="rco-laser-banner">COLAPSO S'PHT // ANIQUILAÇÃO TOTAL</div>
             </div>
           </div>
           <!-- Vigia da UESC: Dado D20 Hostil lançado na arena e sumindo após revelar -->
@@ -220,10 +304,19 @@
                 <span class="rbb-sub" id="rogueBossSub">1 RODADA</span>
               </div>
               <div class="rbb-name" id="rogueBossName">SENTINELA DA UESC</div>
+              <div class="rbb-intent" id="rogueBossIntent" style="display:none;"></div>
               <div class="rbb-rule" id="rogueBossRule">—</div>
               <div class="rbb-hp-row" id="rogueBossHpRow" style="display:none;">
-                <div class="rbb-hp-track"><div class="rbb-hp-fill" id="rogueBossHpFill" style="width:100%"></div></div>
+                <div class="rbb-hp-track">
+                  <div class="rbb-hp-fill" id="rogueBossHpFill" style="width:100%"></div>
+                  <div class="rbb-hp-segs" id="rogueBossSegTicks"></div>
+                </div>
                 <span class="rbb-hp-val" id="rogueBossHpVal">HP 1.000</span>
+              </div>
+              <div class="rbb-tactics" id="rogueBossTactics" style="display:none;">
+                <button type="button" class="rbb-tac-btn" id="rogueBossParryBtn" title="Gasta 1 Escudo para anular o contra-ataque e refletir 15% do HP restante do boss">🛡 PARRY (1 ESCUDO)</button>
+                <button type="button" class="rbb-tac-btn" id="rogueBossRerollBtn" title="Se o D20 principal cair 8 ou menos nesta rodada, relança automaticamente">🎲 REROLL TÁTICO (1)</button>
+                <span class="rbb-tac-pill" id="rogueBossStatusPill" style="display:none;"></span>
               </div>
             </div>
 
@@ -231,6 +324,14 @@
               <button type="button" class="btn btn-primary rogue-roll-cta" id="rogueRollBtn">ROLAR D20 (-1 VIDA)</button>
               <button type="button" class="btn btn-primary rogue-roll-cta" id="rogueDraftReopenBtn" style="display:none;">ESCOLHER CARTA (1/3)</button>
               <button type="button" class="btn btn-secondary rogue-mini-btn" id="rogueRestartMiniBtn" title="Reiniciar Run">NOVA RUN</button>
+            </div>
+
+            <!-- D100 Prismático — Drop Exclusivo do Compilador (máx. 1 acumulado) -->
+            <div class="d100-vault-bar" id="d100VaultBar" style="display:none;">
+              <button type="button" class="d100-activate-btn" id="d100ActivateBtn">
+                <span class="d100-btn-title" id="d100BtnTitle">⚡ ATIVAR D100 PRISMÁTICO (1/1)</span>
+                <span class="d100-btn-sub">COMBA COM TODOS OS DADOS · IMUNE A WIPE · 0 CUSTO VIDA · PERFURA BOSS</span>
+              </button>
             </div>
 
             <!-- Terminal de Sangue v2.1.0: 6 opções táticas para queimar vidas excedentes -->
@@ -293,7 +394,6 @@
                   <div class="rogue-lb-sub" id="rogueLbSub">MAIORES PONTUAÇÕES DA ARENA</div>
                 </div>
                 <div class="rogue-lb-btns">
-                  <button type="button" class="btn btn-secondary rogue-lb-refresh" id="rogueLbSyncBtn" title="Enviar seu maior recorde local para o Top 10 Global">ENVIAR REC</button>
                   <button type="button" class="btn btn-secondary rogue-lb-refresh" id="rogueLbRefreshBtn">ATUALIZAR</button>
                 </div>
               </div>
@@ -341,7 +441,7 @@
                 </div>
                 <div class="ric-item">
                   <strong>5. INVASÕES &amp; CHEFES DA UESC</strong>
-                  <p>A partir da Rodada 4, <b>Sentinelas da UESC</b> podem invadir com desafios de 1 rodada. No fim de Setores ímpares (<b>Rod 12, 36...</b>), o <b>Vigia da UESC</b> lança o próprio D20 na arena num duelo direto contra o seu <b>D20 principal</b> (se perder, só o D20 principal pontua e você toma <b>-5 Vidas</b>)! No fim de Setores pares (<b>Rod 22–24, 46–48...</b>), um <b>Compilador da UESC</b> desce na arena numa Boss Fight de <b>3 turnos</b> com barra de HP — derrote Chefes para ganhar <b>Relíquias Exclusivas de Chefe</b>!</p>
+                  <p>A partir da Rodada 4, <b>Sentinelas da UESC</b> invadem por 1 rodada. Em Setores ímpares (<b>Rod 12, 36...</b>), o <b>Vigia da UESC</b> duela seu D20 contra o seu <b>D20 principal</b> (derrota = só vale D20 principal &amp; <b>-5 Vidas</b>). Em Setores pares (<b>Rod 22–24, 46–48...</b>), o <b>Compilador da UESC</b> desce com <b>HP adaptativo</b> ao seu deck (barreira de 55% no Turno 1 para evitar 1-hit): ao fim dos Turnos 1 e 2 ele lança seu próprio D20 causando <b>1 a 5 de dano na vida</b>, e se sobreviver ao <b>Turno 3</b> dispara o <b>Ataque Final de Aniquilação</b> destruindo todas as suas vidas!</p>
                 </div>
                 <div class="ric-item">
                   <strong>6. PLACAR GLOBAL TOP 10</strong>
@@ -530,6 +630,18 @@
             <span>Zera o Top 10 no banco D1 e limpa o recorde salvo no navegador de todos os jogadores.</span>
           </div>
           <button type="button" class="btn btn-danger adm-hard-reset-btn" id="admHardResetRankBtn">ZERAR RANK GLOBAL</button>
+        </div>
+
+        <div class="adm-pass-reset-bar">
+          <div class="adm-rrb-info">
+            <strong>SENHAS // REDEFINIR TODOS OS USUÁRIOS</strong>
+            <span>Define uma senha padrão (mín. 6 caracteres) para todas as contas (mantém a sua conta ADM protegida) para repassar se precisarem.</span>
+          </div>
+          <div class="adm-pass-controls">
+            <input type="text" id="admBulkPassInput" class="adm-num-input" placeholder="Nova senha (mín. 6)" autocomplete="off" />
+            <button type="button" class="btn btn-secondary adm-pass-copy-btn" id="admCopyBulkPassBtn">COPIAR</button>
+            <button type="button" class="btn btn-danger adm-hard-reset-btn" id="admResetAllPassBtn">REDEFINIR TODAS</button>
+          </div>
         </div>
 
         <div class="adm-user-list" id="admUserList"></div>
@@ -757,6 +869,18 @@
         </div>
       </div>
 
+      <div class="adm-rogue-box" id="admPassBox" style="margin-top: 10px;">
+        <div class="group-label" style="margin-top:0; margin-bottom:6px;">Segurança // Redefinir Senha do Usuário</div>
+        <div class="setting-desc" style="margin-bottom:8px;">Defina uma nova senha (mín. 6 caracteres) para este usuário e copie para repassar a ele.</div>
+        <div class="adm-pass-controls">
+          <input type="text" id="admUserPassInput" class="adm-num-input" placeholder="Nova senha para o usuário" autocomplete="off" />
+          <button type="button" class="btn btn-secondary adm-pass-copy-btn" id="admCopyUserPassBtn">COPIAR</button>
+        </div>
+        <div class="adm-rogue-actions" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary" id="admSetUserPassBtn">REDEFINIR SENHA</button>
+        </div>
+      </div>
+
       <div class="group-label" style="margin-top: 10px;">Remover frases específicas por face</div>
       <div class="faces-grid" id="admFacesGrid" style="margin-bottom: 10px;"></div>
       <div id="admFaceDetailBox" style="margin-bottom: 14px;"></div>
@@ -787,6 +911,7 @@
         </div>
         <button type="button" class="btn-icon rogue-reroll-btn" id="rogueDraftRerollBtn">TROCAR CARTAS (1)</button>
       </div>
+      <div class="rogue-draft-faces" id="rogueDraftFaces" style="display:none;"></div>
       <div class="rogue-draft-grid" id="rogueDraftGrid"></div>
     </div>
   </div>

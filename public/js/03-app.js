@@ -722,6 +722,18 @@
   function handlePreviewMockApi(path, method, payload) {
     cloudState.mode = 'preview';
     const db = loadPreviewCloud();
+    if (path === '/api/roguelike/start') {
+      return { ok: true, data: { ok: true, runToken: 'preview_run_' + Date.now(), seasonId: 2, resetEpoch: 1 } };
+    }
+    if (path === '/api/roguelike/sync-run') {
+      return { ok: true, data: { ok: true, isNewRecord: true, bestScore: payload.score || 0, bestRound: payload.round || 1, bestCards: payload.cards || 0, seasonId: 2, resetEpoch: 1 } };
+    }
+    if (path === '/api/admin/set-password') {
+      return { ok: true, data: { ok: true, nick: 'Usuario' } };
+    }
+    if (path === '/api/admin/reset-all-passwords') {
+      return { ok: true, data: { ok: true, updatedCount: 3 } };
+    }
     if (path === '/api/admin/reset-all-roguelike') {
       return { ok: true, data: { ok: true, resetEpoch: Date.now() } };
     }
@@ -790,6 +802,7 @@
       if (cloudState.mode !== 'preview') cloudState.mode = 'cloud';
       if (res.data.user) {
         cloudState.user = res.data.user;
+        if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
         cloudState.lastSync = res.data.updatedAt || Date.now();
         if (res.data.data) {
           applyCloudData(res.data.data);
@@ -894,7 +907,7 @@
     });
   }
 
-  function handleRollComplete(value, bounces) {
+  function handleRollComplete(value, bounces, meta) {
     const prevCodexCount = getTotalUnlockedPhrases();
     playMarathonLock(value);
     vibrate(value === 20 ? [20, 40, 25] : 18);
@@ -912,7 +925,7 @@
 
     if (rollMode === 'roguelike') {
       triggerGlitch(fxKind);
-      if (window.D20Roguelike) window.D20Roguelike.onRoll(value, bounces || 0);
+      if (window.D20Roguelike) window.D20Roguelike.onRoll(value, bounces || 0, meta || null);
       return;
     }
 
@@ -1088,6 +1101,10 @@
     });
 
     const rollTitle = document.getElementById('rollTitleHeading');
+    const rollHeaderBlock = document.getElementById('rollHeaderBlock');
+    const rogueTopHeaderBar = document.getElementById('rogueTopHeaderBar');
+    if (rollHeaderBlock) rollHeaderBlock.classList.toggle('rogue-mode', rollMode === 'roguelike');
+    if (rogueTopHeaderBar) rogueTopHeaderBar.style.display = (rollMode === 'roguelike') ? 'grid' : 'none';
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
     const freePanel = document.getElementById('freePanel');
@@ -1513,8 +1530,8 @@
         bEl.classList.add('visible');
       }
     },
-    onRollEnd: function (faceNum, bounces) {
-      handleRollComplete(faceNum, bounces);
+    onRollEnd: function (faceNum, bounces, meta) {
+      handleRollComplete(faceNum, bounces, meta);
     }
   });
 
@@ -1528,6 +1545,9 @@
       const nextMode = btn.getAttribute('data-mode');
       if (nextMode !== rollMode) {
         rollMode = nextMode;
+    if (diceEngine && diceEngine.clearExtraDice) diceEngine.clearExtraDice();
+    if (diceEngine && diceEngine.revertFromD100) diceEngine.revertFromD100();
+    if (diceEngine && diceEngine.setPendingExtraCount && nextMode !== 'roguelike') diceEngine.setPendingExtraCount(0);
         triggerGlitch('nav');
         playMarathonStaticTick();
       }
@@ -1623,6 +1643,7 @@
     cloudState.lastSync = res.data.updatedAt || Date.now();
     if (res.data.data) applyCloudData(res.data.data);
     document.getElementById('loginPass').value = '';
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
     const t = getTodayRoll();
     if (t && diceEngine) diceEngine.showFace(t.value, false);
     renderAll();
@@ -1644,6 +1665,7 @@
     cloudState.pendingRecoveryCode = res.data.recoveryCode || null;
     if (res.data.data) applyCloudData(res.data.data);
     document.getElementById('regPass').value = '';
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
     renderAll();
     showToast('CONTA CRIADA E SINCRONIZADA');
   });
@@ -1664,6 +1686,7 @@
     cloudState.pendingRecoveryCode = res.data.recoveryCode || null;
     if (res.data.data) applyCloudData(res.data.data);
     document.getElementById('recNewPass').value = '';
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
     renderAll();
     showToast('SENHA REDEFINIDA');
   });
@@ -1687,6 +1710,7 @@
     await apiRequest('/api/auth/logout', 'POST');
     cloudState.user = null;
     cloudState.lastSync = null;
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(null);
     renderAccountUI();
     showToast('SESSÃO ENCERRADA');
   });
@@ -2209,6 +2233,114 @@
     });
   }
 
+  function copyPlainText(txt, okMsg) {
+    if (!txt) { showToast('DIGITE UMA SENHA PRIMEIRO'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        showToast(okMsg || 'SENHA COPIADA!');
+      }).catch(function () {
+        fallbackCopyText(txt, okMsg);
+      });
+    } else {
+      fallbackCopyText(txt, okMsg);
+    }
+  }
+  function fallbackCopyText(txt, okMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(okMsg || 'SENHA COPIADA!');
+    } catch (e) {
+      showToast('NÃO FOI POSSÍVEL COPIAR');
+    }
+  }
+
+  // ADM: Redefinir senha de todos os usuários (em massa, com confirmação em 2 cliques)
+  const admBulkPassInput = document.getElementById('admBulkPassInput');
+  const admCopyBulkPassBtn = document.getElementById('admCopyBulkPassBtn');
+  const admResetAllPassBtn = document.getElementById('admResetAllPassBtn');
+  if (admCopyBulkPassBtn && admBulkPassInput) {
+    admCopyBulkPassBtn.addEventListener('click', function () {
+      copyPlainText(admBulkPassInput.value, 'SENHA COPIADA PARA REPASSAR!');
+    });
+  }
+  let admBulkPassArmed = false;
+  let admBulkPassTimer = null;
+  if (admResetAllPassBtn && admBulkPassInput) {
+    admResetAllPassBtn.addEventListener('click', async function () {
+      const newPassword = admBulkPassInput.value;
+      if (!newPassword || newPassword.length < 6) {
+        showToast('A SENHA DEVE TER PELO MENOS 6 CARACTERES');
+        return;
+      }
+      if (!admBulkPassArmed) {
+        admBulkPassArmed = true;
+        admResetAllPassBtn.classList.add('armed');
+        admResetAllPassBtn.textContent = 'CONFIRMAR TODAS?';
+        if (admBulkPassTimer) clearTimeout(admBulkPassTimer);
+        admBulkPassTimer = setTimeout(function () {
+          admBulkPassArmed = false;
+          admResetAllPassBtn.classList.remove('armed');
+          admResetAllPassBtn.textContent = 'REDEFINIR TODAS';
+        }, 6000);
+        return;
+      }
+      admBulkPassArmed = false;
+      if (admBulkPassTimer) clearTimeout(admBulkPassTimer);
+      admResetAllPassBtn.classList.remove('armed');
+      admResetAllPassBtn.disabled = true;
+      admResetAllPassBtn.textContent = 'APLICANDO...';
+      const res = await apiRequest('/api/admin/reset-all-passwords', 'POST', { newPassword: newPassword, includeSelf: false });
+      admResetAllPassBtn.disabled = false;
+      admResetAllPassBtn.textContent = 'REDEFINIR TODAS';
+      if (res && res.ok && res.data && res.data.ok) {
+        const cnt = Number(res.data.updatedCount || 0);
+        showToast('SENHA REDEFINIDA EM ' + cnt + (cnt === 1 ? ' CONTA!' : ' CONTAS!'));
+      } else {
+        showToast((res && res.data && res.data.error) || 'ERRO AO REDEFINIR SENHAS');
+      }
+    });
+  }
+
+  // ADM: Redefinir senha individual do usuário selecionado no modal
+  const admUserPassInput = document.getElementById('admUserPassInput');
+  const admCopyUserPassBtn = document.getElementById('admCopyUserPassBtn');
+  const admSetUserPassBtn = document.getElementById('admSetUserPassBtn');
+  if (admCopyUserPassBtn && admUserPassInput) {
+    admCopyUserPassBtn.addEventListener('click', function () {
+      copyPlainText(admUserPassInput.value, 'SENHA COPIADA PARA REPASSAR!');
+    });
+  }
+  if (admSetUserPassBtn && admUserPassInput) {
+    admSetUserPassBtn.addEventListener('click', async function () {
+      if (!admSelectedUser) return;
+      const newPassword = admUserPassInput.value;
+      if (!newPassword || newPassword.length < 6) {
+        showToast('A SENHA DEVE TER PELO MENOS 6 CARACTERES');
+        return;
+      }
+      admSetUserPassBtn.disabled = true;
+      admSetUserPassBtn.textContent = 'SALVANDO...';
+      const res = await apiRequest('/api/admin/set-password', 'POST', {
+        userId: admSelectedUser.id,
+        newPassword: newPassword
+      });
+      admSetUserPassBtn.disabled = false;
+      admSetUserPassBtn.textContent = 'REDEFINIR SENHA';
+      if (res && res.ok && res.data && res.data.ok) {
+        showToast('NOVA SENHA DEFINIDA PARA @' + admSelectedUser.nick + '!');
+      } else {
+        showToast((res && res.data && res.data.error) || 'ERRO AO REDEFINIR SENHA');
+      }
+    });
+  }
+
   let confirmAdmReset = false;
   const admResetBtn = document.getElementById('admResetCodexBtn');
   admResetBtn.addEventListener('click', async function () {
@@ -2371,6 +2503,92 @@
     osc.start(now); osc.stop(now + 0.29);
   }
 
+  function playEnemySlam() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    // Heavy sub-bass thunder slam
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, t);
+    osc.frequency.exponentialRampToValueAtTime(28, t + 0.42);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.32, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.5);
+
+    // Electric lightning crackle burst
+    const bufLen = Math.floor(ctx.sampleRate * 0.24);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.28));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(2600, t);
+    hp.Q.value = 1.6;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.28, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    noise.connect(hp);
+    hp.connect(ng);
+    ng.connect(ctx.destination);
+    noise.start(t);
+  }
+
+  function playDieShatter() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const freqs = [1680, 2340, 3120, 1240, 2760];
+    freqs.forEach(function (f, idx) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      const st = t + idx * 0.025;
+      o.frequency.setValueAtTime(f, st);
+      o.frequency.exponentialRampToValueAtTime(f * 0.45, st + 0.18);
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.14, st + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(st);
+      o.stop(st + 0.24);
+    });
+  }
+
+  function playD100Burst() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    chord.forEach(function (f, idx) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      const st = t + idx * 0.045;
+      o.frequency.setValueAtTime(f, st);
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.12, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.48);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(st);
+      o.stop(st + 0.52);
+    });
+  }
+
   function playWipeAlarm() {
     if (!state.sound) return;
     const ctx = getAudioCtx();
@@ -2465,6 +2683,40 @@
     });
   }
 
+  function playCompilerUltimate() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Phase 1: Rising plasma charge (0.0s - 0.95s)
+    const charge = ctx.createOscillator();
+    const cg = ctx.createGain();
+    charge.type = 'sawtooth';
+    charge.frequency.setValueAtTime(75, now);
+    charge.frequency.exponentialRampToValueAtTime(520, now + 0.92);
+    cg.gain.setValueAtTime(0.0001, now);
+    cg.gain.linearRampToValueAtTime(0.11, now + 0.85);
+    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.98);
+    charge.connect(cg); cg.connect(ctx.destination);
+    charge.start(now); charge.stop(now + 1.0);
+    // Phase 2: Massive S'pht orbital beam blast (0.95s - 2.65s)
+    const blast = ctx.createOscillator();
+    const sub = ctx.createOscillator();
+    const bg = ctx.createGain();
+    blast.type = 'sawtooth';
+    sub.type = 'square';
+    blast.frequency.setValueAtTime(160, now + 0.95);
+    blast.frequency.exponentialRampToValueAtTime(38, now + 2.55);
+    sub.frequency.setValueAtTime(64, now + 0.95);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 2.55);
+    bg.gain.setValueAtTime(0.0001, now + 0.94);
+    bg.gain.linearRampToValueAtTime(0.16, now + 1.02);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 2.65);
+    blast.connect(bg); sub.connect(bg); bg.connect(ctx.destination);
+    blast.start(now + 0.95); sub.start(now + 0.95);
+    blast.stop(now + 2.68); sub.stop(now + 2.68);
+  }
+
   if (window.D20Roguelike) {
     window.D20Roguelike.init({
       triggerRoll: function () {
@@ -2485,7 +2737,33 @@
       playBossAlarm: playBossAlarm,
       playBossHit: playBossHit,
       playBossWin: playBossWin,
-      isRogueMode: function () { return rollMode === 'roguelike'; }
+      playCompilerUlt: playCompilerUltimate,
+      isRogueMode: function () { return rollMode === 'roguelike'; },
+      setPendingExtraCount: function (n) { if (diceEngine && diceEngine.setPendingExtraCount) diceEngine.setPendingExtraCount(rollMode === 'roguelike' ? n : 0); },
+      spawnExtraDice3D: function (items) { if (diceEngine && diceEngine.spawnExtraDice) diceEngine.spawnExtraDice(items); },
+      playEnemySlam: playEnemySlam,
+      playDieShatter: playDieShatter,
+      playD100Burst: playD100Burst,
+      transformToD100: function () {
+        if (diceEngine && diceEngine.transformToD100) {
+          return diceEngine.transformToD100(function () { try { playD100Burst(); } catch (e) {} });
+        }
+        return false;
+      },
+      revertFromD100: function () {
+        if (diceEngine && diceEngine.revertFromD100) diceEngine.revertFromD100();
+      },
+      spawnEnemyDie3D: function (kind, val, duelOpts) {
+        if (diceEngine && diceEngine.spawnEnemyDie) {
+          const opts = Object.assign({}, duelOpts || {}, {
+            onImpact: function () { try { playEnemySlam(); } catch (e) {} if (duelOpts && duelOpts.onImpact) { try { duelOpts.onImpact(); } catch (e) {} } },
+            onShatter: function (won) { try { playDieShatter(); } catch (e) {} if (duelOpts && duelOpts.onShatter) { try { duelOpts.onShatter(won); } catch (e) {} } }
+          });
+          diceEngine.spawnEnemyDie(kind, val, opts);
+        }
+      },
+      clearExtraDice3D: function () { if (diceEngine && diceEngine.clearExtraDice) diceEngine.clearExtraDice(); },
+      areAllDiceSettled: function () { return diceEngine && diceEngine.areAllDiceSettled ? diceEngine.areAllDiceSettled() : true; }
     });
   }
 
