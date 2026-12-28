@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.5.2] - 2026-12-27
+### Corrigido
+- **Login, Cadastro e Recuperação de Conta (`JSON inválido.`):** Corrigida a variável `let body = {};` ausente antes do parser JSON em `worker.js`, que disparava `ReferenceError` em modo estrito nas rotas `/api/auth/login`, `/api/auth/register`, `/api/auth/recover`, `/api/roll` e `/api/sync`.
+
 ## [2.5.1] - 2026-12-27
 ### Melhorado
 - **Visual fiel do Compilador da UESC (S'pht):** Arte SVG refeita inspirada no Compilador de Marathon, com manto carmesim alongado em coluna/cobra, cabeça cibernética estreita, núcleo peitoral verde neon brilhante e asas de energia verde pulsantes.

@@ -632,6 +632,7 @@ async function handleApi(request, env, url) {
   }
 
 
+  let body = {};
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
   }
