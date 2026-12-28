@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.6.0] - 2026-12-27
+### Adicionado
+- **Hard Reset Global do Rank (ADM — Banco D1 + Navegadores):** Novo botão com confirmação em 2 cliques (`ZERAR RANK GLOBAL`) no Painel ADM e rota `POST /api/admin/reset-all-roguelike`. Zera a pontuação Roguelike de todos os usuários no Cloudflare D1 e grava um carimbo global (`rogue_reset_epoch` na tabela `app_meta`) para limpar automaticamente o recorde antigo em `localStorage` no navegador de todos os jogadores ao abrirem o app, garantindo que apenas pontuações novas entrem no Top 10 daqui em diante.
+
 ## [2.5.2] - 2026-12-27
 ### Corrigido
 - **Login, Cadastro e Recuperação de Conta (`JSON inválido.`):** Corrigida a variável `let body = {};` ausente antes do parser JSON em `worker.js`, que disparava `ReferenceError` em modo estrito nas rotas `/api/auth/login`, `/api/auth/register`, `/api/auth/recover`, `/api/roll` e `/api/sync`.

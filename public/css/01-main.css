@@ -3209,3 +3209,53 @@ body {
   color: #ffd0d9;
   white-space: nowrap;
 }
+
+/* ==================== v2.6.0 ADM HARD RESET RANK GLOBAL ==================== */
+.adm-rank-reset-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 46, 85, 0.45);
+  background: rgba(36, 8, 16, 0.72);
+}
+.adm-rrb-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.adm-rrb-info strong {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #ff9cb0;
+}
+.adm-rrb-info span {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.adm-hard-reset-btn {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.adm-hard-reset-btn.armed {
+  background: #ff2e55 !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  animation: arenaBossPulse 1.2s ease-in-out infinite;
+}
+@media (max-width: 480px) {
+  .adm-rank-reset-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-hard-reset-btn {
+    width: 100%;
+  }
+}

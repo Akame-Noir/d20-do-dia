@@ -172,6 +172,10 @@ async function ensureSchema(db) {
       key TEXT PRIMARY KEY,
       count INTEGER NOT NULL,
       window_start INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
     )`)
   ]);
   // Safe migrations for existing databases (v1.7.0 - v2.1.0)
@@ -496,6 +500,18 @@ async function handleApi(request, env, url) {
       return jsonRes({ ok: true });
     }
 
+    // POST /api/admin/reset-all-roguelike (v2.6.0 — Hard Reset Global Rank: D1 + Browser Epoch)
+    if (path === '/api/admin/reset-all-roguelike' && request.method === 'POST') {
+      const epoch = Date.now();
+      await env.DB.prepare(
+        'UPDATE users SET rogue_best_score = 0, rogue_best_round = 0, rogue_best_cards = 0, rogue_updated_at = 0'
+      ).run();
+      await env.DB.prepare(
+        'INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+      ).bind('rogue_reset_epoch', String(epoch)).run();
+      return jsonRes({ ok: true, resetEpoch: epoch });
+    }
+
     // POST /api/admin/reset-roguelike (v2.4.0)
     if (path === '/api/admin/reset-roguelike' && request.method === 'POST') {
       const targetId = Number(adminBody.userId);
@@ -559,8 +575,18 @@ async function handleApi(request, env, url) {
     }));
   }
 
+  async function getRogueResetEpoch() {
+    try {
+      const r = await env.DB.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_reset_epoch').first();
+      return r ? Number(r.value || 0) : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
   if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
     const leaderboard = await queryRogueLeaderboard();
+    const resetEpoch = await getRogueResetEpoch();
     let me = null;
     const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (session && session.uid) {
@@ -576,7 +602,7 @@ async function handleApi(request, env, url) {
         };
       }
     }
-    return jsonRes({ ok: true, leaderboard, me, serverTime: Date.now() });
+    return jsonRes({ ok: true, leaderboard, me, resetEpoch, serverTime: Date.now() });
   }
 
   if (path === '/api/roguelike/score' && request.method === 'POST') {
@@ -627,6 +653,7 @@ async function handleApi(request, env, url) {
       bestCards: isNewRecord ? cards : Number(row.rogue_best_cards || 0),
       prevScore,
       leaderboard,
+      resetEpoch: await getRogueResetEpoch(),
       serverTime: Date.now()
     });
   }

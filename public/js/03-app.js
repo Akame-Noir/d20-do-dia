@@ -722,6 +722,9 @@
   function handlePreviewMockApi(path, method, payload) {
     cloudState.mode = 'preview';
     const db = loadPreviewCloud();
+    if (path === '/api/admin/reset-all-roguelike') {
+      return { ok: true, data: { ok: true, resetEpoch: Date.now() } };
+    }
     if (path === '/api/auth/me') {
       const nick = db.current;
       if (!nick || !db.users[nick.toLowerCase()]) return { ok: true, data: { cloudReady: true, user: null } };
@@ -2097,6 +2100,46 @@
     loadAdminUsers();
   });
   document.getElementById('admRefreshBtn').addEventListener('click', function () { loadAdminUsers(); });
+
+  const admHardResetRankBtn = document.getElementById('admHardResetRankBtn');
+  let admHardResetTimer = null;
+  let admHardResetArmed = false;
+  if (admHardResetRankBtn) {
+    admHardResetRankBtn.addEventListener('click', async function () {
+      if (!admHardResetArmed) {
+        admHardResetArmed = true;
+        admHardResetRankBtn.classList.add('armed');
+        admHardResetRankBtn.textContent = 'CONFIRMAR HARD RESET?';
+        if (admHardResetTimer) clearTimeout(admHardResetTimer);
+        admHardResetTimer = setTimeout(function () {
+          admHardResetArmed = false;
+          admHardResetRankBtn.classList.remove('armed');
+          admHardResetRankBtn.textContent = 'ZERAR RANK GLOBAL';
+        }, 6000);
+        return;
+      }
+      admHardResetArmed = false;
+      if (admHardResetTimer) clearTimeout(admHardResetTimer);
+      admHardResetRankBtn.classList.remove('armed');
+      admHardResetRankBtn.disabled = true;
+      admHardResetRankBtn.textContent = 'ZERANDO...';
+      const res = await apiRequest('/api/admin/reset-all-roguelike', 'POST', { confirm: true });
+      admHardResetRankBtn.disabled = false;
+      admHardResetRankBtn.textContent = 'ZERAR RANK GLOBAL';
+      if (res && res.ok && res.data && res.data.ok) {
+        if (window.D20Roguelike && window.D20Roguelike.hardResetLocal) {
+          window.D20Roguelike.hardResetLocal(res.data.resetEpoch || Date.now());
+        }
+        showToast('HARD RESET CONCLUÍDO // RANK GLOBAL ZERADO!');
+        loadAdminUsers();
+        if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) {
+          window.D20Roguelike.refreshLeaderboard();
+        }
+      } else {
+        showToast((res && res.data && res.data.error) || 'ERRO AO ZERAR RANK GLOBAL');
+      }
+    });
+  }
   document.getElementById('admSearchInput').addEventListener('input', function () { renderAdminList(); });
   document.querySelectorAll('[data-adm-filter]').forEach(function (btn) {
     btn.addEventListener('click', function () {

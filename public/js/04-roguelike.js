@@ -6,6 +6,7 @@
    ============================================================================ */
 (function () {
   const ROGUE_SAVE_KEY = 'd20_roguelike_run_v4';
+  const ROGUE_EPOCH_KEY = 'd20_rogue_reset_epoch_v1';
   const MAX_SHIELDS = 3;
   const LIFE_SAFE_CAP = 10;
   const SECTOR_ROUNDS = 12;
@@ -1368,6 +1369,28 @@
     return (res.data && res.data.error) ? res.data.error : ('Erro HTTP ' + (res.status || 0));
   }
 
+  function getLocalResetEpoch() {
+    try { return Number(localStorage.getItem(ROGUE_EPOCH_KEY) || 0) || 0; } catch (e) { return 0; }
+  }
+
+  function applyGlobalRankHardReset(newEpoch, silent) {
+    const ep = Number(newEpoch) || Date.now();
+    try { localStorage.setItem(ROGUE_EPOCH_KEY, String(ep)); } catch (e) {}
+    lastSubmittedScore = 0;
+    leaderboardCache = [];
+    previewLeaderboard = [];
+    run = freshRun(0, 0);
+    displayedScore = 0;
+    saveRun();
+    const modal = document.getElementById('rogueDraftModal');
+    if (modal) modal.classList.remove('open');
+    render();
+    renderLeaderboard();
+    if (!silent && bridge && bridge.showToast) {
+      bridge.showToast('RANK GLOBAL RESETADO PELO ADM — NOVO CICLO!');
+    }
+  }
+
   async function loadLeaderboard() {
     if (!bridge || !bridge.apiRequest || bridge.isPreview()) {
       leaderboardCache = getSortedPreviewLb();
@@ -1379,6 +1402,10 @@
     if (res && res.ok && res.data && res.data.ok) {
       lbLastError = '';
       lbLastSyncTime = fmtNowClock();
+      const serverEpoch = Number(res.data.resetEpoch || 0);
+      if (serverEpoch > 0 && serverEpoch > getLocalResetEpoch()) {
+        applyGlobalRankHardReset(serverEpoch, false);
+      }
       leaderboardCache = res.data.leaderboard || [];
       const me = res.data.me;
       if (me) {
@@ -1893,6 +1920,7 @@
     onRoll: onRoll,
     render: render,
     syncArena: syncArenaBossVisuals,
+    hardResetLocal: function (ep) { applyGlobalRankHardReset(ep, true); },
     canRoll: function () { return run.status === 'active'; },
     getStatus: function () { return run.status; },
     refreshLeaderboard: loadLeaderboard
