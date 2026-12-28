@@ -2882,3 +2882,35 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* ==================== ADM ROGUELIKE CONTROLS (v2.4.0) ==================== */
+.adm-rogue-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.adm-rogue-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.adm-num-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 7px 8px;
+}
+.adm-rogue-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.adm-rogue-actions .btn {
+  padding: 8px 6px;
+  font-size: 10px;
+}

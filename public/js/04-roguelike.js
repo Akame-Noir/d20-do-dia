@@ -8,7 +8,7 @@
   const ROGUE_SAVE_KEY = 'd20_roguelike_run_v4';
   const MAX_SHIELDS = 3;
   const LIFE_SAFE_CAP = 10;
-  const SECTOR_ROUNDS = 8;
+  const SECTOR_ROUNDS = 12;
 
   const ICONS = {
     phoenix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/><path d="M12 8v5m-2.5-2.5h5"/></svg>',
@@ -92,7 +92,12 @@
     { face: 'R23', id: 'unstable_core', name: 'NÚCLEO INSTÁVEL', rarity: 'ÉPICA', cat: 'CAOS', summary: 'BUFF: D20 ≥ 10 = ×2.5 | DEBUFF: 2–9 = -1 VIDA', icon: 'boom', desc: 'BUFF: Se o D20 principal cair 10 ou mais, multiplica a rodada por ×2.5! DEBUFF: se cair entre 2 e 9, perde -1 Vida extra.' },
     { face: 'R24', id: 'titan_overload', name: 'SOBRECARGA DE TITÃ', rarity: 'LENDÁRIA', cat: 'CAOS', summary: 'BUFF: +1 D20 & +0.8x | DEBUFF: +1 VIDA/LANCE', icon: 'chaos', desc: 'BUFF: Lança +1 D20 extra toda rodada e ganha +0.8x permanente. DEBUFF: cada rolagem custa +1 Vida adicional de manutenção.' },
     { face: 'R25', id: 'cold_tribute', name: 'TRIBUTO DE SANGUE', rarity: 'RARA', cat: 'CAOS', summary: 'BUFF: +1.1x & +1 ESCUDO | DEBUFF: -1 VIDA A CADA 4 ROD', icon: 'fang', desc: 'BUFF: +1.1x permanente no mult base e +1 Escudo Anti-Wipe. DEBUFF: cobra -1 Vida de tributo a cada 4 rodadas.' },
-    { face: 'R26', id: 'glass_cannon', name: 'CANHÃO DE VIDRO', rarity: 'LENDÁRIA', cat: 'CAOS', summary: 'BUFF: 0 ESCUDOS = ×2.5 | DEBUFF: QUEBRA 1 ESCUDO', icon: 'mirror', desc: 'BUFF: Multiplica a rodada por ×2.5 sempre que você rolar com 0 Escudos! DEBUFF: quebra 1 Escudo ao equipar.' }
+    { face: 'R26', id: 'glass_cannon', name: 'CANHÃO DE VIDRO', rarity: 'LENDÁRIA', cat: 'CAOS', summary: 'BUFF: 0 ESCUDOS = ×2.5 | DEBUFF: QUEBRA 1 ESCUDO', icon: 'mirror', desc: 'BUFF: Multiplica a rodada por ×2.5 sempre que você rolar com 0 Escudos! DEBUFF: quebra 1 Escudo ao equipar.' },
+
+    // 3 New Sector Pressure Mitigation Relics (R27 - R29)
+    { face: 'R27', id: 'sector_damper', name: 'AMORTECEDOR DE SETOR', rarity: 'ÉPICA', cat: 'SAVE', summary: '-1 NÍVEL NO DANO DO SETOR (MÁX -2)', icon: 'shield', desc: 'Reduz o custo de vida do Setor em -1 nível por lance (mínimo 1 Vida por lance). Equilibrado para chegar muito mais longe!' },
+    { face: 'R28', id: 'cryo_filter', name: 'FILTRO CRIOGÊNICO', rarity: 'RARA', cat: 'VIDA', summary: '+3 LIMITE SEGURO · -1 DRENO DE EXCESSO', icon: 'heart', desc: 'Aumenta o limite seguro de vidas em +3 (evita sobrecarga cedo) e reduz o Dreno de Excesso em 1 Vida por lance.' },
+    { face: 'R29', id: 'pressure_stabilizer', name: 'ESTABILIZADOR DE PRESSÃO', rarity: 'LENDÁRIA', cat: 'SAVE', summary: '-1 NÍVEL NO DANO DO SETOR · +2 VIDAS · +0.5x', icon: 'core', desc: 'Reduz o dano de vida do Setor em -1 nível (teto combinado de -3 níveis, mín. 1 Vida), concede +2 Vidas e +0.5x no mult base!' }
   ];
 
   const CARD_BY_FACE = {};
@@ -152,28 +157,37 @@
     return (run.cards && run.cards[id]) ? run.cards[id] : 0;
   }
 
-  // Sector Pressure (every 8 rounds) + High-Life Overload Drain + Titan Overload maintenance
+  // Sector Pressure (every 12 rounds) + Sector Mitigation Cards + High-Life Overload Drain
   function getLifeSafeCap() {
-    return Math.max(4, LIFE_SAFE_CAP - countCard('glass_protocol') * 2);
+    return Math.max(4, LIFE_SAFE_CAP + countCard('cryo_filter') * 3 - countCard('glass_protocol') * 2);
   }
 
   function getExcessLifeDrain(livesCount) {
     const lv = typeof livesCount === 'number' ? livesCount : run.lives;
     const cap = getLifeSafeCap();
     if (lv <= cap) return 0;
-    return Math.ceil((lv - cap) / 4);
+    const rawDrain = Math.ceil((lv - cap) / 4);
+    return Math.max(0, rawDrain - countCard('cryo_filter'));
+  }
+
+  function getSectorReduction() {
+    const damper = Math.min(2, countCard('sector_damper'));
+    const stab = Math.min(2, countCard('pressure_stabilizer'));
+    return Math.min(3, damper + stab);
   }
 
   function getSectorInfo(nextRoundNum) {
     const r = typeof nextRoundNum === 'number' ? nextRoundNum : (run.round + 1);
     const sector = Math.floor((r - 1) / SECTOR_ROUNDS) + 1;
+    const sectorReduction = getSectorReduction();
+    const effectiveSectorCost = Math.max(1, sector - sectorReduction);
     const titanExtra = countCard('titan_overload');
-    const rollCost = sector + titanExtra; // Setor 1 = 1 vida, Setor 2 (rod 9+) = 2 vidas... + manutenção Titã
+    const rollCost = effectiveSectorCost + titanExtra; // Min 1 vida/lance + manutenção Titã
     const excessDrain = getExcessLifeDrain(run.lives);
     const totalCost = rollCost + excessDrain;
     const wipeMaxFace = sector >= 5 ? 3 : sector >= 3 ? 2 : 1; // Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3]
-    const sectorPointMult = Number((1 + (sector - 1) * 0.2).toFixed(2)); // S1: 1.0x, S2: 1.2x, S3: 1.4x...
-    return { sector: sector, rollCost: rollCost, titanExtra: titanExtra, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace, sectorPointMult: sectorPointMult };
+    const sectorPointMult = Number((1 + (sector - 1) * 0.25).toFixed(2)); // S1: 1.0x, S2: 1.25x, S3: 1.50x...
+    return { sector: sector, sectorReduction: sectorReduction, effectiveSectorCost: effectiveSectorCost, rollCost: rollCost, titanExtra: titanExtra, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace, sectorPointMult: sectorPointMult };
   }
 
   function addShields(amount) {
@@ -464,14 +478,40 @@
     if (refunded) {
       events.push({ icon: 'rewind', text: 'ECO DE REEMBOLSO: CUSTO DO SETOR ' + sec.sector + ' ANULADO!', kind: 'good' });
     } else {
-      run.lives = Math.max(0, run.lives - sec.rollCost);
-      if (sec.rollCost > 1) {
+      run.lives -= sec.rollCost;
+      if (sec.sectorReduction > 0 && sec.sector > 1) {
+        events.push({ icon: 'shield', text: 'AMORTECIMENTO (-' + sec.sectorReduction + ' NV): CUSTO SETOR ' + sec.sector + ' REDUZIDO PARA -' + sec.rollCost + '!', kind: 'save' });
+      } else if (sec.rollCost > 1) {
         events.push({ icon: 'chaos', text: 'PRESSÃO SETOR ' + sec.sector + ': -' + sec.rollCost + ' VIDAS NO LANCE', kind: 'buff' });
       }
     }
     if (excessDrain > 0) {
-      run.lives = Math.max(0, run.lives - excessDrain);
-      events.push({ icon: 'fang', text: 'SOBRECARGA DE SHELL (>10 VIDAS): -' + excessDrain + (excessDrain === 1 ? ' VIDA DRENADA' : ' VIDAS DRENADAS') + '!', kind: 'danger' });
+      run.lives -= excessDrain;
+      events.push({ icon: 'fang', text: 'SOBRECARGA DE SHELL (>' + getLifeSafeCap() + ' VIDAS): -' + excessDrain + (excessDrain === 1 ? ' VIDA DRENADA' : ' VIDAS DRENADAS') + '!', kind: 'danger' });
+    }
+
+    // Immediate 0-Life Check BEFORE mid-round heals can wrongly resurrect the player!
+    if (run.lives <= 0) {
+      if (run.emergencyCharges > 0) {
+        run.emergencyCharges -= 1;
+        run.lives = 4;
+        events.push({ icon: 'battery', text: 'ÚLTIMO SUSPIRO: REVIVEU COM +4 VIDAS!', kind: 'save' });
+        if (bridge && bridge.playLifeUp) bridge.playLifeUp();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      } else {
+        run.lives = 0;
+        run.status = 'dead_lives';
+        events.push({ icon: 'chaos', text: 'VIDAS ZERADAS AO PAGAR O LANCE NO SETOR ' + sec.sector + '!', kind: 'danger' });
+        run.lastLog = { diceList: [{ label: 'D20', value: rawValue, kind: 'main' }], baseSum: 0, totalMult: run.mult, pointsGained: 0, events: events };
+        if (run.score > run.bestScore) run.bestScore = run.score;
+        if (run.round > run.bestRound) run.bestRound = run.round;
+        saveRun();
+        submitScoreIfRecord(run.score, run.round, run.totalCards, true);
+        render();
+        if (bridge && bridge.playWipe) bridge.playWipe();
+        if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
+        return;
+      }
     }
 
     // 2. Check Wipe Zone (Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3]) vs Blood Immunity / Shields
@@ -808,6 +848,7 @@
         if (bridge && bridge.playLifeUp) bridge.playLifeUp();
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
       } else {
+        run.lives = 0;
         run.status = 'dead_lives';
         submitScoreIfRecord(run.score, run.round, run.totalCards, true);
         run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
@@ -903,6 +944,9 @@
       addShields(1);
     } else if (cardId === 'glass_cannon') {
       if (run.shields > 0) run.shields -= 1;
+    } else if (cardId === 'pressure_stabilizer') {
+      run.lives += 2;
+      run.mult = Number((run.mult + 0.5).toFixed(2));
     }
 
     run.pendingDraft = null;
@@ -1289,7 +1333,8 @@
     const nextSec = getSectorInfo(run.round + 1);
     const wipeTxt = nextSec.wipeMaxFace === 1 ? 'WIPE [1]' : 'WIPE [1–' + nextSec.wipeMaxFace + ']';
 
-    livesEl.textContent = nextSec.excessDrain > 0 ? (run.lives + ' (-' + nextSec.excessDrain + ')') : String(run.lives);
+    run.lives = Math.max(0, run.lives);
+    livesEl.textContent = String(run.lives);
     livesEl.parentElement.classList.toggle('low', run.lives <= nextSec.totalCost);
     livesEl.parentElement.classList.toggle('overload', nextSec.excessDrain > 0);
     document.getElementById('rogueShieldsVal').textContent = run.shields + '/' + MAX_SHIELDS;

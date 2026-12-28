@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.4.0] - 2026-12-27
+### Corrigido
+- **Encerramento real ao zerar vidas:** A checagem de `run.lives <= 0` agora ocorre **imediatamente** após o desconto do custo do Setor e do Dreno de Excesso (antes de qualquer cura de cartas/dados no meio da rodada), encerrando a run na hora em `0` vidas e salvando o score no Top 10 sem nunca ficar negativo ou ressuscitar sem `Último Suspiro`.
+
+### Adicionado
+- **Gestão do Top 10 Roguelike no Painel ADM:** Novos endpoints protegidos (`POST /api/admin/set-roguelike` e `POST /api/admin/reset-roguelike`) e controles no modal do usuário no `/admin` para visualizar, editar ou apagar a pontuação Roguelike de qualquer jogador em caso de uso indevido.
+- **3 novas cartas de mitigação de Setor (total de 49 cartas):** `Amortecedor de Setor` (-1 nível no dano do Setor), `Filtro Criogênico` (+3 limite seguro de vidas e -1 Dreno de Excesso) e `Estabilizador de Pressão` (-1 nível no dano do Setor, +2 Vidas e +0.5x base).
+
+### Melhorado
+- **Setores mais longos e recompensadores:** Agora os Setores sobem a cada **12 rodadas** (antes 8) com **+25% de bônus nos pontos por Setor** (`Setor 2 = ×1.25`, `Setor 3 = ×1.50`...), permitindo runs mais longas e estratégicas.
+
 ## [2.3.0] - 2026-12-27
 ### Adicionado
 - **Skins 3D do D20 desbloqueáveis pelo Codex:** 5 acabamentos 3D procedurais no Three.js (`Padrão UESC`, `Carbono Tático` com 10/400, `Cristal Criogênico` com núcleo interno giratório em 50/400, `Obsidiana & Ouro` em 150/400 e `Singularidade Glitch` com arestas prismáticas animadas em 300/400).

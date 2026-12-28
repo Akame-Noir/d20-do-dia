@@ -1961,6 +1961,20 @@
     document.getElementById('admUserMetaLine').textContent =
       'CODEX: ' + totalCodex + '/400 · STREAK: ' + (u.streak || 0) + 'd · CONTA DESDE ' + created;
 
+    const rScore = Number(u.rogueBestScore || 0);
+    const rRound = Number(u.rogueBestRound || 0);
+    const rCards = Number(u.rogueBestCards || 0);
+    const rLine = document.getElementById('admRogueCurrentLine');
+    const rScIn = document.getElementById('admRogueScoreInput');
+    const rRdIn = document.getElementById('admRogueRoundInput');
+    if (rLine) {
+      rLine.textContent = rScore > 0
+        ? ('REGISTRADO NO TOP 10: ' + rScore.toLocaleString('pt-BR') + ' PTS · RODADA ' + rRound + ' · ' + rCards + ' CARTAS')
+        : 'SEM PONTUAÇÃO REGISTRADA NO TOP 10 ROGUELIKE';
+    }
+    if (rScIn) rScIn.value = String(rScore);
+    if (rRdIn) rRdIn.value = String(rRound);
+
     const flagsBox = document.getElementById('admUserFlagsBox');
     const flags = Array.isArray(u.flags) ? u.flags : [];
     if (flags.length > 0) {
@@ -2097,6 +2111,60 @@
   const adminModal = document.getElementById('adminUserModal');
   document.getElementById('closeAdmModalBtn').addEventListener('click', function () { adminModal.classList.remove('open'); });
   adminModal.addEventListener('click', function (e) { if (e.target === adminModal) adminModal.classList.remove('open'); });
+
+  const admSaveRogueBtn = document.getElementById('admSaveRogueBtn');
+  if (admSaveRogueBtn) {
+    admSaveRogueBtn.addEventListener('click', async function () {
+      if (!admSelectedUser) return;
+      const sc = Math.max(0, Math.floor(Number(document.getElementById('admRogueScoreInput').value) || 0));
+      const rd = Math.max(0, Math.floor(Number(document.getElementById('admRogueRoundInput').value) || 0));
+      const cd = Number(admSelectedUser.rogueBestCards || 0);
+      if (cloudState.mode === 'preview') {
+        admSelectedUser.rogueBestScore = sc;
+        admSelectedUser.rogueBestRound = rd;
+      } else {
+        const res = await apiRequest('/api/admin/set-roguelike', 'POST', { userId: admSelectedUser.id, score: sc, round: rd, cards: cd });
+        if (!res.ok || !res.data || !res.data.ok) { showToast('ERRO AO SALVAR PONTUAÇÃO'); return; }
+        admSelectedUser.rogueBestScore = res.data.rogueBestScore;
+        admSelectedUser.rogueBestRound = res.data.rogueBestRound;
+      }
+      renderAdminUserModal();
+      loadAdminUsers();
+      if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) window.D20Roguelike.refreshLeaderboard();
+      showToast('PONTUAÇÃO ROGUELIKE ATUALIZADA!');
+    });
+  }
+
+  let confirmAdmRogueReset = false;
+  const admResetRogueBtn = document.getElementById('admResetRogueBtn');
+  if (admResetRogueBtn) {
+    admResetRogueBtn.addEventListener('click', async function () {
+      if (!admSelectedUser) return;
+      if (!confirmAdmRogueReset) {
+        confirmAdmRogueReset = true;
+        admResetRogueBtn.textContent = 'CONFIRMAR APAGAR?';
+        setTimeout(function () { confirmAdmRogueReset = false; admResetRogueBtn.textContent = 'APAGAR DO TOP 10'; }, 3200);
+        return;
+      }
+      confirmAdmRogueReset = false;
+      admResetRogueBtn.textContent = 'APAGAR DO TOP 10';
+      if (cloudState.mode === 'preview') {
+        admSelectedUser.rogueBestScore = 0;
+        admSelectedUser.rogueBestRound = 0;
+        admSelectedUser.rogueBestCards = 0;
+      } else {
+        const res = await apiRequest('/api/admin/reset-roguelike', 'POST', { userId: admSelectedUser.id });
+        if (!res.ok || !res.data || !res.data.ok) { showToast('ERRO AO APAGAR PONTUAÇÃO'); return; }
+        admSelectedUser.rogueBestScore = 0;
+        admSelectedUser.rogueBestRound = 0;
+        admSelectedUser.rogueBestCards = 0;
+      }
+      renderAdminUserModal();
+      loadAdminUsers();
+      if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) window.D20Roguelike.refreshLeaderboard();
+      showToast('PONTUAÇÃO DE @' + admSelectedUser.nick + ' REMOVIDA DO TOP 10!');
+    });
+  }
 
   let confirmAdmReset = false;
   const admResetBtn = document.getElementById('admResetCodexBtn');

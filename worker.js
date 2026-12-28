@@ -358,9 +358,19 @@ async function handleApi(request, env, url) {
 
     // GET /api/admin/users
     if (path === '/api/admin/users' && request.method === 'GET') {
-      const rows = await env.DB.prepare(
-        'SELECT id, nick, data_json, flags_json, created_at, updated_at FROM users ORDER BY updated_at DESC'
-      ).all();
+      let rows;
+      try {
+        rows = await env.DB.prepare(
+          'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, created_at, updated_at FROM users ORDER BY updated_at DESC'
+        ).all();
+      } catch (e) {
+        schemaReady = false;
+        await runRogueMigrations(env.DB);
+        schemaReady = true;
+        rows = await env.DB.prepare(
+          'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, created_at, updated_at FROM users ORDER BY updated_at DESC'
+        ).all();
+      }
       const users = (rows.results || []).map((r) => {
         const d = sanitizeData(JSON.parse(r.data_json));
         const flags = parseFlags(r.flags_json);
@@ -381,8 +391,16 @@ async function handleApi(request, env, url) {
           verifiedRolls,
           streak: d.streak,
           bestStreak: d.bestStreak,
+          rogueBestScore: Number(r.rogue_best_score || 0),
+          rogueBestRound: Number(r.rogue_best_round || 0),
+          rogueBestCards: Number(r.rogue_best_cards || 0),
+          rogueUpdatedAt: Number(r.rogue_updated_at || 0),
           flagsCount: flags.length + (paceSuspicious ? 1 : 0),
           paceSuspicious,
+          rogueBestScore: Number(r.rogue_best_score || 0),
+          rogueBestRound: Number(r.rogue_best_round || 0),
+          rogueBestCards: Number(r.rogue_best_cards || 0),
+          rogueUpdatedAt: Number(r.rogue_updated_at || 0),
           createdAt: r.created_at,
           updatedAt: r.updated_at
         };
@@ -396,7 +414,7 @@ async function handleApi(request, env, url) {
       const targetId = Number(url.searchParams.get('id'));
       if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
       const r = await env.DB.prepare(
-        'SELECT id, nick, data_json, flags_json, created_at, updated_at FROM users WHERE id = ?'
+        'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, created_at, updated_at FROM users WHERE id = ?'
       ).bind(targetId).first();
       if (!r) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
       const d = sanitizeData(JSON.parse(r.data_json));
@@ -476,6 +494,30 @@ async function handleApi(request, env, url) {
       const targetId = Number(adminBody.userId);
       await env.DB.prepare("UPDATE users SET flags_json = '[]' WHERE id = ?").bind(targetId).run();
       return jsonRes({ ok: true });
+    }
+
+    // POST /api/admin/reset-roguelike (v2.4.0)
+    if (path === '/api/admin/reset-roguelike' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
+      await env.DB.prepare(
+        'UPDATE users SET rogue_best_score = 0, rogue_best_round = 0, rogue_best_cards = 0, rogue_updated_at = 0 WHERE id = ?'
+      ).bind(targetId).run();
+      return jsonRes({ ok: true, rogueBestScore: 0, rogueBestRound: 0, rogueBestCards: 0 });
+    }
+
+    // POST /api/admin/set-roguelike (v2.4.0)
+    if (path === '/api/admin/set-roguelike' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
+      const sc = Math.max(0, Math.min(999999999999, Math.floor(Number(adminBody.score) || 0)));
+      const rd = Math.max(0, Math.min(5000, Math.floor(Number(adminBody.round) || 0)));
+      const cd = Math.max(0, Math.min(999, Math.floor(Number(adminBody.cards) || 0)));
+      const ts = sc > 0 ? Date.now() : 0;
+      await env.DB.prepare(
+        'UPDATE users SET rogue_best_score = ?, rogue_best_round = ?, rogue_best_cards = ?, rogue_updated_at = ? WHERE id = ?'
+      ).bind(sc, rd, cd, ts, targetId).run();
+      return jsonRes({ ok: true, rogueBestScore: sc, rogueBestRound: rd, rogueBestCards: cd });
     }
 
     // POST /api/admin/delete-user

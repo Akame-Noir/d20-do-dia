@@ -215,7 +215,7 @@
           <!-- Pane 4: All 36 Cards Catalog with Category Filter -->
           <div id="roguePane-all" style="display:none;">
             <div class="rogue-cat-bar">
-              <button type="button" class="rogue-cat-pill active" data-rcat="TODAS">TODAS (46)</button>
+              <button type="button" class="rogue-cat-pill active" data-rcat="TODAS">TODAS (49)</button>
               <button type="button" class="rogue-cat-pill" data-rcat="VIDA">VIDA</button>
               <button type="button" class="rogue-cat-pill" data-rcat="DADOS">DADOS</button>
               <button type="button" class="rogue-cat-pill" data-rcat="MULT">MULT</button>
@@ -231,8 +231,8 @@
               <div class="ric-title">COMO FUNCIONA // PROTOCOLO ROGUELIKE</div>
               <div class="ric-grid">
                 <div class="ric-item">
-                  <strong>1. PRESSÃO DOS SETORES (A CADA 8 RODADAS + BÔNUS)</strong>
-                  <p>A cada <b>8 rodadas</b> você sobe de Setor. O custo por lance sobe (+1 Vida por Setor), mas cada Setor também dá <b>+20% de bônus nos pontos</b> (Setor 2 = <b>×1.2</b>, Setor 3 = <b>×1.4</b>...). Fechar um Setor garante <b>+1 Reroll</b> e um draft raro!</p>
+                  <strong>1. PRESSÃO DOS SETORES (A CADA 12 RODADAS + BÔNUS)</strong>
+                  <p>A cada <b>12 rodadas</b> você sobe de Setor. O custo por lance sobe (+1 Vida por Setor), mas cada Setor dá <b>+25% de bônus nos pontos</b> (Setor 2 = <b>×1.25</b>, Setor 3 = <b>×1.50</b>...). Use cartas como <b>Amortecedor de Setor</b> e <b>Estabilizador de Pressão</b> para reduzir o dano do Setor!</p>
                 </div>
                 <div class="ric-item">
                   <strong>2. ZONA DE WIPE &amp; TETO DE 3 ESCUDOS</strong>
@@ -643,7 +643,20 @@
       <div id="admUserMetaLine" class="setting-desc" style="margin-bottom: 10px;"></div>
       <div id="admUserFlagsBox" style="display:none;"></div>
 
-      <div class="group-label" style="margin-top: 8px;">Remover frases específicas por face</div>
+      <div class="adm-rogue-box" id="admRogueBox">
+        <div class="group-label" style="margin-top:0; margin-bottom:6px;">Roguelike // Gestão do Top 10</div>
+        <div id="admRogueCurrentLine" class="setting-desc" style="margin-bottom:8px;">PONTUAÇÃO ATUAL: 0 PTS</div>
+        <div class="adm-rogue-inputs">
+          <input type="number" id="admRogueScoreInput" class="adm-num-input" min="0" placeholder="Pontos">
+          <input type="number" id="admRogueRoundInput" class="adm-num-input" min="0" placeholder="Rodada">
+        </div>
+        <div class="adm-rogue-actions">
+          <button type="button" class="btn btn-secondary" id="admSaveRogueBtn">SALVAR PONTUAÇÃO</button>
+          <button type="button" class="btn btn-danger" id="admResetRogueBtn">APAGAR DO TOP 10</button>
+        </div>
+      </div>
+
+      <div class="group-label" style="margin-top: 10px;">Remover frases específicas por face</div>
       <div class="faces-grid" id="admFacesGrid" style="margin-bottom: 10px;"></div>
       <div id="admFaceDetailBox" style="margin-bottom: 14px;"></div>
 
