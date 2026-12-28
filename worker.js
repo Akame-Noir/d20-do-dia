@@ -612,6 +612,18 @@ async function handleApi(request, env, url) {
     }
     let body = {};
     try { body = await request.json(); } catch (e) {}
+    const serverEpoch = await getRogueResetEpoch();
+    const clientEpoch = Number(body.resetEpoch || 0);
+    if (serverEpoch > 0 && clientEpoch < serverEpoch) {
+      const leaderboard = await queryRogueLeaderboard();
+      return jsonRes({
+        ok: false,
+        resetRequired: true,
+        resetEpoch: serverEpoch,
+        leaderboard,
+        error: 'O Rank Global foi resetado pelo ADM. Seu navegador foi atualizado para o novo ciclo!'
+      }, 409);
+    }
     const score = Math.max(0, Math.floor(Number(body.score) || 0));
     const round = Math.max(1, Math.floor(Number(body.round) || 1));
     const cards = Math.max(0, Math.floor(Number(body.cards) || 0));

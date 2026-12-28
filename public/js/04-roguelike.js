@@ -1375,7 +1375,12 @@
 
   function applyGlobalRankHardReset(newEpoch, silent) {
     const ep = Number(newEpoch) || Date.now();
-    try { localStorage.setItem(ROGUE_EPOCH_KEY, String(ep)); } catch (e) {}
+    try {
+      localStorage.setItem(ROGUE_EPOCH_KEY, String(ep));
+      ['d20_roguelike_v1', 'd20_roguelike_v2', 'd20_roguelike_v3', ROGUE_SAVE_KEY].forEach(function (k) {
+        try { localStorage.removeItem(k); } catch (e2) {}
+      });
+    } catch (e) {}
     lastSubmittedScore = 0;
     leaderboardCache = [];
     previewLeaderboard = [];
@@ -1483,8 +1488,13 @@
     const res = await bridge.apiRequest('/api/roguelike/score', 'POST', {
       score: sc,
       round: rd,
-      cards: cd
+      cards: cd,
+      resetEpoch: getLocalResetEpoch()
     });
+    if (res && res.data && res.data.resetRequired && res.data.resetEpoch) {
+      applyGlobalRankHardReset(res.data.resetEpoch, false);
+      return;
+    }
     if (res && res.ok && res.data && res.data.ok) {
       lbLastError = '';
       lbLastSyncTime = fmtNowClock();

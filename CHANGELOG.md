@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.1] - 2026-12-27
+### Melhorado & Blindado
+- **Blindagem total do Hard Reset Global:** `POST /api/roguelike/score` agora valida `resetEpoch` contra o banco D1 e bloqueia (HTTP `409`) qualquer pontuação antiga enviada por abas já abertas antes do reset, forçando a limpeza imediata de todas as chaves Roguelike (`v1`–`v4`) no `localStorage`.
+- **Botões mais visíveis no celular:** Alvos de toque ampliados (`44px+`), bordas de alto contraste, preenchimento translúcido elevado e tipografia reforçada em todos os botões de ação, sub-abas, Terminal de Sangue e navegação inferior.
+- **Layout PC Web responsivo (`>= 860px`):** Container ampliado para `1080px` com grade em **2 colunas** na aba Rolar (Arena 3D + barra de impulso à esquerda e painel Roguelike/Diário ao lado direito), além de grades expandidas em Codex, Estilo e Painel ADM.
+
 ## [2.6.0] - 2026-12-27
 ### Adicionado
 - **Hard Reset Global do Rank (ADM — Banco D1 + Navegadores):** Novo botão com confirmação em 2 cliques (`ZERAR RANK GLOBAL`) no Painel ADM e rota `POST /api/admin/reset-all-roguelike`. Zera a pontuação Roguelike de todos os usuários no Cloudflare D1 e grava um carimbo global (`rogue_reset_epoch` na tabela `app_meta`) para limpar automaticamente o recorde antigo em `localStorage` no navegador de todos os jogadores ao abrirem o app, garantindo que apenas pontuações novas entrem no Top 10 daqui em diante.

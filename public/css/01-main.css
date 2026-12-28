@@ -3259,3 +3259,213 @@ body {
     width: 100%;
   }
 }
+
+/* ==================== v2.6.1 MOBILE HIGH-VISIBILITY BUTTONS + PC WEB RESPONSIVE ==================== */
+/* Melhor visibilidade, contraste e área de toque em todos os botões (principalmente celular) */
+.btn {
+  min-height: 44px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.btn-primary {
+  box-shadow: 0 0 0 1px rgba(217, 255, 0, 0.35), 0 4px 16px rgba(217, 255, 0, 0.22);
+}
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  color: var(--text);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--accent);
+}
+.btn-danger {
+  background: rgba(255, 46, 85, 0.18);
+  border: 1.5px solid rgba(255, 46, 85, 0.72);
+  color: #ffd6de;
+}
+.icon-btn,
+.acct-btn,
+.adm-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-width: 1.5px;
+  font-weight: 700;
+}
+.icon-btn,
+.acct-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: var(--text);
+}
+.mode-btn {
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cfd6dc;
+}
+.mode-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(217, 255, 0, 0.22);
+}
+.rogue-subtab {
+  min-height: 40px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  color: #d8dee4;
+}
+.rogue-subtab.active {
+  background: rgba(217, 255, 0, 0.14);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.bt-btn {
+  min-height: 52px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+}
+.bt-btn .bt-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.bt-btn .bt-cost {
+  font-size: 10px;
+  font-weight: 800;
+}
+.filter-pill,
+.rogue-cat-pill {
+  min-height: 36px;
+  padding: 7px 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  color: #dbe1e7;
+  font-weight: 700;
+}
+.filter-pill.active,
+.rogue-cat-pill.active {
+  border-color: var(--accent);
+}
+.nav-btn {
+  min-height: 50px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #c2cbd3;
+}
+.nav-btn.active {
+  color: var(--accent);
+  background: rgba(217, 255, 0, 0.07);
+}
+.rogue-mini-btn,
+.rogue-lb-refresh {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-weight: 800;
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    padding: 10px 10px;
+  }
+  .topbar-right {
+    gap: 5px;
+  }
+  .bt-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .rogue-subtabs-5 {
+    gap: 5px;
+  }
+  .rogue-subtab {
+    padding: 8px 4px;
+    font-size: 10px;
+  }
+}
+
+/* ==================== PC WEB RESPONSIVE BREAKPOINT (>= 860px) ==================== */
+@media (min-width: 860px) {
+  .app-shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+  }
+  .topbar {
+    padding: 14px 24px;
+  }
+  .main-content {
+    padding: 20px 24px 96px;
+  }
+  .bottom-nav {
+    max-width: 1080px;
+    padding: 8px 24px;
+    gap: 10px;
+  }
+  .nav-btn {
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11.5px;
+    min-height: 44px;
+  }
+
+  /* Layout 2 colunas no PC para a aba ROLAR: Arena 3D fixa à esquerda + Painel/Roguelike à direita */
+  #view-roll.active {
+    display: grid;
+    grid-template-columns: minmax(380px, 440px) minmax(0, 1fr);
+    column-gap: 24px;
+    row-gap: 12px;
+    align-items: start;
+  }
+  #view-roll > .mode-switch {
+    grid-column: 1 / -1;
+    max-width: 520px;
+  }
+  #view-roll > .roll-header {
+    grid-column: 1 / -1;
+  }
+  #view-roll > .arena-wrap {
+    grid-column: 1;
+    grid-row: 3;
+    height: 360px;
+    margin-bottom: 0;
+  }
+  #view-roll > .force-row {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 0;
+  }
+  #view-roll > .mini-progress,
+  #view-roll > .daily-footer,
+  #view-roll > .codex-strip {
+    grid-column: 1;
+  }
+  #view-roll > #preRollBox,
+  #view-roll > #resultCard,
+  #view-roll > #freePanel,
+  #view-roll > #roguelikePanel {
+    grid-column: 2;
+    grid-row: 3 / span 6;
+    margin-top: 0;
+  }
+
+  /* Grids mais amplos nas demais abas no PC */
+  .theme-grid,
+  .skin-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .codex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-kpi-grid {
+    gap: 14px;
+  }
+  .modal-card,
+  .rogue-draft-modal-card {
+    max-width: 640px;
+  }
+}
