@@ -44,9 +44,29 @@
           <button type="button" class="mode-btn mode-btn-rogue" data-mode="roguelike">Roguelike</button>
         </div>
 
-        <div class="roll-header">
-          <h1 class="roll-title" id="rollTitleHeading">Rolagem diária</h1>
-          <div class="date-label" id="todayDateLabel"></div>
+        <div class="roll-header" id="rollHeaderBlock">
+          <div class="roll-header-top">
+            <h1 class="roll-title" id="rollTitleHeading">Rolagem diária</h1>
+            <div class="date-label" id="todayDateLabel"></div>
+          </div>
+          <div class="rogue-top-hud" id="rogueTopHeaderBar" style="display: none;">
+            <div class="rth-cell rth-sector">
+              <span class="rth-lbl">SETOR</span>
+              <strong class="rth-val" id="rogueTopSectorVal">S1</strong>
+            </div>
+            <div class="rth-cell rth-round">
+              <span class="rth-lbl">RODADA</span>
+              <strong class="rth-val" id="rogueTopRoundVal">0</strong>
+            </div>
+            <div class="rth-cell rth-mult">
+              <span class="rth-lbl">MULTIPLICADOR</span>
+              <strong class="rth-val" id="rogueTopMultVal">1x</strong>
+            </div>
+            <div class="rth-cell rth-score">
+              <span class="rth-lbl">★ PONTOS</span>
+              <strong class="rth-val" id="rogueTopScoreVal">0</strong>
+            </div>
+          </div>
         </div>
 
         <div class="arena-wrap" id="arenaWrap">
@@ -128,6 +148,13 @@
                 <circle cx="80" cy="56" r="4.2" fill="#f7ffe6"/>
               </svg>
               <div class="rco-dmg-pop" id="rogueCompilerDmgPop"></div>
+              <!-- Ataque Final do Compilador (Turno 3: Aniquilação Total) -->
+              <div class="rco-charge-ring" aria-hidden="true"></div>
+              <div class="rco-charge-ring ring-2" aria-hidden="true"></div>
+            </div>
+            <div class="rco-laser-beam" id="rogueCompilerLaser" aria-hidden="true">
+              <div class="rco-laser-core"></div>
+              <div class="rco-laser-banner">COLAPSO S'PHT // ANIQUILAÇÃO TOTAL</div>
             </div>
           </div>
           <!-- Vigia da UESC: Dado D20 Hostil lançado na arena e sumindo após revelar -->
@@ -341,7 +368,8 @@
                 </div>
                 <div class="ric-item">
                   <strong>5. INVASÕES &amp; CHEFES DA UESC</strong>
-                  <p>A partir da Rodada 4, <b>Sentinelas da UESC</b> podem invadir com desafios de 1 rodada. No fim de Setores ímpares (<b>Rod 12, 36...</b>), o <b>Vigia da UESC</b> lança o próprio D20 na arena num duelo direto contra o seu <b>D20 principal</b> (se perder, só o D20 principal pontua e você toma <b>-5 Vidas</b>)! No fim de Setores pares (<b>Rod 22–24, 46–48...</b>), um <b>Compilador da UESC</b> desce na arena numa Boss Fight de <b>3 turnos</b> com barra de HP — derrote Chefes para ganhar <b>Relíquias Exclusivas de Chefe</b>!</p>
+                  <p>A partir da Rodada 4, <b>Sentinelas da UESC</b> invadem por 1 rodada. Em Setores ímpares (<b>Rod 12, 36...</b>), o <b>Vigia da UESC</b> duela seu D20 contra o seu <b>D20 principal</b> (derrota = só vale D20 principal &amp; <b>-5 Vidas</b>). Em Setores pares (<b>Rod 22–24, 46–48...</b>), o <b>Compilador da UESC</b> desce com <b>HP adaptativo</b> ao seu deck (barreira de 55% no Turno 1 para evitar 1-hit): ao fim dos Turnos 1 e 2 ele lança seu próprio D20 causando <b>1 a 5 de dano na vida</b>, e se sobreviver ao <b>Turno 3</b> dispara o <b>Ataque Final de Aniquilação</b> destruindo todas as suas vidas!</p>
+                  <button type="button" class="btn btn-danger" id="previewCompilerUltBtn" style="margin-top:8px; width:100%;">▶ SIMULAR ATAQUE FINAL DO COMPILADOR</button>
                 </div>
                 <div class="ric-item">
                   <strong>6. PLACAR GLOBAL TOP 10</strong>

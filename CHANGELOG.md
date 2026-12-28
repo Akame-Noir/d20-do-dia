@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.0] - 2026-12-28
+### Melhorado — Rebalanceamento Completo do Chefão Compilador da UESC & HUD Superior
+- **Barra superior de destaque no Roguelike (Desktop + Mobile):** Substituído o título grande `PROTOCOLO ROGUELIKE` por uma etiqueta discreta no topo e uma barra tática de alto destaque exibindo **SETOR**, **RODADA**, **MULTIPLICADOR** e **★ PONTOS** diretamente acima da Arena 3D.
+- **HP Adaptativo ao Deck e Progresso da Run:** A vida do Compilador agora calcula os dados em mãos (`D20/D12/D6`), sinergias condicionais do deck, média das últimas 5 rodadas, maior hit da run e quantidade de Compiladores já derrotados — impedindo mortes triviais.
+- **Barreira S'pht no Turno 1 (Anti-1-Hit):** Limita o dano máximo do Turno 1 a `55%` do HP total do Compilador, garantindo uma batalha tática real de 2 a 3 turnos.
+- **Contra-Ataque D20 a cada turno (Turnos 1 e 2):** Se o Compilador sobreviver ao turno, ele lança um D20 próprio na arena causando **1 a 5 de dano na vida** (`1–4: -1`, `5–8: -2`, `9–12: -3`, `13–16: -4`, `17–20: -5`).
+- **Ataque Final de Aniquilação no Turno 3 (`COLAPSO S'PHT`):** Se o Compilador não for destruído até o fim do Turno 3, ele dispara um feixe orbital verde-neon e carmesim com tremor na arena e áudio sintetizado, destruindo **todas as vidas** e encerrando a run (`ANIQUILADO PELO COMPILADOR`). Inclui botão `▶ SIMULAR ATAQUE FINAL DO COMPILADOR` na aba `INFO`.
+
 ## [2.7.0] - 2026-12-28
 ### Adicionado
 - **Redefinição de Senhas pelo Painel ADM (Individual e Em Massa):**

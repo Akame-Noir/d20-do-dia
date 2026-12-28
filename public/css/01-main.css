@@ -3498,3 +3498,243 @@ body {
   padding: 8px 12px;
   font-size: 10.5px;
 }
+
+/* ==================== v2.8.0 COMPILADOR: ATAQUE D20 + ANIMAÇÃO FINAL ANIQUILAÇÃO ==================== */
+.rco-charge-ring {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  border: 2.5px solid #9dff2b;
+  box-shadow: 0 0 18px #7dff2b, inset 0 0 12px #ff2e55;
+  opacity: 0;
+  pointer-events: none;
+}
+.rco-laser-beam {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: calc(100% - 96px);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: visible;
+}
+.rco-laser-core {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255,46,85,0) 0%, rgba(255,46,85,0.85) 16%, rgba(157,255,43,0.96) 36%, #ffffff 50%, rgba(157,255,43,0.96) 64%, rgba(255,46,85,0.85) 84%, rgba(255,46,85,0) 100%);
+  box-shadow: 0 0 38px rgba(157,255,43,0.95), 0 0 70px rgba(255,46,85,0.9);
+}
+.rco-laser-banner {
+  position: relative;
+  z-index: 15;
+  margin-bottom: 18px;
+  padding: 6px 14px;
+  background: rgba(18, 4, 10, 0.94);
+  border: 2px solid #9dff2b;
+  box-shadow: 0 0 22px rgba(255, 46, 85, 0.9), 0 0 16px rgba(157, 255, 43, 0.7);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 0 10px #ff2e55;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.rogue-compiler-overlay.final-attack {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+  background: radial-gradient(circle at 50% 34%, rgba(157,255,43,0.28), rgba(255,20,60,0.42) 60%, rgba(10,2,6,0.85) 100%);
+}
+.rogue-compiler-overlay.final-attack .rco-unit {
+  animation: compilerUltCharge 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rogue-compiler-overlay.final-attack .rco-wings {
+  animation: compilerUltWings 0.25s ease-in-out infinite;
+}
+.rogue-compiler-overlay.final-attack .rco-charge-ring {
+  animation: compilerRingPulse 0.95s ease-out 2;
+}
+.rogue-compiler-overlay.final-attack .rco-charge-ring.ring-2 {
+  animation-delay: 0.28s;
+  border-color: #ff2e55;
+}
+.rogue-compiler-overlay.final-attack .rco-laser-beam {
+  animation: compilerLaserFire 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rogue-compiler-overlay.final-attack .rco-laser-banner {
+  animation: compilerBannerFlash 3.4s ease-out forwards;
+}
+.arena-wrap.compiler-wipe-flash {
+  animation: arenaUltShake 0.45s linear 4;
+  border-color: #9dff2b !important;
+  box-shadow: inset 0 0 70px rgba(255, 32, 72, 0.8), 0 0 36px rgba(157, 255, 43, 0.75) !important;
+}
+
+@keyframes compilerUltCharge {
+  0% { transform: translateY(0) scale(1); filter: brightness(1); }
+  26% { transform: translateY(-10px) scale(1.18); filter: brightness(1.85) drop-shadow(0 0 24px #9dff2b); }
+  32% { transform: translateY(-12px) scale(1.24); filter: brightness(2.5) drop-shadow(0 0 34px #ff2e55); }
+  78% { transform: translateY(-8px) scale(1.18); filter: brightness(2.0); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes compilerUltWings {
+  0%, 100% { transform: scaleX(1.12) scaleY(1.05); opacity: 1; }
+  50% { transform: scaleX(1.32) scaleY(1.14); opacity: 0.9; }
+}
+@keyframes compilerRingPulse {
+  0% { opacity: 0.95; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(6.2); }
+}
+@keyframes compilerLaserFire {
+  0%, 26% { opacity: 0; width: 0px; }
+  31% { opacity: 1; width: 120px; }
+  42% { opacity: 1; width: 175px; }
+  74% { opacity: 1; width: 140px; }
+  88% { opacity: 0.75; width: 42px; }
+  100% { opacity: 0; width: 0px; }
+}
+@keyframes compilerBannerFlash {
+  0%, 29% { opacity: 0; transform: scale(0.8); }
+  35% { opacity: 1; transform: scale(1.06); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.95); }
+}
+@keyframes arenaUltShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 4px); }
+  40% { transform: translate(6px, -4px); }
+  60% { transform: translate(-5px, -3px); }
+  80% { transform: translate(5px, 3px); }
+}
+
+/* Dado D20 de contra-ataque do Compilador (verde neon + carmesim) */
+.vigia-die-card.compiler-atk .vigia-die-poly {
+  color: #9dff2b;
+  filter: drop-shadow(0 0 18px rgba(157, 255, 43, 0.85)) drop-shadow(0 0 10px rgba(255, 46, 85, 0.85));
+}
+.vigia-die-card.compiler-atk .vigia-die-label {
+  border-color: #9dff2b;
+  color: #d9ff00;
+  background: rgba(24, 6, 12, 0.95);
+}
+
+/* ==================== v2.8.0 ROGUELIKE TOP HUD BAR (SETOR / RODADA / MULT / PONTOS) ==================== */
+.roll-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.roll-header-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.roll-header.rogue-mode .roll-title {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.rogue-top-hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.rth-cell {
+  background: rgba(14, 17, 20, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rth-lbl {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rth-val {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rth-sector {
+  border-color: rgba(255, 166, 0, 0.45);
+}
+.rth-sector .rth-val {
+  color: #ffb347;
+}
+.rth-round .rth-val {
+  color: #e2e8f0;
+}
+.rth-mult {
+  border-color: rgba(0, 229, 255, 0.45);
+}
+.rth-mult .rth-val {
+  color: #5eead4;
+}
+.rth-score {
+  border-color: rgba(217, 255, 0, 0.55);
+  background: linear-gradient(135deg, rgba(217, 255, 0, 0.1), rgba(14, 17, 20, 0.96));
+}
+.rth-score .rth-val {
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  .rogue-top-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .rth-cell {
+    padding: 6px 9px;
+  }
+  .rth-val {
+    font-size: 18px;
+  }
+}
+@media (min-width: 860px) {
+  .rogue-top-hud {
+    gap: 10px;
+  }
+  .rth-cell {
+    padding: 9px 14px;
+  }
+  .rth-lbl {
+    font-size: 10px;
+  }
+  .rth-val {
+    font-size: 24px;
+  }
+}

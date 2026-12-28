@@ -1094,6 +1094,10 @@
     });
 
     const rollTitle = document.getElementById('rollTitleHeading');
+    const rollHeaderBlock = document.getElementById('rollHeaderBlock');
+    const rogueTopHeaderBar = document.getElementById('rogueTopHeaderBar');
+    if (rollHeaderBlock) rollHeaderBlock.classList.toggle('rogue-mode', rollMode === 'roguelike');
+    if (rogueTopHeaderBar) rogueTopHeaderBar.style.display = (rollMode === 'roguelike') ? 'grid' : 'none';
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
     const freePanel = document.getElementById('freePanel');
@@ -2579,6 +2583,40 @@
     });
   }
 
+  function playCompilerUltimate() {
+    if (!state.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Phase 1: Rising plasma charge (0.0s - 0.95s)
+    const charge = ctx.createOscillator();
+    const cg = ctx.createGain();
+    charge.type = 'sawtooth';
+    charge.frequency.setValueAtTime(75, now);
+    charge.frequency.exponentialRampToValueAtTime(520, now + 0.92);
+    cg.gain.setValueAtTime(0.0001, now);
+    cg.gain.linearRampToValueAtTime(0.11, now + 0.85);
+    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.98);
+    charge.connect(cg); cg.connect(ctx.destination);
+    charge.start(now); charge.stop(now + 1.0);
+    // Phase 2: Massive S'pht orbital beam blast (0.95s - 2.65s)
+    const blast = ctx.createOscillator();
+    const sub = ctx.createOscillator();
+    const bg = ctx.createGain();
+    blast.type = 'sawtooth';
+    sub.type = 'square';
+    blast.frequency.setValueAtTime(160, now + 0.95);
+    blast.frequency.exponentialRampToValueAtTime(38, now + 2.55);
+    sub.frequency.setValueAtTime(64, now + 0.95);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 2.55);
+    bg.gain.setValueAtTime(0.0001, now + 0.94);
+    bg.gain.linearRampToValueAtTime(0.16, now + 1.02);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 2.65);
+    blast.connect(bg); sub.connect(bg); bg.connect(ctx.destination);
+    blast.start(now + 0.95); sub.start(now + 0.95);
+    blast.stop(now + 2.68); sub.stop(now + 2.68);
+  }
+
   if (window.D20Roguelike) {
     window.D20Roguelike.init({
       triggerRoll: function () {
@@ -2599,6 +2637,7 @@
       playBossAlarm: playBossAlarm,
       playBossHit: playBossHit,
       playBossWin: playBossWin,
+      playCompilerUlt: playCompilerUltimate,
       isRogueMode: function () { return rollMode === 'roguelike'; }
     });
   }

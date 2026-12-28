@@ -136,6 +136,9 @@
       pendingDraftMode: 'normal', // 'normal' | 'blood_capsule' | 'sector_bonus' | 'boss_relic'
       boss: null,
       bossesDefeated: 0,
+      compilersDefeated: 0,
+      recentScores: [],
+      maxSingleRoll: 0,
       lastLog: null,
       bestScore: bestScore || 0,
       bestRound: bestRound || 0
@@ -280,9 +283,92 @@
   function calcCompilerHp(nextRound) {
     const d = getTotalDicePerRoll();
     const sec = getSectorInfo(nextRound);
-    const estSum = d.d20 * 11 + d.d12 * 6.5 + d.d6 * 3.5;
-    const raw = Math.round(estSum * Math.max(1, run.mult) * sec.sectorPointMult * 2.45);
-    return Math.max(450, Math.round(raw / 50) * 50);
+    // 1. Estima soma média real dos dados que o jogador possui em mãos
+    const estSum = d.d20 * 11.5 + d.d12 * 7 + d.d6 * 3.8;
+    const extraCount = Math.max(0, (d.d20 - 1) + d.d12 + d.d6);
+
+    // 2. Estima multiplicador efetivo real do deck (incluindo sinergias condicionais!)
+    let estMult = Math.max(1, run.mult) * sec.sectorPointMult;
+    if (countCard('growing_fury') > 0) estMult += 0.35 * extraCount * countCard('growing_fury');
+    if (countCard('sector_resonance') > 0) estMult += 0.4 * sec.sector * countCard('sector_resonance');
+    if (countCard('surgical_focus') > 0) estMult *= 1.32;
+    if (countCard('voltage_peak') > 0 && estSum >= 22) estMult *= 1.48;
+    if (countCard('unstable_core') > 0) estMult *= 1.65;
+    if (countCard('glass_cannon') > 0 && run.shields === 0) estMult *= 1.65;
+    if (countCard('critical_surge') > 0) estMult *= 1.25;
+    if (countCard('watcher_core') > 0) estMult *= (1 + countCard('watcher_core') * 0.35);
+
+    const theoreticalRoll = estSum * estMult;
+
+    // 3. Adapta ao progresso real da run (média das últimas 5 rodadas + maior hit)
+    const rec = Array.isArray(run.recentScores) ? run.recentScores : [];
+    const recentAvg = rec.length > 0 ? (rec.reduce(function (a, b) { return a + b; }, 0) / rec.length) : 0;
+    const maxHit = Number(run.maxSingleRoll || 0);
+    const powerBaseline = Math.max(theoreticalRoll, recentAvg * 1.18, maxHit * 0.78);
+
+    // 4. Escala progressiva por Compiladores derrotados + profundidade de setor (2.75x a 4.0x o poder por rodada)
+    const compCleared = Number(run.compilersDefeated || 0);
+    const difficultyFactor = Math.min(4.2, 2.75 + compCleared * 0.35 + Math.max(0, sec.sector - 2) * 0.12);
+    const raw = Math.round(powerBaseline * difficultyFactor);
+    const roundStep = raw >= 10000 ? 500 : raw >= 2000 ? 100 : 50;
+    return Math.max(650, Math.round(raw / roundStep) * roundStep);
+  }
+
+  function compilerRollToDamage(rollVal) {
+    if (rollVal <= 4) return 1;
+    if (rollVal <= 8) return 2;
+    if (rollVal <= 12) return 3;
+    if (rollVal <= 16) return 4;
+    return 5;
+  }
+
+  function spawnCompilerAttackDieVisual(compRoll, dmgLives) {
+    const layer = document.getElementById('rogueBossDieLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    const card = document.createElement('div');
+    card.className = 'vigia-die-card compiler-atk';
+    card.innerHTML =
+      '<div class="vigia-die-poly">' +
+        '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+          '<polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="rgba(22,6,10,0.96)" stroke="#9dff2b" stroke-width="2.8"/>' +
+          '<polygon points="32,12 49,22 49,42 32,52 15,42 15,22" fill="none" stroke="#ff2e55" stroke-opacity="0.7" stroke-width="1.5"/>' +
+        '</svg>' +
+        '<span class="vigia-die-num">' + compRoll + '</span>' +
+      '</div>' +
+      '<span class="vigia-die-label">D20 COMPILADOR: ' + compRoll + ' · -' + dmgLives + (dmgLives === 1 ? ' VIDA!' : ' VIDAS!') + '</span>';
+    layer.appendChild(card);
+    setTimeout(function () {
+      if (card.parentNode === layer) layer.removeChild(card);
+    }, 3400);
+  }
+
+  function playCompilerFinalAttackAnimation(isPreviewOnly) {
+    const overlay = document.getElementById('rogueCompilerOverlay');
+    const arena = document.getElementById('arenaWrap');
+    const turnEl = document.getElementById('rogueCompilerTurn');
+    if (!overlay) return;
+    if (turnEl && isPreviewOnly) turnEl.textContent = 'TURNO 3/3 · ANIQUILAÇÃO';
+    overlay.classList.remove('defeated', 'final-attack');
+    overlay.classList.add('active');
+    void overlay.offsetWidth;
+    overlay.classList.add('final-attack');
+    if (arena) {
+      arena.classList.remove('compiler-wipe-flash');
+      void arena.offsetWidth;
+      arena.classList.add('compiler-wipe-flash');
+    }
+    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt();
+    if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
+    setTimeout(function () {
+      overlay.classList.remove('final-attack');
+      if (arena) arena.classList.remove('compiler-wipe-flash');
+      if (isPreviewOnly) {
+        syncArenaBossVisuals();
+      } else {
+        overlay.classList.remove('active');
+      }
+    }, 3450);
   }
 
   function prepareNextEncounter() {
@@ -299,7 +385,7 @@
         kind: 'compiler',
         name: 'COMPILADOR DA UESC',
         badge: 'CHEFÃO · 3 TURNOS',
-        rule: 'DESCEU NA ARENA! ZERE O HP EM 3 TURNOS COM SEUS PONTOS · RECOMPENSA: +3 VIDAS, +1 ESCUDO, +1.0x & RELÍQUIA DE CHEFE',
+        rule: 'HP ADAPTATIVO (BARREIRA 55% NO TURNO 1) · CONTRA-ATAQUE D20 (-1 A -5 VIDAS/TURNO) · TURNO 3 SEM MATAR = ANIQUILAÇÃO TOTAL!',
         hp: hp,
         maxHp: hp,
         turnsLeft: 3,
@@ -386,7 +472,7 @@
     const arena = document.getElementById('arenaWrap');
     const compOverlay = document.getElementById('rogueCompilerOverlay');
     const isRogue = !bridge || !bridge.isRogueMode || bridge.isRogueMode();
-    const activeBoss = (isRogue && run.status !== 'dead_one' && run.status !== 'dead_lives') ? run.boss : null;
+    const activeBoss = (isRogue && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss') ? run.boss : null;
 
     if (arena) {
       arena.classList.toggle('boss-sentinel', !!(activeBoss && activeBoss.kind === 'sentinel'));
@@ -1063,8 +1149,23 @@
     const totalMult = Math.round(roundMult * 100) / 100;
     let pointsGained = Math.max(1, Math.round(baseSum * totalMult));
 
+    let compilerAttacked = false;
+    let compilerAnnihilated = false;
+
+    // Atualiza histórico de poder real da run para escalar futuros Compiladores
+    if (!Array.isArray(run.recentScores)) run.recentScores = [];
+    run.recentScores.push(pointsGained);
+    if (run.recentScores.length > 5) run.recentScores.shift();
+    if (pointsGained > (run.maxSingleRoll || 0)) run.maxSingleRoll = pointsGained;
+
     if (activeBoss && activeBoss.kind === 'compiler') {
-      const dmg = Math.max(1, Math.round(pointsGained * bossDmgScale));
+      const isTurn1 = activeBoss.turnsLeft === activeBoss.maxTurns;
+      let dmg = Math.max(1, Math.round(pointsGained * bossDmgScale));
+      const turn1Cap = Math.ceil(activeBoss.maxHp * 0.55);
+      if (isTurn1 && dmg > turn1Cap) {
+        dmg = turn1Cap;
+        events.push({ icon: 'shield', text: "BARREIRA S'PHT (TURNO 1): DANO LIMITADO A 55% DO HP MÁXIMO!", kind: 'buff' });
+      }
       activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
       activeBoss.turnsLeft -= 1;
       if (activeBoss.hp <= 0) {
@@ -1074,28 +1175,31 @@
         addShields(1);
         run.mult = Number((run.mult + 1.0).toFixed(2));
         run.bossesDefeated = (run.bossesDefeated || 0) + 1;
+        run.compilersDefeated = (run.compilersDefeated || 0) + 1;
         bossRelicReward = true;
         events.push({ icon: 'crown', text: 'COMPILADOR DA UESC DESTRUÍDO (-' + dmg.toLocaleString('pt-BR') + ' HP)! +3 VIDAS, +1 ESCUDO, +1.0x & RELÍQUIA!', kind: 'good' });
         run.boss = null;
         if (bridge && bridge.playBossWin) bridge.playBossWin();
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
       } else if (activeBoss.turnsLeft > 0) {
+        // Fim do Turno 1 ou 2: Compilador sobrevive e lança seu próprio D20 (1 a 5 de dano na vida!)
+        compilerAttacked = true;
         triggerCompilerHitVisual(dmg, false);
+        const compRoll = 1 + Math.floor(Math.random() * 20);
+        const rawDmgLives = compilerRollToDamage(compRoll);
+        const finalDmgLives = hasContainmentKey ? Math.max(1, rawDmgLives - 2) : rawDmgLives;
+        spawnCompilerAttackDieVisual(compRoll, finalDmgLives);
+        run.lives = Math.max(0, run.lives - finalDmgLives);
         events.push({ icon: 'boom', text: 'COMPILADOR ATINGIDO (-' + dmg.toLocaleString('pt-BR') + ' HP) · RESTAM ' + activeBoss.hp.toLocaleString('pt-BR') + ' HP (' + activeBoss.turnsLeft + (activeBoss.turnsLeft === 1 ? ' TURNO)' : ' TURNOS)'), kind: 'buff' });
+        events.push({ icon: 'chaos', text: 'CONTRA-ATAQUE DO COMPILADOR: D20 [' + compRoll + '] → -' + finalDmgLives + (finalDmgLives === 1 ? ' VIDA!' : ' VIDAS!') + (hasContainmentKey ? ' (REDUZIDO PELA CHAVE)' : ''), kind: 'danger' });
         if (bridge && bridge.playBossHit) bridge.playBossHit();
       } else {
-        triggerCompilerHitVisual(dmg, true);
-        if (hasContainmentKey) {
-          events.push({ icon: 'shield', text: 'COMPILADOR RECUA! CHAVE DE CONTENÇÃO ANULOU O PULSO DE FUGA!', kind: 'save' });
-        } else if (run.shields > 0) {
-          run.shields -= 1;
-          events.push({ icon: 'shield', text: 'COMPILADOR ESCAPOU COM ' + activeBoss.hp.toLocaleString('pt-BR') + ' HP! ESCUDO ABSORVEU O PULSO!', kind: 'save' });
-          if (bridge && bridge.playShield) bridge.playShield();
-        } else {
-          run.lives = Math.max(0, run.lives - 3);
-          events.push({ icon: 'chaos', text: 'COMPILADOR ESCAPOU COM ' + activeBoss.hp.toLocaleString('pt-BR') + ' HP! PULSO DE FUGA: -3 VIDAS!', kind: 'danger' });
-          if (bridge && bridge.playBossHit) bridge.playBossHit();
-        }
+        // Fim do Turno 3 com Compilador vivo -> ATAQUE FINAL DE ANIQUILAÇÃO TOTAL (destrói todas as vidas e encerra a run!)
+        compilerAnnihilated = true;
+        run.lives = 0;
+        run.emergencyCharges = 0;
+        events.push({ icon: 'chaos', text: "TURNO 3 ESGOTADO (" + activeBoss.hp.toLocaleString('pt-BR') + " HP RESTANTES): COLAPSO S'PHT DESTRUIU TODAS AS SUAS VIDAS!", kind: 'danger' });
+        playCompilerFinalAttackAnimation(false);
         run.boss = null;
       }
     }
@@ -1115,7 +1219,7 @@
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
       } else {
         run.lives = 0;
-        run.status = 'dead_lives';
+        run.status = compilerAnnihilated ? 'dead_boss' : 'dead_lives';
         submitScoreIfRecord(run.score, run.round, run.totalCards, true);
         run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
         saveRun();
@@ -1134,7 +1238,7 @@
     run.status = 'draft';
     saveRun();
     render();
-    setTimeout(openDraftModal, (activeBoss && activeBoss.kind === 'vigia') ? 3200 : (phantomVisuals.length > 0 ? 780 : 420));
+    setTimeout(openDraftModal, (activeBoss && activeBoss.kind === 'vigia') ? 3200 : compilerAttacked ? 2600 : (phantomVisuals.length > 0 ? 780 : 420));
   }
 
   function rerollDraft() {
@@ -1678,6 +1782,16 @@
       'SETOR ' + nextSec.sector + ' (ROD ' + run.round + ') · ' + wipeTxt + drainStr + ' · MULT ' + fmtMult(run.mult) + armedStr + ' · REC ' + run.bestScore.toLocaleString('pt-BR');
     document.getElementById('rogueDeckCount').textContent = String(run.totalCards);
 
+    // Atualiza barra de destaque superior (Setor, Rodada, Multiplicador e Pontos)
+    const topSecEl = document.getElementById('rogueTopSectorVal');
+    const topRndEl = document.getElementById('rogueTopRoundVal');
+    const topMultEl = document.getElementById('rogueTopMultVal');
+    const topScoreEl = document.getElementById('rogueTopScoreVal');
+    if (topSecEl) topSecEl.textContent = 'SETOR ' + nextSec.sector;
+    if (topRndEl) topRndEl.textContent = String(run.round);
+    if (topMultEl) topMultEl.textContent = fmtMult(run.mult);
+    if (topScoreEl) topScoreEl.textContent = run.score.toLocaleString('pt-BR');
+
     // Blood Terminal header & 6 buttons state
     const btBox = document.getElementById('bloodTerminalBox');
     const btHead = document.getElementById('bloodTerminalHead');
@@ -1732,7 +1846,7 @@
 
     // Boss & Invasion Tactical Banner + Arena Overlays
     const bossBanner = document.getElementById('rogueBossBanner');
-    const showBossBanner = !!(run.boss && run.status !== 'dead_one' && run.status !== 'dead_lives');
+    const showBossBanner = !!(run.boss && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss');
     if (bossBanner) {
       bossBanner.style.display = showBossBanner ? 'block' : 'none';
       if (showBossBanner) {
@@ -1757,12 +1871,12 @@
     }
     syncArenaBossVisuals();
 
-    if (run.status === 'dead_one' || run.status === 'dead_lives') {
+    if (run.status === 'dead_one' || run.status === 'dead_lives' || run.status === 'dead_boss') {
       rollBtn.style.display = 'none';
       draftReopenBtn.style.display = 'none';
       gameOverBox.style.display = 'block';
       document.getElementById('rogueGoTitle').textContent =
-        run.status === 'dead_one' ? 'ZONA DE WIPE // RUN ENCERRADA' : 'VIDAS ESGOTADAS // SHELL PERDIDO';
+        run.status === 'dead_boss' ? 'ANIQUILADO PELO COMPILADOR // SHELL DESTRUÍDO' : run.status === 'dead_one' ? 'ZONA DE WIPE // RUN ENCERRADA' : 'VIDAS ESGOTADAS // SHELL PERDIDO';
       document.getElementById('rogueGoMeta').textContent =
         'SETOR ' + getSectorInfo(run.round).sector + ' · RODADA ' + run.round + ' · ' + run.score.toLocaleString('pt-BR') + ' PTS · RECORDE ' + run.bestScore.toLocaleString('pt-BR');
       renderGameOverSync();
@@ -1910,6 +2024,16 @@
         renderDeckLists();
       });
     });
+
+    const previewUltBtn = document.getElementById('previewCompilerUltBtn');
+    if (previewUltBtn) {
+      previewUltBtn.addEventListener('click', function () {
+        subTab = 'run';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(function () { playCompilerFinalAttackAnimation(true); }, 180);
+      });
+    }
 
     const lbRefreshBtn = document.getElementById('rogueLbRefreshBtn');
     if (lbRefreshBtn) {
