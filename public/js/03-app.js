@@ -722,6 +722,12 @@
   function handlePreviewMockApi(path, method, payload) {
     cloudState.mode = 'preview';
     const db = loadPreviewCloud();
+    if (path === '/api/roguelike/start') {
+      return { ok: true, data: { ok: true, runToken: 'preview_run_' + Date.now(), seasonId: 2, resetEpoch: 1 } };
+    }
+    if (path === '/api/roguelike/sync-run') {
+      return { ok: true, data: { ok: true, isNewRecord: true, bestScore: payload.score || 0, bestRound: payload.round || 1, bestCards: payload.cards || 0, seasonId: 2, resetEpoch: 1 } };
+    }
     if (path === '/api/admin/set-password') {
       return { ok: true, data: { ok: true, nick: 'Usuario' } };
     }
@@ -796,6 +802,7 @@
       if (cloudState.mode !== 'preview') cloudState.mode = 'cloud';
       if (res.data.user) {
         cloudState.user = res.data.user;
+        if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
         cloudState.lastSync = res.data.updatedAt || Date.now();
         if (res.data.data) {
           applyCloudData(res.data.data);
@@ -1633,6 +1640,7 @@
     cloudState.lastSync = res.data.updatedAt || Date.now();
     if (res.data.data) applyCloudData(res.data.data);
     document.getElementById('loginPass').value = '';
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
     const t = getTodayRoll();
     if (t && diceEngine) diceEngine.showFace(t.value, false);
     renderAll();
@@ -1654,6 +1662,7 @@
     cloudState.pendingRecoveryCode = res.data.recoveryCode || null;
     if (res.data.data) applyCloudData(res.data.data);
     document.getElementById('regPass').value = '';
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
     renderAll();
     showToast('CONTA CRIADA E SINCRONIZADA');
   });
@@ -1674,6 +1683,7 @@
     cloudState.pendingRecoveryCode = res.data.recoveryCode || null;
     if (res.data.data) applyCloudData(res.data.data);
     document.getElementById('recNewPass').value = '';
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(res.data.user.nick);
     renderAll();
     showToast('SENHA REDEFINIDA');
   });
@@ -1697,6 +1707,7 @@
     await apiRequest('/api/auth/logout', 'POST');
     cloudState.user = null;
     cloudState.lastSync = null;
+    if (window.D20Roguelike && window.D20Roguelike.onAuthChange) window.D20Roguelike.onAuthChange(null);
     renderAccountUI();
     showToast('SESSÃO ENCERRADA');
   });

@@ -176,10 +176,33 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS app_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS rogue_runs (
+      run_id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      season_id INTEGER NOT NULL,
+      last_round INTEGER NOT NULL DEFAULT 0,
+      last_score INTEGER NOT NULL DEFAULT 0,
+      last_cards INTEGER NOT NULL DEFAULT 0,
+      finished INTEGER NOT NULL DEFAULT 0,
+      started_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
     )`)
   ]);
   // Safe migrations for existing databases (v1.7.0 - v2.1.0)
   await runRogueMigrations(db);
+  // One-time v3.0.0 Season 2 Automatic Global Reset (wipes all old scores & browsers cleanly!)
+  try {
+    const mig = await db.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_v3_shield_reset').first();
+    if (!mig) {
+      const nowEpoch = Date.now();
+      await db.prepare('UPDATE users SET rogue_best_score = 0, rogue_best_round = 0, rogue_best_cards = 0, rogue_updated_at = 0').run();
+      await db.prepare('DELETE FROM rogue_runs').run();
+      await db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('rogue_season_id', '2').run();
+      await db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('rogue_reset_epoch', String(nowEpoch)).run();
+      await db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('rogue_v3_shield_reset', '1').run();
+    }
+  } catch (e) {}
   schemaReady = true;
 }
 
@@ -542,16 +565,25 @@ async function handleApi(request, env, url) {
       return jsonRes({ ok: true, updatedCount });
     }
 
-    // POST /api/admin/reset-all-roguelike (v2.6.0 — Hard Reset Global Rank: D1 + Browser Epoch)
+    // POST /api/admin/reset-all-roguelike (v3.0.0 — Hard Reset Global Rank: D1 + Runs + New Season + Browser Epoch)
     if (path === '/api/admin/reset-all-roguelike' && request.method === 'POST') {
       const epoch = Date.now();
+      let curSeason = 2;
+      try {
+        const sr = await env.DB.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_season_id').first();
+        curSeason = Math.max(2, Number((sr && sr.value) || 2)) + 1;
+      } catch (e) { curSeason = 3; }
       await env.DB.prepare(
         'UPDATE users SET rogue_best_score = 0, rogue_best_round = 0, rogue_best_cards = 0, rogue_updated_at = 0'
       ).run();
+      await env.DB.prepare('DELETE FROM rogue_runs').run();
+      await env.DB.prepare(
+        'INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+      ).bind('rogue_season_id', String(curSeason)).run();
       await env.DB.prepare(
         'INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
       ).bind('rogue_reset_epoch', String(epoch)).run();
-      return jsonRes({ ok: true, resetEpoch: epoch });
+      return jsonRes({ ok: true, resetEpoch: epoch, seasonId: curSeason });
     }
 
     // POST /api/admin/reset-roguelike (v2.4.0)
@@ -589,7 +621,7 @@ async function handleApi(request, env, url) {
     return jsonRes({ error: 'Endpoint ADM não encontrado.' }, 404);
   }
 
-  // ==================== ROGUELIKE TOP 10 LEADERBOARD (v2.1.1) ====================
+  // ==================== ROGUELIKE TOP 10 BLINDADO (v3.0.0 — SERVER-SIGNED RUNS) ====================
   async function queryRogueLeaderboard() {
     const runQ = () => env.DB.prepare(
       `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
@@ -617,18 +649,22 @@ async function handleApi(request, env, url) {
     }));
   }
 
-  async function getRogueResetEpoch() {
+  async function getRogueSeasonMeta() {
+    let resetEpoch = 0;
+    let seasonId = 2;
     try {
-      const r = await env.DB.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_reset_epoch').first();
-      return r ? Number(r.value || 0) : 0;
-    } catch (e) {
-      return 0;
-    }
+      const r1 = await env.DB.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_reset_epoch').first();
+      if (r1) resetEpoch = Number(r1.value || 0);
+      const r2 = await env.DB.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_season_id').first();
+      if (r2) seasonId = Math.max(1, Number(r2.value || 2));
+    } catch (e) {}
+    return { resetEpoch, seasonId };
   }
 
+  // GET /api/roguelike/leaderboard — Server-Authoritative Top 10 + Season Meta
   if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
     const leaderboard = await queryRogueLeaderboard();
-    const resetEpoch = await getRogueResetEpoch();
+    const meta = await getRogueSeasonMeta();
     let me = null;
     const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (session && session.uid) {
@@ -644,74 +680,141 @@ async function handleApi(request, env, url) {
         };
       }
     }
-    return jsonRes({ ok: true, leaderboard, me, resetEpoch, serverTime: Date.now() });
+    return jsonRes({ ok: true, leaderboard, me, resetEpoch: meta.resetEpoch, seasonId: meta.seasonId, serverTime: Date.now() });
   }
 
-  if (path === '/api/roguelike/score' && request.method === 'POST') {
+  // POST /api/roguelike/start — Issues HMAC-signed runToken bound strictly to session.uid + current season
+  if (path === '/api/roguelike/start' && request.method === 'POST') {
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
+    if (!session || !session.uid) {
+      return jsonRes({ error: 'Faça login na sua conta para registrar a run no Top 10.' }, 401);
+    }
+    const meta = await getRogueSeasonMeta();
+    const randBytes = new Uint8Array(12);
+    crypto.getRandomValues(randBytes);
+    const runId = 'run_' + Array.from(randBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const now = Date.now();
+    await env.DB.prepare(
+      'INSERT INTO rogue_runs (run_id, user_id, season_id, last_round, last_score, last_cards, finished, started_at, updated_at) VALUES (?, ?, ?, 0, 0, 0, 0, ?, ?)'
+    ).bind(runId, session.uid, meta.seasonId, now, now).run();
+    const runToken = await signSession({
+      typ: 'rogue_run',
+      runId,
+      uid: session.uid,
+      seasonId: meta.seasonId,
+      exp: Math.floor(now / 1000) + 7 * 24 * 3600
+    }, secret);
+    return jsonRes({ ok: true, runToken, seasonId: meta.seasonId, resetEpoch: meta.resetEpoch });
+  }
+
+  // POST /api/roguelike/sync-run — Strict server validation of runToken ownership, season, monotonic rounds & score progression
+  if (path === '/api/roguelike/sync-run' && request.method === 'POST') {
     const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (!session || !session.uid) {
       return jsonRes({ error: 'Faça login na sua conta para salvar sua pontuação no placar.' }, 401);
     }
     let body = {};
     try { body = await request.json(); } catch (e) {}
-    const serverEpoch = await getRogueResetEpoch();
-    const clientEpoch = Number(body.resetEpoch || 0);
-    if (serverEpoch > 0 && clientEpoch < serverEpoch) {
+
+    const meta = await getRogueSeasonMeta();
+    const tokenPayload = await verifySession(typeof body.runToken === 'string' ? body.runToken : '', secret);
+    if (!tokenPayload || tokenPayload.typ !== 'rogue_run' || !tokenPayload.runId) {
+      return jsonRes({ error: 'Token de run ausente ou inválido. Inicie uma Nova Run para pontuar.' }, 403);
+    }
+    // Anti-theft: runToken MUST belong to the exact authenticated session user!
+    if (Number(tokenPayload.uid) !== Number(session.uid)) {
+      await appendFlag(env.DB, session.uid, 'ROGUE_RUN_THEFT_BLOCKED', 'Tentou enviar runToken pertencente a outra conta.');
+      return jsonRes({ error: 'Run pertence a outro usuário — envio bloqueado.' }, 403);
+    }
+    // Season / Hard Reset guard: rejects any pre-reset run automatically!
+    if (Number(tokenPayload.seasonId) !== Number(meta.seasonId)) {
       const leaderboard = await queryRogueLeaderboard();
       return jsonRes({
         ok: false,
         resetRequired: true,
-        resetEpoch: serverEpoch,
+        resetEpoch: meta.resetEpoch,
+        seasonId: meta.seasonId,
         leaderboard,
-        error: 'O Rank Global foi resetado pelo ADM. Seu navegador foi atualizado para o novo ciclo!'
+        error: 'O Rank Global iniciou uma nova temporada! Seu navegador foi atualizado.'
       }, 409);
     }
-    const score = Math.max(0, Math.floor(Number(body.score) || 0));
-    const round = Math.max(1, Math.floor(Number(body.round) || 1));
-    const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
 
-    if (score <= 0 || score > 999999999999 || round > 5000) {
-      return jsonRes({ error: 'Pontuação inválida.' }, 400);
+    const runRow = await env.DB.prepare(
+      'SELECT run_id, user_id, season_id, last_round, last_score, last_cards, finished FROM rogue_runs WHERE run_id = ? AND user_id = ?'
+    ).bind(tokenPayload.runId, session.uid).first();
+    if (!runRow) {
+      const leaderboard = await queryRogueLeaderboard();
+      return jsonRes({
+        ok: false,
+        resetRequired: true,
+        resetEpoch: meta.resetEpoch,
+        seasonId: meta.seasonId,
+        leaderboard,
+        error: 'Sessão de run expirada ou resetada pelo servidor.'
+      }, 409);
+    }
+    if (Number(runRow.finished) === 1) {
+      return jsonRes({ error: 'Esta run já foi encerrada no servidor.' }, 409);
     }
 
-    const fetchUser = () => env.DB.prepare(
+    const round = Math.max(0, Math.floor(Number(body.round) || 0));
+    const score = Math.max(0, Math.floor(Number(body.score) || 0));
+    const cards = Math.max(0, Math.floor(Number(body.cards) || 0));
+    const finished = body.finished === true ? 1 : 0;
+
+    const prevRound = Number(runRow.last_round || 0);
+    const prevScore = Number(runRow.last_score || 0);
+
+    // Monotonicity & anti-tamper sanity checks
+    if (round < prevRound || round > prevRound + 1) {
+      await appendFlag(env.DB, session.uid, 'ROGUE_ROUND_JUMP', `Salto inválido de rodada: ${prevRound} -> ${round}`);
+      return jsonRes({ error: 'Sequência de rodadas inválida (bloqueado pelo anti-cheat).' }, 403);
+    }
+    if (score < prevScore || score > 999999999999 || cards > round + 10) {
+      await appendFlag(env.DB, session.uid, 'ROGUE_SCORE_TAMPER', `Payload inconsistente: rod=${round}, pts=${score}, cartas=${cards}`);
+      return jsonRes({ error: 'Pontuação inconsistente detectada (bloqueado pelo anti-cheat).' }, 403);
+    }
+    if (round === 0 && score > 0) {
+      return jsonRes({ error: 'Pontuação inválida na rodada 0.' }, 403);
+    }
+
+    const now = Date.now();
+    await env.DB.prepare(
+      'UPDATE rogue_runs SET last_round = ?, last_score = ?, last_cards = ?, finished = ?, updated_at = ? WHERE run_id = ? AND user_id = ?'
+    ).bind(round, score, cards, finished, now, tokenPayload.runId, session.uid).run();
+
+    const userRow = await env.DB.prepare(
       'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
     ).bind(session.uid).first();
-    let row;
-    try {
-      row = await fetchUser();
-    } catch (e) {
-      schemaReady = false;
-      await runRogueMigrations(env.DB);
-      schemaReady = true;
-      row = await fetchUser();
-    }
-    if (!row) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+    if (!userRow) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
 
-    const prevScore = Number(row.rogue_best_score || 0);
-    const prevRound = Number(row.rogue_best_round || 0);
-    const isNewRecord = score > prevScore || (score === prevScore && round > prevRound);
-
+    const prevBest = Number(userRow.rogue_best_score || 0);
+    const prevBestRound = Number(userRow.rogue_best_round || 0);
+    const isNewRecord = score > 0 && (score > prevBest || (score === prevBest && round > prevBestRound));
     if (isNewRecord) {
       await env.DB.prepare(
         'UPDATE users SET rogue_best_score = ?, rogue_best_round = ?, rogue_best_cards = ?, rogue_updated_at = ? WHERE id = ?'
-      ).bind(score, round, cards, Date.now(), row.id).run();
+      ).bind(score, round, cards, now, session.uid).run();
     }
 
     const leaderboard = await queryRogueLeaderboard();
     return jsonRes({
       ok: true,
       isNewRecord,
-      bestScore: isNewRecord ? score : prevScore,
-      bestRound: isNewRecord ? round : prevRound,
-      bestCards: isNewRecord ? cards : Number(row.rogue_best_cards || 0),
-      prevScore,
+      bestScore: isNewRecord ? score : prevBest,
+      bestRound: isNewRecord ? round : prevBestRound,
+      bestCards: isNewRecord ? cards : Number(userRow.rogue_best_cards || 0),
       leaderboard,
-      resetEpoch: await getRogueResetEpoch(),
-      serverTime: Date.now()
+      seasonId: meta.seasonId,
+      resetEpoch: meta.resetEpoch,
+      serverTime: now
     });
   }
 
+  // Legacy endpoint intentionally disabled so old/tampered clients cannot inject scores
+  if (path === '/api/roguelike/score' && request.method === 'POST') {
+    return jsonRes({ error: 'Sistema de pontuação atualizado (v3.0.0 blindado). Recarregue a página para jogar na nova temporada.' }, 410);
+  }
 
   let body = {};
   if (request.method !== 'GET' && request.method !== 'HEAD') {

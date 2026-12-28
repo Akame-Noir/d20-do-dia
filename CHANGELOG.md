@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.0] - 2026-12-28
+### Reformulado — Top 10 Blindado (Temporada 2 + Sessões de Run Assinadas no Servidor)
+- **Zera automaticamente todas as pontuações no deploy (Servidor D1 + Navegadores):** Ao subir a v3.0.0, uma migração única zera `rogue_best_score` de todos os usuários no D1, cria a **Temporada #2** e limpa automaticamente todos os caches antigos de `localStorage` nos navegadores dos jogadores.
+- **Fim do roubo/cópia de pontuação entre contas:** Cada run agora precisa iniciar no servidor (`POST /api/roguelike/start`) recebendo um `runToken` HMAC assinado vinculado estritamente ao `user_id` da sessão HttpOnly e à temporada ativa.
+- **Validação estrita no servidor (`POST /api/roguelike/sync-run`):** O servidor valida titularidade do `runToken`, temporada ativa, progressão monotônica rodada a rodada (`+1` por lance) e consistência de cartas/pontos — bloqueando (`HTTP 403`) tentativas de roubo de token ou manipulação de payload e desativando o endpoint legado `/api/roguelike/score` (`HTTP 410`).
+- **Isolamento por conta no navegador:** `localStorage` agora é isolado por nick (`d20_rogue_v5_<nick>`), limpo instantaneamente ao trocar de conta ou sair, e **nunca** faz upload automático de `bestScore` salvo no navegador (o servidor D1 é a única fonte de verdade do recorde).
+
 ## [2.8.0] - 2026-12-28
 ### Melhorado — Rebalanceamento Completo do Chefão Compilador da UESC & HUD Superior
 - **Barra superior de destaque no Roguelike (Desktop + Mobile):** Substituído o título grande `PROTOCOLO ROGUELIKE` por uma etiqueta discreta no topo e uma barra tática de alto destaque exibindo **SETOR**, **RODADA**, **MULTIPLICADOR** e **★ PONTOS** diretamente acima da Arena 3D.

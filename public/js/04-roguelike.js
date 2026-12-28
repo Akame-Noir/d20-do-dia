@@ -5,8 +5,10 @@
    Escudo), multiplicadores equilibrados e Placar Top 10 D1.
    ============================================================================ */
 (function () {
-  const ROGUE_SAVE_KEY = 'd20_roguelike_run_v4';
-  const ROGUE_EPOCH_KEY = 'd20_rogue_reset_epoch_v1';
+  const ROGUE_SAVE_PREFIX = 'd20_rogue_v5_';
+  const ROGUE_EPOCH_KEY = 'd20_rogue_reset_epoch_v2';
+  let activeOwnerKey = 'guest';
+  let currentSeasonId = 2;
   const MAX_SHIELDS = 3;
   const LIFE_SAFE_CAP = 10;
   const SECTOR_ROUNDS = 12;
@@ -140,29 +142,68 @@
       recentScores: [],
       maxSingleRoll: 0,
       lastLog: null,
+      runToken: null,
+      ownerKey: activeOwnerKey,
       bestScore: bestScore || 0,
       bestRound: bestRound || 0
     };
   }
 
-  function loadRun() {
+  function getSaveKeyFor(owner) {
+    return ROGUE_SAVE_PREFIX + (owner || 'guest').toLowerCase();
+  }
+
+  function loadRun(owner) {
+    const key = getSaveKeyFor(owner || activeOwnerKey);
     try {
-      const raw = localStorage.getItem(ROGUE_SAVE_KEY);
+      const raw = localStorage.getItem(key);
       if (!raw) return freshRun(0, 0);
       const parsed = JSON.parse(raw);
-      return Object.assign(freshRun(parsed.bestScore || 0, parsed.bestRound || 0), parsed);
+      if (parsed.ownerKey && parsed.ownerKey !== (owner || activeOwnerKey)) return freshRun(0, 0);
+      const merged = Object.assign(freshRun(0, 0), parsed);
+      merged.ownerKey = owner || activeOwnerKey;
+      // Never trust localStorage bestScore over server when logged in (server overrides via loadLeaderboard)
+      return merged;
     } catch (e) {
       return freshRun(0, 0);
     }
   }
 
-  let run = loadRun();
+  let run = freshRun(0, 0);
   let bridge = null;
   let subTab = 'run';
   let catalogCat = 'TODAS';
+  let runStartPromise = null;
 
   function saveRun() {
-    try { localStorage.setItem(ROGUE_SAVE_KEY, JSON.stringify(run)); } catch (e) {}
+    try {
+      run.ownerKey = activeOwnerKey;
+      localStorage.setItem(getSaveKeyFor(activeOwnerKey), JSON.stringify(run));
+    } catch (e) {}
+  }
+
+  async function ensureServerRunToken() {
+    if (!bridge || !bridge.apiRequest || bridge.isPreview()) return null;
+    if (!bridge.getNick || !bridge.getNick()) return null;
+    if (run.runToken) return run.runToken;
+    if (runStartPromise) return runStartPromise;
+    runStartPromise = bridge.apiRequest('/api/roguelike/start', 'POST', {}).then(function (res) {
+      runStartPromise = null;
+      if (res && res.ok && res.data && res.data.ok && res.data.runToken) {
+        run.runToken = res.data.runToken;
+        if (res.data.seasonId) currentSeasonId = Number(res.data.seasonId);
+        if (res.data.resetEpoch && Number(res.data.resetEpoch) > getLocalResetEpoch()) {
+          try { localStorage.setItem(ROGUE_EPOCH_KEY, String(res.data.resetEpoch)); } catch (e) {}
+        }
+        saveRun();
+        return run.runToken;
+      }
+      return null;
+    }).catch(function () {
+      runStartPromise = null;
+      return null;
+    });
+    return runStartPromise;
   }
 
   function countCard(id) {
@@ -1352,12 +1393,16 @@
   }
 
   function resetRun(silent) {
-    if (run.score > 0 && run.round > 0) {
+    if (run.score > 0 && run.round > 0 && run.runToken) {
       submitScoreIfRecord(run.score, run.round, run.totalCards, true);
     }
-    run = freshRun(run.bestScore, run.bestRound);
+    const serverBest = run.bestScore || 0;
+    const serverBestRound = run.bestRound || 0;
+    run = freshRun(serverBest, serverBestRound);
+    lastSubmittedScore = 0;
     displayedScore = 0;
     saveRun();
+    ensureServerRunToken();
     const modal = document.getElementById('rogueDraftModal');
     if (modal) modal.classList.remove('open');
     subTab = 'run';
@@ -1477,14 +1522,22 @@
     try { return Number(localStorage.getItem(ROGUE_EPOCH_KEY) || 0) || 0; } catch (e) { return 0; }
   }
 
-  function applyGlobalRankHardReset(newEpoch, silent) {
-    const ep = Number(newEpoch) || Date.now();
+  function purgeAllLocalRogueSaves() {
     try {
-      localStorage.setItem(ROGUE_EPOCH_KEY, String(ep));
-      ['d20_roguelike_v1', 'd20_roguelike_v2', 'd20_roguelike_v3', ROGUE_SAVE_KEY].forEach(function (k) {
-        try { localStorage.removeItem(k); } catch (e2) {}
-      });
+      const toRemove = ['d20_roguelike_v1', 'd20_roguelike_v2', 'd20_roguelike_v3', 'd20_roguelike_run_v4', 'd20_rogue_reset_epoch_v1'];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(ROGUE_SAVE_PREFIX) === 0) toRemove.push(k);
+      }
+      toRemove.forEach(function (k) { try { localStorage.removeItem(k); } catch (e2) {} });
     } catch (e) {}
+  }
+
+  function applyGlobalRankHardReset(newEpoch, silent, newSeason) {
+    const ep = Number(newEpoch) || Date.now();
+    if (newSeason) currentSeasonId = Number(newSeason);
+    purgeAllLocalRogueSaves();
+    try { localStorage.setItem(ROGUE_EPOCH_KEY, String(ep)); } catch (e) {}
     lastSubmittedScore = 0;
     leaderboardCache = [];
     previewLeaderboard = [];
@@ -1495,8 +1548,31 @@
     if (modal) modal.classList.remove('open');
     render();
     renderLeaderboard();
+    ensureServerRunToken();
     if (!silent && bridge && bridge.showToast) {
-      bridge.showToast('RANK GLOBAL RESETADO PELO ADM — NOVO CICLO!');
+      bridge.showToast('TEMPORADA #' + currentSeasonId + ' INICIADA — RANK GLOBAL ZERADO!');
+    }
+  }
+
+  function onAuthChange(nick) {
+    const nextOwner = nick ? String(nick).trim().toLowerCase() : 'guest';
+    if (nextOwner !== activeOwnerKey) {
+      activeOwnerKey = nextOwner;
+      lastSubmittedScore = 0;
+      run = loadRun(activeOwnerKey);
+      // Force fresh server-verified record & new runToken for this account (zero cross-account score leak!)
+      if (activeOwnerKey !== 'guest') {
+        run.bestScore = 0;
+        run.bestRound = 0;
+        if (!run.runToken || run.round === 0) {
+          run = freshRun(0, 0);
+        }
+      }
+      displayedScore = run.score || 0;
+      saveRun();
+      render();
+      ensureServerRunToken();
+      loadLeaderboard();
     }
   }
 
@@ -1511,20 +1587,20 @@
     if (res && res.ok && res.data && res.data.ok) {
       lbLastError = '';
       lbLastSyncTime = fmtNowClock();
+      if (res.data.seasonId) currentSeasonId = Number(res.data.seasonId);
       const serverEpoch = Number(res.data.resetEpoch || 0);
       if (serverEpoch > 0 && serverEpoch > getLocalResetEpoch()) {
-        applyGlobalRankHardReset(serverEpoch, false);
+        applyGlobalRankHardReset(serverEpoch, false, res.data.seasonId);
       }
       leaderboardCache = res.data.leaderboard || [];
       const me = res.data.me;
+      // Server D1 is the SOLE source of truth for bestScore (never auto-uploads localStorage!)
       if (me) {
-        if (me.bestScore > run.bestScore) {
-          run.bestScore = me.bestScore;
-          run.bestRound = Math.max(run.bestRound, me.bestRound || 0);
+        if (run.bestScore !== me.bestScore || run.bestRound !== (me.bestRound || 0)) {
+          run.bestScore = Number(me.bestScore || 0);
+          run.bestRound = Number(me.bestRound || 0);
           saveRun();
           render();
-        } else if (run.bestScore > me.bestScore && run.bestScore > 0) {
-          submitScoreIfRecord(run.bestScore, Math.max(1, run.bestRound || run.round || 1), run.totalCards || 0, false);
         }
       }
       renderLeaderboard();
@@ -1589,15 +1665,29 @@
       renderGameOverSync();
     }
 
-    const res = await bridge.apiRequest('/api/roguelike/score', 'POST', {
+    const token = await ensureServerRunToken();
+    if (!token) {
+      if (isRunEnd) {
+        lastRunSyncText = '⚠ NÃO FOI POSSÍVEL VALIDAR A SESSÃO DA RUN NO SERVIDOR';
+        lastRunSyncErr = true;
+        renderGameOverSync();
+      }
+      return;
+    }
+    const res = await bridge.apiRequest('/api/roguelike/sync-run', 'POST', {
+      runToken: token,
       score: sc,
       round: rd,
       cards: cd,
-      resetEpoch: getLocalResetEpoch()
+      finished: !!isRunEnd
     });
     if (res && res.data && res.data.resetRequired && res.data.resetEpoch) {
-      applyGlobalRankHardReset(res.data.resetEpoch, false);
+      applyGlobalRankHardReset(res.data.resetEpoch, false, res.data.seasonId);
       return;
+    }
+    if (isRunEnd && res && res.ok) {
+      run.runToken = null;
+      saveRun();
     }
     if (res && res.ok && res.data && res.data.ok) {
       lbLastError = '';
@@ -1994,19 +2084,7 @@
       });
     }
 
-    const lbSyncBtn = document.getElementById('rogueLbSyncBtn');
-    if (lbSyncBtn) {
-      lbSyncBtn.addEventListener('click', function () {
-        if (bridge && bridge.playStatic) bridge.playStatic();
-        const bestSc = Math.max(run.score, run.bestScore);
-        const bestRd = Math.max(1, run.round, run.bestRound);
-        if (bestSc <= 0) {
-          if (bridge && bridge.showToast) bridge.showToast('JOGUE UMA RUN PRIMEIRO PARA TER RECORDE');
-          return;
-        }
-        submitScoreIfRecord(bestSc, bestRd, run.totalCards, true);
-      });
-    }
+    // v3.0.0: Removido envio manual de localStorage — pontuação só entra via run assinada no servidor!
 
     document.querySelectorAll('[data-rsub]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2043,7 +2121,11 @@
       });
     }
 
+    const initialNick = (bridge && bridge.getNick && bridge.getNick()) || null;
+    activeOwnerKey = initialNick ? String(initialNick).trim().toLowerCase() : 'guest';
+    run = loadRun(activeOwnerKey);
     render();
+    ensureServerRunToken();
     loadLeaderboard();
     startLeaderboardAutoRefresh();
     window.addEventListener('focus', function () { loadLeaderboard(); });
@@ -2053,8 +2135,9 @@
     init: init,
     onRoll: onRoll,
     render: render,
+    onAuthChange: onAuthChange,
     syncArena: syncArenaBossVisuals,
-    hardResetLocal: function (ep) { applyGlobalRankHardReset(ep, true); },
+    hardResetLocal: function (ep, sid) { applyGlobalRankHardReset(ep, true, sid); },
     canRoll: function () { return run.status === 'active'; },
     getStatus: function () { return run.status; },
     refreshLeaderboard: loadLeaderboard
