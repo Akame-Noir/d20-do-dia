@@ -1613,6 +1613,10 @@
         run.lives = 0;
         run.status = compilerAnnihilated ? 'dead_boss' : 'dead_lives';
         if (compilerAnnihilated) run.boss = null;
+<<<<<<< HEAD
+=======
+        submitScoreIfRecord(run.score, run.round, run.totalCards, true);
+>>>>>>> c95c0b38ca77b094417f90eb00d6850f242ad923
         run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
         recordPlayHistory(diceList, totalMult, pointsGained, events, run.status);
         submitScoreIfRecord(run.score, run.round, run.totalCards, true);
