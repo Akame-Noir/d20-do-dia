@@ -152,6 +152,7 @@
       bossesDefeated: 0,
       compilersDefeated: 0,
       recentScores: [],
+      recentHistory: [],
       maxSingleRoll: 0,
       lastLog: null,
       runToken: null,
@@ -175,6 +176,10 @@
       const merged = Object.assign(freshRun(0, 0), parsed);
       merged.ownerKey = owner || activeOwnerKey;
       // Never trust localStorage bestScore over server when logged in (server overrides via loadLeaderboard)
+      if (merged && merged.status === 'active' && merged.boss && merged.boss.kind === 'compiler' && merged.boss.hp > 0 && merged.boss.turnsLeft <= 0) {
+        merged.boss.turnsLeft = 1;
+        merged.boss.suddenDeathUsed = true;
+      }
       return merged;
     } catch (e) {
       return freshRun(0, 0);
@@ -257,9 +262,13 @@
     return { sector: sector, sectorReduction: sectorReduction, effectiveSectorCost: effectiveSectorCost, rollCost: rollCost, titanExtra: titanExtra, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace, sectorPointMult: sectorPointMult };
   }
 
+  function getMaxShields() {
+    return MAX_SHIELDS;
+  }
+
   function addShields(amount) {
     const prev = run.shields;
-    run.shields = Math.min(MAX_SHIELDS, run.shields + amount);
+    run.shields = Math.min(getMaxShields(), run.shields + amount);
     return run.shields - prev;
   }
 
@@ -510,7 +519,11 @@
 
   function prepareNextEncounter() {
     if (run.status !== 'active') return;
-    if (run.boss && run.boss.kind === 'compiler' && run.boss.turnsLeft > 0) {
+    if (run.boss && run.boss.kind === 'compiler' && run.boss.hp > 0) {
+      if (run.boss.turnsLeft <= 0) {
+        run.boss.turnsLeft = 1;
+        run.boss.suddenDeathUsed = true;
+      }
       syncArenaBossVisuals();
       return;
     }
@@ -934,6 +947,7 @@
         run.status = 'dead_lives';
         events.push({ icon: 'chaos', text: 'VIDAS ZERADAS AO PAGAR O LANCE NO SETOR ' + sec.sector + '!', kind: 'danger' });
         run.lastLog = { diceList: [{ label: 'D20', value: rawValue, kind: 'main' }], baseSum: 0, totalMult: run.mult, pointsGained: 0, events: events };
+        recordPlayHistory(run.lastLog.diceList, run.mult, 0, events, 'dead_lives');
         if (run.score > run.bestScore) run.bestScore = run.score;
         if (run.round > run.bestRound) run.bestRound = run.round;
         saveRun();
@@ -973,6 +987,7 @@
           pointsGained: 0,
           events: [{ icon: 'chaos', text: 'ZONA DE WIPE [' + rawValue + '] NO SETOR ' + sec.sector + ' SEM ESCUDO!', kind: 'danger' }]
         };
+        recordPlayHistory(run.lastLog.diceList, run.mult, 0, run.lastLog.events, 'dead_one');
         if (run.score > run.bestScore) run.bestScore = run.score;
         if (run.round > run.bestRound) run.bestRound = run.round;
         saveRun();
@@ -1575,7 +1590,6 @@
           run.emergencyCharges = 0;
           events.push({ icon: 'chaos', text: "TURNOS ESGOTADOS (" + activeBoss.hp.toLocaleString('pt-BR') + " HP RESTANTES): COLAPSO S'PHT DESTRUIU TODAS AS SUAS VIDAS!", kind: 'danger' });
           playCompilerFinalAttackAnimation(false);
-          run.boss = null;
         }
       }
     }
@@ -1598,8 +1612,10 @@
       } else {
         run.lives = 0;
         run.status = compilerAnnihilated ? 'dead_boss' : 'dead_lives';
-        submitScoreIfRecord(run.score, run.round, run.totalCards, true);
+        if (compilerAnnihilated) run.boss = null;
         run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
+        recordPlayHistory(diceList, totalMult, pointsGained, events, run.status);
+        submitScoreIfRecord(run.score, run.round, run.totalCards, true);
         saveRun();
         render();
         if (bridge && bridge.playWipe) bridge.playWipe();
@@ -1610,6 +1626,7 @@
 
     // 9. Open 3-Card Draft
     run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
+    recordPlayHistory(diceList, totalMult, pointsGained, events, d100Active ? 'd100' : 'ok');
     run.pendingFace = d100Active ? mainVal : rawValue;
     run.pendingDraftMode = d100Active ? 'd100_prismatic' : (bossRelicReward ? 'boss_relic' : (sectorCleared ? 'sector_bonus' : 'normal'));
     run.pendingDraft = buildDraft(run.pendingFace, [], sectorCleared || bossRelicReward, bossRelicReward, d100Active);
@@ -2022,6 +2039,51 @@
     }
   }
 
+  function recordPlayHistory(diceList, totalMult, pointsGained, events, statusTag) {
+    if (!Array.isArray(run.recentHistory)) run.recentHistory = [];
+    const secNum = Math.max(1, Math.floor(Math.max(0, (run.round || 1) - 1) / 12) + 1);
+    const diceStr = (Array.isArray(diceList) ? diceList : []).slice(0, 18).map(function (d) {
+      return (d.label || 'D20') + ':' + d.value;
+    }).join(', ');
+    const evList = (Array.isArray(events) ? events : []).slice(0, 2).map(function (e) {
+      return String(e.text || '').slice(0, 70);
+    });
+    run.recentHistory.push({
+      r: Number(run.round || 0),
+      s: secNum,
+      d: diceStr,
+      pts: Number(pointsGained || 0),
+      m: Number((Number(totalMult || run.mult || 1)).toFixed(2)),
+      st: String(statusTag || run.status || 'ok'),
+      ev: evList,
+      t: Date.now()
+    });
+    if (run.recentHistory.length > 25) {
+      run.recentHistory = run.recentHistory.slice(-25);
+    }
+  }
+
+  function buildRunSnapshot() {
+    const secNum = Math.max(1, Math.floor(Math.max(0, (run.round || 1) - 1) / 12) + 1);
+    const cardsClean = {};
+    Object.keys(run.cards || {}).forEach(function (cid) {
+      const qty = Math.floor(Number(run.cards[cid] || 0));
+      if (qty > 0) cardsClean[cid] = qty;
+    });
+    return {
+      sector: secNum,
+      mult: Number((Number(run.mult || 1)).toFixed(2)),
+      lives: Number(run.lives || 0),
+      shields: Number(run.shields || 0),
+      status: String(run.status || 'active'),
+      bossesDefeated: Number(run.bossesDefeated || 0),
+      compilersDefeated: Number(run.compilersDefeated || 0),
+      maxSingleRoll: Number(run.maxSingleRoll || 0),
+      cards: cardsClean,
+      recentHistory: Array.isArray(run.recentHistory) ? run.recentHistory.slice(-20) : []
+    };
+  }
+
   async function submitScoreIfRecord(score, round, totalCards, isRunEnd) {
     const sc = Math.floor(Number(score) || 0);
     const rd = Math.max(1, Math.floor(Number(round) || 1));
@@ -2091,7 +2153,8 @@
       score: sc,
       round: rd,
       cards: cd,
-      finished: !!isRunEnd
+      finished: !!isRunEnd,
+      snapshot: buildRunSnapshot()
     });
     if (res && res.data && res.data.resetRequired && res.data.resetEpoch) {
       applyGlobalRankHardReset(res.data.resetEpoch, false, res.data.seasonId);
@@ -2660,6 +2723,9 @@
     hardResetLocal: function (ep, sid) { applyGlobalRankHardReset(ep, true, sid); },
     canRoll: function () { return run.status === 'active'; },
     getStatus: function () { return run.status; },
-    refreshLeaderboard: loadLeaderboard
+    refreshLeaderboard: loadLeaderboard,
+    getCardById: function (id) {
+      return CARDS.find(function (c) { return c.id === id; }) || null;
+    }
   };
 })();

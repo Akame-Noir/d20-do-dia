@@ -2930,7 +2930,7 @@ body {
 }
 .adm-rogue-inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -3939,3 +3939,82 @@ body {
 }
 
 .app-ver-tag { color: var(--accent, #c2ff00); font-weight: 700; letter-spacing: 0.08em; }
+
+/* ==================== ADM v3.6.0 BAN & ROGUELIKE AUDIT ==================== */
+.adm-ban-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  background: rgba(255, 42, 85, 0.25);
+  color: #ff4d73;
+  border: 1px solid #ff4d73;
+  letter-spacing: 0.06em;
+}
+.adm-user-card.banned {
+  border-color: #ff4d73;
+  background: rgba(255, 42, 85, 0.06);
+}
+.adm-rogue-run-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
+.adm-rogue-run-card summary {
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.adm-rogue-run-card summary::-webkit-details-marker { display: none; }
+.adm-run-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  color: var(--muted);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.adm-deck-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.adm-deck-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+}
+.adm-deck-chip.rarity-prismatic { border-color: #f4c430; color: #ffd966; }
+.adm-deck-chip.rarity-legendary { border-color: #ff8c00; color: #ffb347; }
+.adm-deck-chip.rarity-chaos { border-color: #ff3b5c; color: #ff7a90; }
+.adm-deck-chip.rarity-epic { border-color: #b56bff; color: #d3a6ff; }
+.adm-deck-chip.rarity-rare { border-color: #38bdf8; color: #7dd3fc; }
+.adm-play-list {
+  margin-top: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adm-play-row {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.28);
+  border-left: 2px solid var(--accent);
+  color: var(--text);
+}
+.adm-play-row.is-dead { border-left-color: var(--danger); }
+.adm-play-row.is-d100 { border-left-color: #f4c430; }

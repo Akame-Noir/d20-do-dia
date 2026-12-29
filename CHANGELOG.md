@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.0] - 2026-12-29
+### Anti-Cheat Tolerante a Oscilação de Rede, Ban/Desban & Auditoria Roguelike no ADM
+- **Tolerância a Queda de Internet no Anti-Cheat:** `/api/roguelike/sync-run` agora aceita lacunas de reconexão de até 20 rodadas (`round <= prevRound + 20`) quando o 5G/Wi-Fi oscila no meio da run, registrando apenas um aviso informativo (`ROGUE_RECONNECT_GAP`) sem bloquear o envio legítimo ao Top 10.
+- **Banir e Desbanir Membros no Painel ADM:** Novo sistema de moderação (`POST /api/admin/set-ban`, colunas `banned`, `ban_reason`, `banned_at` no D1) com filtro "Banidos", ocultação automática de contas banidas no Top 10, bloqueio de login/sync e botão de 1 clique para desbanir limpando alertas.
+- **Auditoria Completa de Runs, Cartas e Jogadas no ADM:** Cada sync da run grava snapshot (setor, multiplicador, deck completo de cartas e últimas 20 jogadas com dados rolados, pontos e eventos), exibido no modal de inspeção do ADM com nome e raridade de cada carta.
+- **Edição Completa do Top 10 no ADM:** Corrigido retorno de `rogueBestScore`/`rogueBestRound`/`rogueBestCards` em `GET /api/admin/user` e adicionado campo editável de **Cartas** junto de Pontos e Rodada.
+
+
 ## [3.4.0] - 2026-12-28
 ### Transformação 3D do D100 Prismático
 - **Transformação Irreversível do D20 em D100:** Ativar o D100 trava o botão (sem poder alternar) e dispara uma animação 3D com raios dourados, onda de choque e partículas que transforma o próprio D20 principal no **D100 Prismático** naquela rodada, mantendo o disparo de todos os dados extras e retornando automaticamente ao D20 na rodada seguinte.
@@ -124,6 +132,11 @@
 ### Adicionado
 - **Dreno de Excesso de Vidas (Sobrecarga de Shell):** Acima de **10 Vidas**, cada rolagem drena **+1 Vida extra a cada 4 vidas excedentes** (não reembolsável), impedindo acúmulo infinito e incentivando o gasto tático de vidas.
 - **Terminal de Sangue Expandido (6 opções):** Adicionadas 3 novas ações de alto impacto: **+1 D20 Extra** (`-3 Vidas`), **Imunidade Total a Wipe** na próxima rolagem (`-4 Vidas`) e **+0.5x Permanente** no multiplicador base (`-6 Vidas`), somando-se a Sobrecarga ×2, Forjar Escudo e Cápsula Rara.
+
+## v3.5.3 — Correção Crítica do Compilador Apex (Último Fôlego / Último Suspiro / Vitória)
+- **Correção de `getMaxShields is not defined` (`04-roguelike.js`):** Definida a função `getMaxShields()` que estava ausente e causava erro de execução no último turno do Compilador (Protocolo Último Fôlego com 3/3 escudos), na renderização do banner do turno final e na vitória contra o Compilador Estágio 3 (Apex), travando a rodada e permitindo girar o dado sem efeito.
+- **Persistência Blindada do Boss:** O Compilador agora **nunca** sai da arena enquanto ainda tiver HP e o jogador continuar vivo (inclusive após ativar Último Suspiro, Protocolo Imortal ou Último Fôlego) — só desaparece ao ser destruído (`hp <= 0`) ou ao derrotar o jogador de vez (`dead_boss`).
+- **Auto-Recuperação de Saves Travados:** Runs salvas que ficaram presas no turno final do Compilador na v3.5.2 são recuperadas automaticamente para 1 turno de Morte Súbita ao recarregar.
 
 ## v3.5.2 — Versão do App Sempre Visível no Topo
 - **Badge de Versão no Cabeçalho (`index.html` / `01-main.css`):** Exibição permanente da versão atual (`v3.5.2`) ao lado de `UESC // CICLO 12H` no topo do app (mobile e desktop) para facilitar a conferência imediata após cada deploy.

@@ -145,7 +145,11 @@ async function runRogueMigrations(db) {
     "ALTER TABLE users ADD COLUMN rogue_best_score INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE users ADD COLUMN rogue_best_round INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE users ADD COLUMN rogue_best_cards INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN rogue_updated_at INTEGER NOT NULL DEFAULT 0"
+    "ALTER TABLE users ADD COLUMN rogue_updated_at INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN ban_reason TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE users ADD COLUMN banned_at INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE rogue_runs ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'"
   ];
   for (const sql of migrations) {
     try { await db.prepare(sql).run(); } catch (e) {}
@@ -388,14 +392,14 @@ async function handleApi(request, env, url) {
       let rows;
       try {
         rows = await env.DB.prepare(
-          'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, created_at, updated_at FROM users ORDER BY updated_at DESC'
+          'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, COALESCE(banned, 0) AS banned, COALESCE(ban_reason, "") AS ban_reason, COALESCE(banned_at, 0) AS banned_at, created_at, updated_at FROM users ORDER BY updated_at DESC'
         ).all();
       } catch (e) {
         schemaReady = false;
         await runRogueMigrations(env.DB);
         schemaReady = true;
         rows = await env.DB.prepare(
-          'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, created_at, updated_at FROM users ORDER BY updated_at DESC'
+          'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, COALESCE(banned, 0) AS banned, COALESCE(ban_reason, "") AS ban_reason, COALESCE(banned_at, 0) AS banned_at, created_at, updated_at FROM users ORDER BY updated_at DESC'
         ).all();
       }
       const users = (rows.results || []).map((r) => {
@@ -424,10 +428,9 @@ async function handleApi(request, env, url) {
           rogueUpdatedAt: Number(r.rogue_updated_at || 0),
           flagsCount: flags.length + (paceSuspicious ? 1 : 0),
           paceSuspicious,
-          rogueBestScore: Number(r.rogue_best_score || 0),
-          rogueBestRound: Number(r.rogue_best_round || 0),
-          rogueBestCards: Number(r.rogue_best_cards || 0),
-          rogueUpdatedAt: Number(r.rogue_updated_at || 0),
+          banned: Number(r.banned || 0) === 1,
+          banReason: String(r.ban_reason || ''),
+          bannedAt: Number(r.banned_at || 0),
           createdAt: r.created_at,
           updatedAt: r.updated_at
         };
@@ -441,17 +444,46 @@ async function handleApi(request, env, url) {
       const targetId = Number(url.searchParams.get('id'));
       if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
       const r = await env.DB.prepare(
-        'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, created_at, updated_at FROM users WHERE id = ?'
+        'SELECT id, nick, data_json, flags_json, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, COALESCE(banned, 0) AS banned, COALESCE(ban_reason, "") AS ban_reason, COALESCE(banned_at, 0) AS banned_at, created_at, updated_at FROM users WHERE id = ?'
       ).bind(targetId).first();
       if (!r) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
       const d = sanitizeData(JSON.parse(r.data_json));
       const flags = parseFlags(r.flags_json);
+      let rogueRuns = [];
+      try {
+        const rr = await env.DB.prepare(
+          'SELECT run_id, season_id, last_round, last_score, last_cards, finished, started_at, updated_at, COALESCE(snapshot_json, "{}") AS snapshot_json FROM rogue_runs WHERE user_id = ? ORDER BY updated_at DESC LIMIT 15'
+        ).bind(targetId).all();
+        rogueRuns = (rr.results || []).map((row) => {
+          let snap = {};
+          try { snap = JSON.parse(row.snapshot_json || '{}'); } catch (e) { snap = {}; }
+          return {
+            runId: row.run_id,
+            seasonId: Number(row.season_id || 1),
+            round: Number(row.last_round || 0),
+            score: Number(row.last_score || 0),
+            cardsCount: Number(row.last_cards || 0),
+            finished: Number(row.finished || 0) === 1,
+            startedAt: Number(row.started_at || 0),
+            updatedAt: Number(row.updated_at || 0),
+            snapshot: snap
+          };
+        });
+      } catch (e) { rogueRuns = []; }
       return jsonRes({
         ok: true,
         user: {
           id: r.id,
           nick: r.nick,
           isAdmin: isAdminNick(r.nick, env),
+          banned: Number(r.banned || 0) === 1,
+          banReason: String(r.ban_reason || ''),
+          bannedAt: Number(r.banned_at || 0),
+          rogueBestScore: Number(r.rogue_best_score || 0),
+          rogueBestRound: Number(r.rogue_best_round || 0),
+          rogueBestCards: Number(r.rogue_best_cards || 0),
+          rogueUpdatedAt: Number(r.rogue_updated_at || 0),
+          rogueRuns,
           codexCount: countCodex(d),
           facesCount: Object.keys(d.unlockedPhrases).length,
           unlockedPhrases: d.unlockedPhrases,
@@ -610,6 +642,23 @@ async function handleApi(request, env, url) {
       return jsonRes({ ok: true, rogueBestScore: sc, rogueBestRound: rd, rogueBestCards: cd });
     }
 
+    // POST /api/admin/set-ban (v3.6.0 — Banir / Desbanir membro)
+    if (path === '/api/admin/set-ban' && request.method === 'POST') {
+      const targetId = Number(adminBody.userId);
+      if (!Number.isInteger(targetId) || targetId <= 0) return jsonRes({ error: 'ID inválido.' }, 400);
+      if (targetId === admRow.id) return jsonRes({ error: 'Você não pode banir a própria conta ADM.' }, 400);
+      const shouldBan = adminBody.banned === true;
+      const reason = String(adminBody.reason || '').trim().slice(0, 220);
+      const now = Date.now();
+      await env.DB.prepare(
+        'UPDATE users SET banned = ?, ban_reason = ?, banned_at = ?, updated_at = ? WHERE id = ?'
+      ).bind(shouldBan ? 1 : 0, shouldBan ? (reason || 'Suspenso pelo ADM') : '', shouldBan ? now : 0, now, targetId).run();
+      if (!shouldBan && adminBody.clearFlags === true) {
+        await env.DB.prepare("UPDATE users SET flags_json = '[]' WHERE id = ?").bind(targetId).run();
+      }
+      return jsonRes({ ok: true, banned: shouldBan, banReason: shouldBan ? (reason || 'Suspenso pelo ADM') : '' });
+    }
+
     // POST /api/admin/delete-user
     if (path === '/api/admin/delete-user' && request.method === 'POST') {
       const targetId = Number(adminBody.userId);
@@ -626,7 +675,7 @@ async function handleApi(request, env, url) {
     const runQ = () => env.DB.prepare(
       `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
        FROM users
-       WHERE rogue_best_score > 0
+       WHERE rogue_best_score > 0 AND COALESCE(banned, 0) = 0
        ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
        LIMIT 10`
     ).all();
@@ -765,12 +814,23 @@ async function handleApi(request, env, url) {
     const prevRound = Number(runRow.last_round || 0);
     const prevScore = Number(runRow.last_score || 0);
 
-    // Monotonicity & anti-tamper sanity checks
-    if (round < prevRound || round > prevRound + 1) {
-      await appendFlag(env.DB, session.uid, 'ROGUE_ROUND_JUMP', `Salto inválido de rodada: ${prevRound} -> ${round}`);
+    const userRow = await env.DB.prepare(
+      'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, COALESCE(banned, 0) AS banned, COALESCE(ban_reason, "") AS ban_reason FROM users WHERE id = ?'
+    ).bind(session.uid).first();
+    if (!userRow) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+    if (Number(userRow.banned || 0) === 1) {
+      return jsonRes({ error: 'Conta suspensa pelo ADM' + (userRow.ban_reason ? (': ' + userRow.ban_reason) : '.') }, 403);
+    }
+
+    // Monotonicity & anti-tamper sanity checks (v3.6.0: tolera oscilações de 5G/Wi-Fi até +20 rodadas sem bloquear!)
+    if (round < prevRound || round > prevRound + 20) {
+      await appendFlag(env.DB, session.uid, 'ROGUE_ROUND_JUMP', `Salto extremo de rodada: ${prevRound} -> ${round}`);
       return jsonRes({ error: 'Sequência de rodadas inválida (bloqueado pelo anti-cheat).' }, 403);
     }
-    if (score < prevScore || score > 999999999999 || cards > round + 10) {
+    if (round > prevRound + 1) {
+      await appendFlag(env.DB, session.uid, 'ROGUE_RECONNECT_GAP', `Reconexão de rede aceita: rodada ${prevRound} -> ${round} (pts: ${score.toLocaleString('pt-BR')})`);
+    }
+    if (score < prevScore || score > 999999999999 || cards > round + 25) {
       await appendFlag(env.DB, session.uid, 'ROGUE_SCORE_TAMPER', `Payload inconsistente: rod=${round}, pts=${score}, cartas=${cards}`);
       return jsonRes({ error: 'Pontuação inconsistente detectada (bloqueado pelo anti-cheat).' }, 403);
     }
@@ -778,15 +838,18 @@ async function handleApi(request, env, url) {
       return jsonRes({ error: 'Pontuação inválida na rodada 0.' }, 403);
     }
 
+    let snapshotStr = '{}';
+    if (body.snapshot && typeof body.snapshot === 'object') {
+      try {
+        const rawSnap = JSON.stringify(body.snapshot);
+        if (rawSnap.length <= 24000) snapshotStr = rawSnap;
+      } catch (e) {}
+    }
+
     const now = Date.now();
     await env.DB.prepare(
-      'UPDATE rogue_runs SET last_round = ?, last_score = ?, last_cards = ?, finished = ?, updated_at = ? WHERE run_id = ? AND user_id = ?'
-    ).bind(round, score, cards, finished, now, tokenPayload.runId, session.uid).run();
-
-    const userRow = await env.DB.prepare(
-      'SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards FROM users WHERE id = ?'
-    ).bind(session.uid).first();
-    if (!userRow) return jsonRes({ error: 'Usuário não encontrado.' }, 404);
+      'UPDATE rogue_runs SET last_round = ?, last_score = ?, last_cards = ?, finished = ?, updated_at = ?, snapshot_json = ? WHERE run_id = ? AND user_id = ?'
+    ).bind(round, score, cards, finished, now, snapshotStr, tokenPayload.runId, session.uid).run();
 
     const prevBest = Number(userRow.rogue_best_score || 0);
     const prevBestRound = Number(userRow.rogue_best_round || 0);
@@ -865,6 +928,9 @@ async function handleApi(request, env, url) {
 
     const uid = res.meta && res.meta.last_row_id ? res.meta.last_row_id : null;
     const token = await signSession({ uid, nick, exp: Math.floor(now / 1000) + SESSION_TTL_SEC }, secret);
+    if (Number(row.banned || 0) === 1) {
+      return jsonRes({ error: 'Conta suspensa pelo ADM' + (row.ban_reason ? (': ' + row.ban_reason) : '.') }, 403);
+    }
     await clearFailures(env.DB, rlKey);
 
     return jsonRes(
@@ -885,7 +951,7 @@ async function handleApi(request, env, url) {
     const rl = await checkRateLimit(env.DB, rlKey);
     if (rl.blocked) return jsonRes({ error: `Muitas tentativas erradas. Aguarde ${rl.minsLeft} min.` }, 429);
 
-    const row = await env.DB.prepare('SELECT id, nick, pass_hash, pass_salt, data_json FROM users WHERE nick_key = ?').bind(nickKey).first();
+    const row = await env.DB.prepare('SELECT id, nick, pass_hash, pass_salt, data_json, COALESCE(banned, 0) AS banned, COALESCE(ban_reason, "") AS ban_reason FROM users WHERE nick_key = ?').bind(nickKey).first();
     if (!row) {
       await recordFailure(env.DB, rlKey);
       return jsonRes({ error: 'Nick ou senha incorretos.' }, 401);

@@ -1922,6 +1922,7 @@
     let list = admUsersCache.filter(function (u) {
       if (q && u.nick.toLowerCase().indexOf(q) === -1) return false;
       if (admFilter === 'flagged') return u.flagsCount > 0;
+      if (admFilter === 'banned') return !!u.banned;
       return true;
     });
     if (admFilter === 'top') list = list.slice(0, 10);
@@ -1933,18 +1934,24 @@
 
     listEl.innerHTML = list.map(function (u, idx) {
       const pct = Math.min(100, Math.round((u.codexCount / 400) * 100));
-      const badge = u.flagsCount > 0
-        ? '<span class="adm-flag-pill">ALERTA (' + u.flagsCount + ')</span>'
-        : '<span class="adm-ok-pill">LIMPO</span>';
+      const badge = u.banned
+        ? '<span class="adm-ban-pill">BANIDO</span>'
+        : (u.flagsCount > 0
+            ? '<span class="adm-flag-pill">ALERTA (' + u.flagsCount + ')</span>'
+            : '<span class="adm-ok-pill">LIMPO</span>');
+      const cardCls = 'adm-user-card' + (u.banned ? ' banned' : (u.flagsCount > 0 ? ' flagged' : ''));
+      const rTxt = Number(u.rogueBestScore || 0) > 0
+        ? (' · TOP10 ' + Number(u.rogueBestScore).toLocaleString('pt-BR'))
+        : '';
       return (
-        '<div class="adm-user-card' + (u.flagsCount > 0 ? ' flagged' : '') + '">' +
+        '<div class="' + cardCls + '">' +
           '<div class="adm-user-top">' +
             '<div class="adm-user-nick"><span class="adm-rank-tag">#' + (idx + 1) + '</span>@' + u.nick + (u.isAdmin ? ' [ADM]' : '') + '</div>' +
             badge +
           '</div>' +
           '<div class="adm-prog-track"><div class="adm-prog-fill" style="width:' + pct + '%"></div></div>' +
           '<div class="adm-user-meta">' +
-            '<span>CODEX ' + u.codexCount + '/400 · ' + u.facesCount + '/20 FACES · ' + u.verifiedRolls + ' VERIF.</span>' +
+            '<span>CODEX ' + u.codexCount + '/400 · ' + u.facesCount + '/20 FACES' + rTxt + '</span>' +
             '<button type="button" class="icon-btn" data-adm-inspect="' + u.id + '">GERENCIAR</button>' +
           '</div>' +
         '</div>'
@@ -1994,6 +2001,7 @@
     const rLine = document.getElementById('admRogueCurrentLine');
     const rScIn = document.getElementById('admRogueScoreInput');
     const rRdIn = document.getElementById('admRogueRoundInput');
+    const rCdIn = document.getElementById('admRogueCardsInput');
     if (rLine) {
       rLine.textContent = rScore > 0
         ? ('REGISTRADO NO TOP 10: ' + rScore.toLocaleString('pt-BR') + ' PTS · RODADA ' + rRound + ' · ' + rCards + ' CARTAS')
@@ -2001,6 +2009,96 @@
     }
     if (rScIn) rScIn.value = String(rScore);
     if (rRdIn) rRdIn.value = String(rRound);
+    if (rCdIn) rCdIn.value = String(rCards);
+
+    // Ban / Unban box
+    const banStatusEl = document.getElementById('admBanStatusLine');
+    const banReasonIn = document.getElementById('admBanReasonInput');
+    const banBtn = document.getElementById('admBanUserBtn');
+    const unbanBtn = document.getElementById('admUnbanUserBtn');
+    if (banStatusEl && banBtn && unbanBtn) {
+      if (u.banned) {
+        const bDate = u.bannedAt ? new Date(u.bannedAt).toLocaleString('pt-BR') : '';
+        banStatusEl.textContent = 'STATUS: BANIDO' + (u.banReason ? (' — ' + u.banReason) : '') + (bDate ? (' (' + bDate + ')') : '');
+        banStatusEl.style.color = '#ff4d73';
+        if (banReasonIn) banReasonIn.value = u.banReason || '';
+        banBtn.style.display = 'none';
+        unbanBtn.style.display = '';
+      } else {
+        banStatusEl.textContent = 'STATUS: CONTA ATIVA (LIBERADA NO APP E NO TOP 10)';
+        banStatusEl.style.color = '';
+        if (banReasonIn) banReasonIn.value = '';
+        banBtn.style.display = u.isAdmin ? 'none' : '';
+        unbanBtn.style.display = 'none';
+      }
+    }
+
+    // Roguelike Runs, Cards & Plays Audit box
+    const rogueAuditEl = document.getElementById('admRogueAuditBox');
+    if (rogueAuditEl) {
+      const runs = Array.isArray(u.rogueRuns) ? u.rogueRuns : [];
+      if (runs.length === 0) {
+        rogueAuditEl.innerHTML = '<div class="setting-desc">Nenhuma run Roguelike sincronizada ainda para este jogador.</div>';
+      } else {
+        const escHtml = function (s) {
+          return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        };
+        rogueAuditEl.innerHTML = runs.map(function (rn, rIdx) {
+          const snap = rn.snapshot || {};
+          const dt = rn.updatedAt ? new Date(rn.updatedAt).toLocaleString('pt-BR') : '—';
+          const stLabel = rn.finished ? 'FINALIZADA' : 'EM ANDAMENTO';
+          const multTxt = snap.mult ? (' · ' + snap.mult + 'x') : '';
+          const secTxt = snap.sector ? ('SETOR ' + snap.sector + ' · ') : '';
+          const cardsObj = snap.cards && typeof snap.cards === 'object' ? snap.cards : {};
+          const cardEntries = Object.keys(cardsObj).map(function (cid) {
+            const meta = (window.D20Roguelike && window.D20Roguelike.getCardById) ? window.D20Roguelike.getCardById(cid) : null;
+            return {
+              id: cid,
+              qty: Number(cardsObj[cid] || 0),
+              name: meta ? meta.name : cid,
+              rarity: meta ? meta.rarity : 'common'
+            };
+          }).filter(function (c) { return c.qty > 0; }).sort(function (a, b) { return b.qty - a.qty; });
+
+          const deckHtml = cardEntries.length > 0
+            ? ('<div class="adm-deck-wrap">' + cardEntries.map(function (c) {
+                return '<span class="adm-deck-chip rarity-' + escHtml(c.rarity) + '">' + c.qty + '× ' + escHtml(c.name) + '</span>';
+              }).join('') + '</div>')
+            : '<div class="setting-desc" style="margin-top:4px;">Sem snapshot detalhado de cartas nesta run (run anterior à v3.6.0).</div>';
+
+          const plays = Array.isArray(snap.recentHistory) ? snap.recentHistory.slice().reverse() : [];
+          const playsHtml = plays.length > 0
+            ? ('<div class="adm-play-list">' + plays.map(function (pl) {
+                const isDead = String(pl.st || '').indexOf('dead') === 0;
+                const isD100 = pl.st === 'd100';
+                const rowCls = 'adm-play-row' + (isDead ? ' is-dead' : (isD100 ? ' is-d100' : ''));
+                const evStr = (Array.isArray(pl.ev) && pl.ev.length > 0) ? (' · ' + escHtml(pl.ev.join(' | '))) : '';
+                return '<div class="' + rowCls + '">R' + Number(pl.r || 0) + ' (S' + Number(pl.s || 1) + ') · ' +
+                  escHtml(pl.d || '—') + ' → +' + Number(pl.pts || 0).toLocaleString('pt-BR') + ' PTS (' + Number(pl.m || 1) + 'x)' + evStr + '</div>';
+              }).join('') + '</div>')
+            : '<div class="setting-desc" style="margin-top:4px;">Sem log de jogadas gravado nesta run.</div>';
+
+          return (
+            '<details class="adm-rogue-run-card"' + (rIdx === 0 ? ' open' : '') + '>' +
+              '<summary>' +
+                '<span>#' + (rIdx + 1) + ' · ' + Number(rn.score || 0).toLocaleString('pt-BR') + ' PTS · ROD ' + Number(rn.round || 0) + ' · ' + Number(rn.cardsCount || 0) + ' CARTAS</span>' +
+                '<span style="color:var(--muted);">' + stLabel + '</span>' +
+              '</summary>' +
+              '<div class="adm-run-sub">' +
+                secTxt + 'TEMP ' + Number(rn.seasonId || 1) + multTxt +
+                (snap.bossesDefeated ? (' · ' + snap.bossesDefeated + ' CHEFES') : '') +
+                (snap.compilersDefeated ? (' · ' + snap.compilersDefeated + ' COMPILADORES') : '') +
+                ' · ' + dt +
+              '</div>' +
+              '<div style="font-size:0.65rem;color:var(--muted);margin-top:6px;">DECK (' + cardEntries.length + ' TIPOS):</div>' +
+              deckHtml +
+              '<div style="font-size:0.65rem;color:var(--muted);margin-top:8px;">ÚLTIMAS JOGADAS (' + plays.length + '):</div>' +
+              playsHtml +
+            '</details>'
+          );
+        }).join('');
+      }
+    }
 
     const flagsBox = document.getElementById('admUserFlagsBox');
     const flags = Array.isArray(u.flags) ? u.flags : [];
@@ -2185,15 +2283,18 @@
       if (!admSelectedUser) return;
       const sc = Math.max(0, Math.floor(Number(document.getElementById('admRogueScoreInput').value) || 0));
       const rd = Math.max(0, Math.floor(Number(document.getElementById('admRogueRoundInput').value) || 0));
-      const cd = Number(admSelectedUser.rogueBestCards || 0);
+      const cdEl = document.getElementById('admRogueCardsInput');
+      const cd = cdEl ? Math.max(0, Math.floor(Number(cdEl.value) || 0)) : Number(admSelectedUser.rogueBestCards || 0);
       if (cloudState.mode === 'preview') {
         admSelectedUser.rogueBestScore = sc;
         admSelectedUser.rogueBestRound = rd;
+        admSelectedUser.rogueBestCards = cd;
       } else {
         const res = await apiRequest('/api/admin/set-roguelike', 'POST', { userId: admSelectedUser.id, score: sc, round: rd, cards: cd });
         if (!res.ok || !res.data || !res.data.ok) { showToast('ERRO AO SALVAR PONTUAÇÃO'); return; }
         admSelectedUser.rogueBestScore = res.data.rogueBestScore;
         admSelectedUser.rogueBestRound = res.data.rogueBestRound;
+        admSelectedUser.rogueBestCards = res.data.rogueBestCards;
       }
       renderAdminUserModal();
       loadAdminUsers();
@@ -2230,6 +2331,58 @@
       loadAdminUsers();
       if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) window.D20Roguelike.refreshLeaderboard();
       showToast('PONTUAÇÃO DE @' + admSelectedUser.nick + ' REMOVIDA DO TOP 10!');
+    });
+  }
+
+  const admBanUserBtn = document.getElementById('admBanUserBtn');
+  const admUnbanUserBtn = document.getElementById('admUnbanUserBtn');
+  async function handleAdmSetBan(shouldBan) {
+    if (!admSelectedUser) return;
+    const reasonEl = document.getElementById('admBanReasonInput');
+    const reason = reasonEl ? String(reasonEl.value || '').trim() : '';
+    if (cloudState.mode === 'preview') {
+      admSelectedUser.banned = shouldBan;
+      admSelectedUser.banReason = shouldBan ? (reason || 'Suspenso pelo ADM') : '';
+      admSelectedUser.bannedAt = shouldBan ? Date.now() : 0;
+      if (!shouldBan) { admSelectedUser.flags = []; admSelectedUser.flagsCount = 0; }
+    } else {
+      const res = await apiRequest('/api/admin/set-ban', 'POST', {
+        userId: admSelectedUser.id,
+        banned: shouldBan,
+        reason: reason,
+        clearFlags: !shouldBan
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        showToast((res && res.data && res.data.error) || 'ERRO AO ATUALIZAR BANIMENTO');
+        return;
+      }
+      admSelectedUser.banned = !!res.data.banned;
+      admSelectedUser.banReason = res.data.banReason || '';
+      admSelectedUser.bannedAt = shouldBan ? Date.now() : 0;
+      if (!shouldBan) admSelectedUser.flags = [];
+    }
+    renderAdminUserModal();
+    loadAdminUsers();
+    if (window.D20Roguelike && window.D20Roguelike.refreshLeaderboard) window.D20Roguelike.refreshLeaderboard();
+    showToast(shouldBan ? ('@' + admSelectedUser.nick + ' BANIDO!') : ('@' + admSelectedUser.nick + ' DESBANIDO E LIBERADO!'));
+  }
+  if (admBanUserBtn) {
+    let confirmBan = false;
+    admBanUserBtn.addEventListener('click', function () {
+      if (!confirmBan) {
+        confirmBan = true;
+        admBanUserBtn.textContent = 'CONFIRMAR BANIMENTO?';
+        setTimeout(function () { confirmBan = false; admBanUserBtn.textContent = 'BANIR MEMBRO'; }, 3200);
+        return;
+      }
+      confirmBan = false;
+      admBanUserBtn.textContent = 'BANIR MEMBRO';
+      handleAdmSetBan(true);
+    });
+  }
+  if (admUnbanUserBtn) {
+    admUnbanUserBtn.addEventListener('click', function () {
+      handleAdmSetBan(false);
     });
   }
 

@@ -24,7 +24,7 @@
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <span class="brand-title">PROTOCOLO D20</span>
-          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v3.5.2</span></span>
+          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v3.6.0</span></span>
         </div>
       </div>
       <div class="topbar-right">
@@ -621,6 +621,7 @@
         <div class="filter-row" id="admFilters">
           <button type="button" class="filter-pill active" data-adm-filter="all">Todos</button>
           <button type="button" class="filter-pill" data-adm-filter="flagged">Suspeitos</button>
+          <button type="button" class="filter-pill" data-adm-filter="banned">Banidos</button>
           <button type="button" class="filter-pill" data-adm-filter="top">Top 10</button>
         </div>
 
@@ -862,10 +863,21 @@
         <div class="adm-rogue-inputs">
           <input type="number" id="admRogueScoreInput" class="adm-num-input" min="0" placeholder="Pontos">
           <input type="number" id="admRogueRoundInput" class="adm-num-input" min="0" placeholder="Rodada">
+          <input type="number" id="admRogueCardsInput" class="adm-num-input" min="0" placeholder="Cartas">
         </div>
         <div class="adm-rogue-actions">
           <button type="button" class="btn btn-secondary" id="admSaveRogueBtn">SALVAR PONTUAÇÃO</button>
           <button type="button" class="btn btn-danger" id="admResetRogueBtn">APAGAR DO TOP 10</button>
+        </div>
+      </div>
+
+      <div class="adm-rogue-box" id="admBanBox" style="margin-top: 10px;">
+        <div class="group-label" style="margin-top:0; margin-bottom:6px;">Moderação // Banir ou Desbanir Membro</div>
+        <div id="admBanStatusLine" class="setting-desc" style="margin-bottom:8px;">STATUS: CONTA ATIVA</div>
+        <input type="text" id="admBanReasonInput" class="adm-num-input" placeholder="Motivo do banimento (opcional)" autocomplete="off" style="margin-bottom:8px;" />
+        <div class="adm-rogue-actions">
+          <button type="button" class="btn btn-danger" id="admBanUserBtn">BANIR MEMBRO</button>
+          <button type="button" class="btn btn-primary" id="admUnbanUserBtn" style="display:none;">DESBANIR & LIMPAR ALERTAS</button>
         </div>
       </div>
 
@@ -885,7 +897,10 @@
       <div class="faces-grid" id="admFacesGrid" style="margin-bottom: 10px;"></div>
       <div id="admFaceDetailBox" style="margin-bottom: 14px;"></div>
 
-      <div class="group-label">Auditoria das últimas rolagens</div>
+      <div class="group-label">Auditoria Roguelike // Runs, Cartas &amp; Jogadas</div>
+      <div id="admRogueAuditBox" style="margin-bottom: 14px;"></div>
+
+      <div class="group-label">Auditoria das últimas rolagens (Diário / Livre)</div>
       <div id="admAuditList" style="max-height: 150px; overflow-y: auto; margin-bottom: 14px;"></div>
 
       <div style="display:flex; flex-direction:column; gap:8px;">
