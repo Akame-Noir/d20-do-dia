@@ -615,9 +615,9 @@
     const wipeNeeded = (boss.isDurandal && boss.phase === 2) ? 2 : 3;
     if ((boss.wipeCharge || 0) >= wipeNeeded) return 'wipe_final';
     const pool = (boss.isDurandal && boss.phase === 2)
-      ? ['rampant_collapse', 'dual_d20', 'parry_orbital', 'wipe_charge', 'rampant_collapse', 'wipe_charge', 'attack']
+      ? ['rampant_collapse', 'wipe_charge', 'dual_d20', 'parry_orbital', 'wipe_charge', 'rampant_collapse', 'wipe_charge', 'attack']
       : (boss.isDurandal
-        ? ['dual_d20', 'parry_orbital', 'defend', 'wipe_charge', 'attack']
+        ? ['dual_d20', 'wipe_charge', 'parry_orbital', 'defend', 'wipe_charge', 'attack']
         : ['attack', 'defend', 'dual_d20', 'parry_orbital', 'wipe_charge']);
     let chosen = pool[Math.floor(Math.random() * pool.length)];
     if (chosen === boss.lastIntent) {
@@ -662,7 +662,7 @@
     }
 
     // Alvo de turnos equilibrado por profundidade do setor (S3 ~2.6 turnos -> S27 ~4.4 turnos; Durandal S30 ~5.5 turnos)
-    const targetTurns = isDurandal ? 5.5 : (2.4 + (nextSec / 30) * 2.2);
+    const targetTurns = isDurandal ? 6.8 : (2.4 + (nextSec / 30) * 2.2);
     const minFloor = isDurandal ? 12000 : Math.max(450, nextSec * 180);
     return Math.max(minFloor, Math.round(blendedDps * targetTurns));
   }
@@ -689,7 +689,7 @@
           ? 'SEM LIMITE DE TURNOS · IA RAMPANTE COM DUPLO D20, PARRY ORBITAL, DEFESA E WIPE FINAL (0/3→3/3). VITÓRIA DESBLOQUEIA O TÍTULO CRYO RUNNER!'
           : 'SEM LIMITE DE TURNOS · ESCOLHE ATAQUE, DEFESA, PARRY, DUPLO D20 E CARGA DE WIPE FINAL. DROP: +40 ₵ & +1 FRAGMENTO!',
         phase: 1,
-        wipeMax: 3,
+        wipeMax: isDurandal ? 2 : 3,
         hp: hp,
         maxHp: hp,
         wipeCharge: 0,
@@ -1649,9 +1649,10 @@
         if (usedParry || usedReroll || d100Active) {
           dmg = Math.round(dmg * 1.4);
           events.push({ icon: 'shield', text: 'CONTRA-PARRY PERFEITO! +40% DANO NO CHEFE!', kind: 'good' });
-        } else if (!hasContainmentKey || (activeBoss.isDurandal && activeBoss.phase === 2)) {
-          const pierced = hasContainmentKey && activeBoss.isDurandal && activeBoss.phase === 2;
-          const refDmg = pierced ? 3 : ((activeBoss.isDurandal && activeBoss.phase === 2) ? 6 : (activeBoss.isDurandal ? 4 : 3));
+        } else if (!hasContainmentKey || activeBoss.isDurandal) {
+          const isP2 = activeBoss.isDurandal && activeBoss.phase === 2;
+          const pierced = hasContainmentKey && activeBoss.isDurandal;
+          const refDmg = pierced ? (isP2 ? 3 : 2) : (isP2 ? 6 : (activeBoss.isDurandal ? 5 : 3));
           run.lives = Math.max(0, run.lives - refDmg);
           events.push({ icon: 'chaos', text: (pierced ? 'PARRY ORBITAL PERFUROU CHAVE DE CONTENÇÃO: -' : 'PARRY ORBITAL DO CHEFE REFLETIU -') + refDmg + ' VIDAS!', kind: 'danger' });
         }
@@ -1666,11 +1667,18 @@
         }
         if (playerWonDual) {
           events.push({ icon: 'target', text: 'VENCEU DUPLO D20 [' + er1 + ' & ' + er2 + '] DO CHEFE!', kind: 'good' });
-        } else if (!hasContainmentKey || (activeBoss.isDurandal && activeBoss.phase === 2)) {
-          const pierced = hasContainmentKey && activeBoss.isDurandal && activeBoss.phase === 2;
-          const dLoss = pierced ? 4 : ((activeBoss.isDurandal && activeBoss.phase === 2) ? 7 : (activeBoss.isDurandal ? 5 : 3));
+        } else if (!hasContainmentKey || activeBoss.isDurandal) {
+          const isP2 = activeBoss.isDurandal && activeBoss.phase === 2;
+          const pierced = hasContainmentKey && activeBoss.isDurandal;
+          const dLoss = pierced ? (isP2 ? 4 : 2) : (isP2 ? 7 : (activeBoss.isDurandal ? 6 : 3));
           run.lives = Math.max(0, run.lives - dLoss);
-          events.push({ icon: 'chaos', text: 'DUPLO D20 HOSTIL [' + er1 + ' & ' + er2 + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'VENCEU: -') + dLoss + ' VIDAS!', kind: 'danger' });
+          let extraWipeTxt = '';
+          if (isP2) {
+            const wMax = activeBoss.wipeMax || 2;
+            activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
+            extraWipeTxt = ' (+1 WIPE ' + activeBoss.wipeCharge + '/' + wMax + ')';
+          }
+          events.push({ icon: 'chaos', text: 'DUPLO D20 HOSTIL [' + er1 + ' & ' + er2 + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'VENCEU: -') + dLoss + ' VIDAS' + extraWipeTxt + '!', kind: 'danger' });
         }
       } else if (intent === 'rampant_collapse') {
         triggerRampantCollapseOverlay();
@@ -1687,11 +1695,14 @@
         } else {
           run.lives = Math.max(0, run.lives - 7);
           if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
-          events.push({ icon: 'chaos', text: '☄ COLAPSO RAMPANTE [' + er1 + ' & ' + er2 + '] ' + (hasContainmentKey ? 'DESTRUIU A CHAVE DE CONTENÇÃO: ' : 'ACERTOU: ') + '-7 VIDAS & -1 ESCUDO!', kind: 'danger' });
+          const wMax = activeBoss.wipeMax || 2;
+          activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
+          events.push({ icon: 'chaos', text: '☄ COLAPSO RAMPANTE [' + er1 + ' & ' + er2 + '] ' + (hasContainmentKey ? 'DESTRUIU A CHAVE DE CONTENÇÃO: ' : 'ACERTOU: ') + '-7 VIDAS, -1 ESCUDO & +1 WIPE (' + activeBoss.wipeCharge + '/' + wMax + ')!', kind: 'danger' });
         }
       } else if (intent === 'wipe_charge') {
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('wipe_charge');
-        if (isHighCrit || dmg >= Math.round(activeBoss.maxHp * 0.28)) {
+        const canBreakWipe = activeBoss.isDurandal ? (mainVal === 20 || d100Active) : (isHighCrit || dmg >= Math.round(activeBoss.maxHp * 0.28));
+        if (canBreakWipe) {
           activeBoss.wipeCharge = Math.max(0, (activeBoss.wipeCharge || 0) - 1);
           events.push({ icon: 'target', text: 'CARGA DE WIPE INTERROMPIDA! (-1 CARGA)', kind: 'good' });
         } else {
@@ -1719,9 +1730,10 @@
         if (bridge && bridge.spawnEnemyDie3D) {
           bridge.spawnEnemyDie3D('compiler', er, { playerWon: wonAtk });
         }
-        if (!wonAtk && (!hasContainmentKey || (activeBoss.isDurandal && activeBoss.phase === 2))) {
-          const pierced = hasContainmentKey && activeBoss.isDurandal && activeBoss.phase === 2;
-          const aLoss = pierced ? 3 : ((activeBoss.isDurandal && activeBoss.phase === 2) ? 6 : (activeBoss.isDurandal ? 4 : 2));
+        if (!wonAtk && (!hasContainmentKey || activeBoss.isDurandal)) {
+          const isP2 = activeBoss.isDurandal && activeBoss.phase === 2;
+          const pierced = hasContainmentKey && activeBoss.isDurandal;
+          const aLoss = pierced ? (isP2 ? 3 : 2) : (isP2 ? 6 : (activeBoss.isDurandal ? 5 : 2));
           run.lives = Math.max(0, run.lives - aLoss);
           events.push({ icon: 'chaos', text: 'ATAQUE D20 [' + er + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'DO CHEFE: -') + aLoss + ' VIDAS!', kind: 'danger' });
         }

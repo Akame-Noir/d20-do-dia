@@ -1,5 +1,9 @@
 ## v4.3.0 (2026-12-30)
 
+## v4.3.4 — World First Contest Hardcore (Fase 1 Mais Letal & Wipe Final Constante)
+- **Fase 1 Mais Exigente:** HP de Durandal Fase 1 elevado (`6.8×` DPS base), dano aumentado (`-6` no Duplo D20, `-5` em Parry Orbital/Ataque Direto), e perfuração leve da Chave de Contenção (`-2 vidas`) já na Fase 1.
+- **Wipe Final Constante nas 2 Fases:** `wipeMax = 2` desde a Fase 1, maior frequência de `wipe_charge` na Fase 1 e Fase 2, interrupção de carga de Wipe no Durandal restrita a **Crítico 20 natural ou D100**, e `+1 carga` imediata de Wipe quando o jogador perde para **Colapso Rampante** ou **Duplo D20 Hostil (Fase 2)**.
+
 ## v4.3.3 — Calibragem Contest World First da Fase 2 de Durandal
 - **Transição Mais Tensa:** Cura ao derrotar a Fase 1 reduzida de `+20 vidas` para `+10 vidas` (mantendo `+1 escudo`).
 - **Durandal Fase 2 Mais Robusto:** HP da Fase 2 ampliado de `+45%` para `+85%` sobre o HP da Fase 1.
