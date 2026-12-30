@@ -597,7 +597,7 @@
       void arena.offsetWidth;
       arena.classList.add('compiler-wipe-flash');
     }
-    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt();
+    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt(); triggerBossLaserBlast();
     if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
     setTimeout(function () {
       overlay.classList.remove('final-attack', 'survive-laser');
@@ -838,23 +838,35 @@
     if (arena) {
       arena.classList.toggle('boss-sentinel', !!(activeBoss && activeBoss.kind === 'sentinel'));
       arena.classList.toggle('boss-vigia', !!(activeBoss && activeBoss.kind === 'vigia'));
-      arena.classList.toggle('boss-compiler', !!(activeBoss && activeBoss.kind === 'compiler'));
+      arena.classList.toggle('boss-compiler', !!(activeBoss && (activeBoss.kind === 'compiler' || activeBoss.kind === 'superboss')));
     }
     if (compOverlay) {
-      const showComp = !!(activeBoss && activeBoss.kind === 'compiler');
+      const isSuper = !!(activeBoss && activeBoss.kind === 'superboss');
+      const isDur = !!(isSuper && activeBoss.isDurandal);
+      const showComp = !!(activeBoss && (activeBoss.kind === 'compiler' || isSuper));
       compOverlay.classList.toggle('active', showComp);
+      compOverlay.classList.toggle('is-superboss', isSuper);
+      compOverlay.classList.toggle('is-durandal', isDur);
+      const compUnitEl = document.getElementById('rogueCompilerUnit');
+      const durUnitEl = document.getElementById('rogueDurandalUnit');
+      if (compUnitEl) compUnitEl.style.display = isDur ? 'none' : '';
+      if (durUnitEl) durUnitEl.style.display = isDur ? '' : 'none';
       if (showComp) {
         compOverlay.classList.remove('defeated');
-        const stNum = Number(activeBoss.stage || 1);
+        const stNum = Number(activeBoss.stage || (isDur ? 3 : 2));
         compOverlay.setAttribute('data-stage', String(stNum));
-        const turnNum = (activeBoss.maxTurns - activeBoss.turnsLeft) + 1;
+        const turnNum = isSuper ? (activeBoss.wipeCharge || 0) : ((activeBoss.maxTurns - activeBoss.turnsLeft) + 1);
         const tagEl = document.getElementById('rogueCompilerTag');
         const turnEl = document.getElementById('rogueCompilerTurn');
         const fillEl = document.getElementById('rogueCompilerHpFill');
         const txtEl = document.getElementById('rogueCompilerHpTxt');
         const segEl = document.getElementById('rogueCompilerSegTicks');
         const pct = Math.max(0, Math.min(100, Math.round((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100)));
-        if (tagEl) tagEl.textContent = activeBoss.stageTag || ('ESTÁGIO ' + stNum + ' // COMPILADOR DA UESC');
+        if (tagEl) {
+          tagEl.textContent = isDur
+            ? 'CHEFE FINAL // DURANDAL · CRYO ARCHIVE'
+            : (isSuper ? ('SUPER CHEFE // SETOR ' + (activeBoss.sector || '') + ' · ' + (activeBoss.name || '')) : (activeBoss.stageTag || ('ESTÁGIO ' + stNum + ' // COMPILADOR DA UESC')));
+        }
         if (turnEl) turnEl.textContent = (activeBoss.suddenDeathUsed ? 'MORTE SÚBITA ' : 'TURNO ') + turnNum + '/' + activeBoss.maxTurns;
         if (fillEl) fillEl.style.width = pct + '%';
         if (txtEl) txtEl.textContent = 'HP ' + Math.max(0, activeBoss.hp).toLocaleString('pt-BR') + ' / ' + activeBoss.maxHp.toLocaleString('pt-BR');
@@ -2655,11 +2667,24 @@
     return '<div class="shop-icon-stage is-gold"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="26" ry="11" fill="none" stroke="#ffd700" stroke-width="1.8" transform="rotate(-22 32 32)"/><circle cx="32" cy="32" r="16" fill="rgba(244,196,48,0.25)" stroke="#ffd700" stroke-width="2.4"/><text x="32" y="36" text-anchor="middle" fill="#fff3b0" font-family="Barlow Condensed,sans-serif" font-size="13" font-weight="800">D100</text></svg></div>';
   }
 
+  function triggerBossLaserBlast() {
+    const compOverlay = document.getElementById('rogueCompilerOverlay');
+    if (!compOverlay) return;
+    compOverlay.classList.remove('laser-firing');
+    void compOverlay.offsetWidth;
+    compOverlay.classList.add('laser-firing');
+    clearTimeout(compOverlay._laserT);
+    compOverlay._laserT = setTimeout(function () {
+      compOverlay.classList.remove('laser-firing');
+    }, 1100);
+  }
+
   function triggerDurandalWipeOverlay(intercepted) {
+    triggerBossLaserBlast();
     const ov = document.getElementById('durandalWipeOverlay');
     const bn = document.getElementById('durandalWipeBanner');
     if (bridge && bridge.playDurandalWipe3D) bridge.playDurandalWipe3D(intercepted, 0);
-    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt();
+    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt(); triggerBossLaserBlast();
     if (bridge && bridge.triggerGlitch) bridge.triggerGlitch(intercepted ? 'crit' : 'fail');
     if (!ov) return;
     if (bn) bn.textContent = intercepted

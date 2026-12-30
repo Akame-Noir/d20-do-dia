@@ -4212,3 +4212,74 @@ body {
     text-align: center;
   }
 }
+
+
+/* Descida do Durandal & Super Chefes na Arena + Laser de Wipe */
+.rogue-compiler-overlay.is-durandal .rco-hud {
+  color: #e4ff8a;
+  background: rgba(8, 16, 14, 0.88);
+  border-color: rgba(198, 255, 0, 0.65);
+  box-shadow: 0 0 14px rgba(198, 255, 0, 0.18);
+}
+.rogue-compiler-overlay.is-durandal .rco-turn {
+  background: #c6ff00;
+  color: #070a0b;
+}
+.rogue-compiler-overlay.is-durandal .rco-hp-wrap {
+  background: rgba(8, 14, 16, 0.88);
+  border-color: rgba(56, 189, 248, 0.52);
+}
+.rogue-compiler-overlay.is-durandal .rco-hp-fill {
+  background: linear-gradient(90deg, #c6ff00, #38bdf8);
+  box-shadow: 0 0 12px rgba(198, 255, 0, 0.72);
+}
+.rogue-compiler-overlay.is-durandal .rco-hp-txt {
+  color: #d8f8ff;
+}
+.rogue-compiler-overlay.is-superboss:not(.is-durandal) .rco-hud {
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+}
+.rogue-compiler-overlay.is-superboss:not(.is-durandal) .rco-hp-fill {
+  background: linear-gradient(90deg, #f59e0b, #ff2e55);
+}
+.rco-durandal-svg {
+  width: 128px;
+  height: 112px;
+  filter: drop-shadow(0 0 18px rgba(198, 255, 0, 0.58)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.42));
+}
+.rco-orbital-laser {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  width: 0;
+  height: calc(100% - 68px);
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(255, 46, 85, 0.95), #fff, rgba(255, 46, 85, 0.95), transparent);
+  box-shadow: 0 0 32px rgba(255, 46, 85, 0.95), 0 0 64px rgba(255, 123, 0, 0.65);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+.rogue-compiler-overlay.is-durandal .rco-orbital-laser {
+  background: linear-gradient(90deg, transparent, rgba(198, 255, 0, 0.95), #fff, rgba(56, 189, 248, 0.95), transparent);
+  box-shadow: 0 0 34px rgba(198, 255, 0, 0.95), 0 0 64px rgba(56, 189, 248, 0.72);
+}
+.rogue-compiler-overlay.laser-firing .rco-orbital-laser {
+  animation: rcoLaserBlast 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes rcoLaserBlast {
+  0% { width: 4px; opacity: 0.2; }
+  18% { width: 52px; opacity: 1; }
+  62% { width: 34px; opacity: 0.96; }
+  100% { width: 0; opacity: 0; }
+}
+
+
+.rco-durandal-sprite {
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 18px rgba(198, 255, 0, 0.55)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+}

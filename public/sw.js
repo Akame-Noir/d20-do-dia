@@ -1,4 +1,4 @@
-const CACHE_NAME = 'd20-uesc-v4.1.0';
+const CACHE_NAME = 'd20-uesc-v4.1.2';
 const ASSETS = [
   '/',
   '/index.html',

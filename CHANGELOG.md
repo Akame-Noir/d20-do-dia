@@ -1,3 +1,10 @@
+## v4.1.2 (2026-12-30)
+- **Sprite Fiel do DURANDAL (Fundo Transparente):** substituído o SVG provisório por sprite de alta definição fiel à estética Marathon (silhueta cibernética esguia e angular, capa/cabos esfarrapados, lança energética verde-ácido, cabeça losango flutuante e coroa de 7 segmentos), descendo sobre a mesa 3D.
+- **Compilador S'pht Original com 3 Evoluções:** preservado integralmente o sprite detalhado original do Compilador com evolução visual de Estágio 1 (Base), Estágio 2 (Asas + Orbes) e Estágio 3 (Apex) no jogo e no Laboratório 3D.
+
+## v4.1.1 (2026-12-30)
+- **Descida Física na Arena 3D para Compilador, Super Chefes e DURANDAL:** corrigido o gatilho do overlay da arena para que todos os Super Chefes e o **Durandal** (com unidade exclusiva Marathon halftone + halo giratório de 7 segmentos) desçam visualmente sobre a mesa de dados 3D com barra de HP, contador `WIPE X/3` e feixe orbital de laser nas animações de Wipe.
+
 ## v4.1.0 (2026-12-30)
 - **Trilha Sonora Dinâmica Nativa (1B + 2B + 3A) com Crossfade Automático:**
   - **Roguelike Base (`1B` — Evolução por Zona do Marathon, 112 BPM):** muda automaticamente de textura conforme o setor atual (*Perimeter* S1–S6, *Dire Marsh* S7–S15, *Outpost* S16–S24 e *Cryo Archive* S25–S30).
