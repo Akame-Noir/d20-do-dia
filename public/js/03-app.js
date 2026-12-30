@@ -555,6 +555,170 @@
     }
   }
 
+  // === TRILHA SONORA DINÂMICA v4.1.0 (1B Marathon Zones · 2B Duelo S'pht · 3A Durandal) ===
+  let bgmDynamicState = { mode: 'ambient', zone: 'perimeter', wipeOverdrive: false };
+  let bgmDynStep = 0;
+  let bgmCrossfadeTimer = null;
+
+  function bgmMidiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+  function bgmPlayOsc(freq, dur, type, gainPeak, filterFreq, q, detune, delaySec) {
+    if (!audioCtx || !bgmMasterGain || audioCtx.state !== 'running') return;
+    try {
+      const t0 = audioCtx.currentTime + (delaySec || 0);
+      const osc = audioCtx.createOscillator();
+      const filt = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = type || 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t0);
+      if (detune) osc.detune.setValueAtTime(detune, t0);
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(filterFreq || 1800, t0);
+      filt.Q.setValueAtTime(q || 1.5, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(filt);
+      filt.connect(g);
+      g.connect(bgmMasterGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function bgmPlayKick(punch) {
+    if (!audioCtx || !bgmMasterGain || audioCtx.state !== 'running') return;
+    try {
+      const t0 = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(punch || 145, t0);
+      osc.frequency.exponentialRampToValueAtTime(38, t0 + 0.14);
+      g.gain.setValueAtTime(0.58, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+      osc.connect(g);
+      g.connect(bgmMasterGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.2);
+    } catch (e) {}
+  }
+  function bgmPlayNoise(dur, hpFreq, gainPeak) {
+    if (!audioCtx || !bgmMasterGain || audioCtx.state !== 'running') return;
+    try {
+      const t0 = audioCtx.currentTime;
+      const bufSize = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const filt = audioCtx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.setValueAtTime(hpFreq || 4200, t0);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(gainPeak || 0.12, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(bgmMasterGain);
+      src.start(t0);
+    } catch (e) {}
+  }
+  function bgmPlayPad(midis, dur, type, gainPeak, cutoff) {
+    for (let i = 0; i < midis.length; i++) {
+      bgmPlayOsc(bgmMidiToFreq(midis[i]), dur, type || 'triangle', gainPeak / midis.length, cutoff || 1400, 1.0, (i - 1) * 7, 0);
+    }
+  }
+  function bgmTriggerDynamicStep(s) {
+    const mode = bgmDynamicState.mode;
+    const s16 = s % 16;
+    const bar = Math.floor(s / 16) % 4;
+    if (mode === 'rogue_base') {
+      // 1B: Evolução por Zona do Marathon (112 BPM)
+      const z = bgmDynamicState.zone || 'perimeter';
+      if (z === 'perimeter') {
+        const bass = [40, 40, 43, 38][bar];
+        if (s16 % 2 === 0) bgmPlayOsc(bgmMidiToFreq(bass), 0.18, 'triangle', 0.24, 780, 2.0);
+        if (s16 % 4 === 0) bgmPlayKick(118);
+        const arp = [64, 67, 71, 74];
+        if (s16 % 4 === 2) bgmPlayOsc(bgmMidiToFreq(arp[(s16 / 4) | 0]), 0.22, 'sine', 0.13, 3000, 1);
+      } else if (z === 'marsh') {
+        const bass = [35, 35, 36, 33][bar];
+        if (s16 % 2 === 0) bgmPlayOsc(bgmMidiToFreq(bass), 0.22, 'sawtooth', 0.27, 360, 5.5);
+        if (s16 === 0 || s16 === 6 || s16 === 10) bgmPlayKick(96);
+        if (s16 === 0) bgmPlayPad([47, 50, 54], 1.1, 'sawtooth', 0.15, 480);
+      } else if (z === 'outpost') {
+        const bass = [38, 38, 41, 43][bar];
+        bgmPlayOsc(bgmMidiToFreq(bass + (s16 % 4 === 3 ? 12 : 0)), 0.11, 'square', 0.15, 950, 3.0);
+        if (s16 % 4 === 0) bgmPlayKick(142);
+        if (s16 % 4 === 2) bgmPlayNoise(0.06, 2200, 0.13);
+        if (s16 % 2 === 1) bgmPlayNoise(0.025, 7000, 0.07);
+      } else {
+        const bass = [36, 36, 39, 34][bar];
+        if (s16 === 0 || s16 === 8) bgmPlayOsc(bgmMidiToFreq(bass), 0.55, 'sine', 0.30, 420, 1.2);
+        if (s16 === 0) bgmPlayPad([60, 67, 72, 75], 1.4, 'triangle', 0.20, 3200);
+        const bell = [84, 87, 91, 82, 84, 79];
+        if (s16 % 3 === 0) bgmPlayOsc(bgmMidiToFreq(bell[(s + bar) % bell.length]), 0.38, 'sine', 0.10, 5200, 1.0);
+        if (s16 === 0 || s16 === 10) bgmPlayKick(105);
+      }
+    } else if (mode === 'boss') {
+      // 2B: Duelo S'pht (128 BPM - Frígio)
+      const bass = [40, 40, 41, 38][bar];
+      if (s16 % 2 === 0) bgmPlayOsc(bgmMidiToFreq(bass), 0.14, 'square', 0.22, 980, 3.8);
+      if (s16 % 4 === 0) bgmPlayKick(158);
+      if (s16 === 4 || s16 === 12) bgmPlayNoise(0.08, 1900, 0.17);
+      const phrygian = [64, 65, 67, 71, 72, 71, 67, 65, 64, 65, 71, 69, 67, 65, 64, 62];
+      bgmPlayOsc(bgmMidiToFreq(phrygian[s16]), 0.11, 'sawtooth', 0.13, 2600, 4.0);
+    } else if (mode === 'durandal') {
+      // 3A: DURANDAL — "Escape Will Make Me God" (140 BPM / 150 BPM Wipe Overdrive)
+      const roots = [38, 36, 34, 37];
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.3 : 1.0;
+      bgmPlayOsc(bgmMidiToFreq(r), 0.11, 'sawtooth', 0.22 * ov, bgmDynamicState.wipeOverdrive ? 2100 : 1200, 4.8);
+      if (s16 === 0) bgmPlayPad([r + 24, r + 27, r + 31], 0.95, 'sawtooth', 0.20, bgmDynamicState.wipeOverdrive ? 2400 : 1450);
+      const arp16 = [62, 65, 69, 74, 72, 69, 65, 62, 61, 64, 69, 73, 69, 64, 61, 57];
+      bgmPlayOsc(bgmMidiToFreq(arp16[s16]), 0.09, 'square', 0.12 * ov, 3100, 3.2);
+      if (s16 % 4 === 0 || (bgmDynamicState.wipeOverdrive && s16 % 2 === 0)) bgmPlayKick(172);
+      if (s16 === 4 || s16 === 12) bgmPlayNoise(0.09, 1600, 0.20);
+      bgmPlayNoise(0.02, 8500, bgmDynamicState.wipeOverdrive ? 0.12 : 0.06);
+    }
+  }
+  function getDynamicBgmStepMs() {
+    if (bgmDynamicState.mode === 'durandal') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 150 : 140;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
+    if (bgmDynamicState.mode === 'boss') return Math.round((60 / 128 / 4) * 1000);
+    if (bgmDynamicState.mode === 'rogue_base') return Math.round((60 / 112 / 4) * 1000);
+    return 650;
+  }
+  function setDynamicBgm(opts) {
+    if (!opts) return;
+    const nextMode = opts.mode || 'ambient';
+    const nextZone = opts.zone || bgmDynamicState.zone || 'perimeter';
+    const nextWipe = Boolean(opts.wipeOverdrive);
+    const modeChanged = (nextMode !== bgmDynamicState.mode) || (nextMode === 'durandal' && nextWipe !== bgmDynamicState.wipeOverdrive);
+    bgmDynamicState.mode = nextMode;
+    bgmDynamicState.zone = nextZone;
+    bgmDynamicState.wipeOverdrive = nextWipe;
+    if (!modeChanged || !bgmRunning || !state.music || getMusicVolRatio() <= 0) return;
+    if (bgmCrossfadeTimer) { clearTimeout(bgmCrossfadeTimer); bgmCrossfadeTimer = null; }
+    try {
+      if (bgmMasterGain && audioCtx && audioCtx.state === 'running') {
+        const now = audioCtx.currentTime;
+        bgmMasterGain.gain.cancelScheduledValues(now);
+        bgmMasterGain.gain.setValueAtTime(Math.max(0.0001, bgmMasterGain.gain.value), now);
+        bgmMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.28);
+      }
+    } catch (e) {}
+    bgmCrossfadeTimer = setTimeout(function () {
+      bgmCrossfadeTimer = null;
+      stopBgm();
+      startBgm();
+    }, 300);
+  }
+
   async function startBgm() {
     if (!state.music || bgmRunning || getMusicVolRatio() <= 0) return;
     bgmRunning = true;
@@ -574,9 +738,20 @@
       const now = audioCtx.currentTime;
       const master = audioCtx.createGain();
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.linearRampToValueAtTime(Math.max(0.0001, getMusicGainLevel()), now + 3.5);
+      master.gain.linearRampToValueAtTime(Math.max(0.0001, getMusicGainLevel()), now + (bgmDynamicState.mode === 'ambient' ? 3.5 : 0.45));
       master.connect(audioCtx.destination);
       bgmMasterGain = master;
+
+      if (bgmDynamicState.mode !== 'ambient') {
+        bgmDynStep = 0;
+        const stepMs = getDynamicBgmStepMs();
+        bgmTriggerDynamicStep(bgmDynStep++);
+        bgmArpTimer = setInterval(function () {
+          if (!bgmRunning || !bgmMasterGain || !audioCtx || audioCtx.state !== 'running') return;
+          bgmTriggerDynamicStep(bgmDynStep++);
+        }, stepMs);
+        return;
+      }
 
       const lp = audioCtx.createBiquadFilter();
       lp.type = 'lowpass';
@@ -1106,6 +1281,9 @@
     const rogueTopHeaderBar = document.getElementById('rogueTopHeaderBar');
     if (rollHeaderBlock) rollHeaderBlock.classList.toggle('rogue-mode', rollMode === 'roguelike');
     if (rogueTopHeaderBar) rogueTopHeaderBar.style.display = (rollMode === 'roguelike') ? 'grid' : 'none';
+    const durandalHomeBannerEl = document.getElementById('durandalHomeBanner');
+    if (durandalHomeBannerEl) durandalHomeBannerEl.style.display = (rollMode === 'roguelike') ? 'none' : 'flex';
+    if (rollMode !== 'roguelike') setDynamicBgm({ mode: 'ambient' });
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
     const freePanel = document.getElementById('freePanel');
@@ -2892,6 +3070,7 @@
       playBossHit: playBossHit,
       playBossWin: playBossWin,
       playCompilerUlt: playCompilerUltimate,
+      setDynamicBgm: setDynamicBgm,
       isRogueMode: function () { return rollMode === 'roguelike'; },
       setPendingExtraCount: function (n) { if (diceEngine && diceEngine.setPendingExtraCount) diceEngine.setPendingExtraCount(rollMode === 'roguelike' ? n : 0); },
       spawnExtraDice3D: function (items) { if (diceEngine && diceEngine.spawnExtraDice) diceEngine.spawnExtraDice(items); },

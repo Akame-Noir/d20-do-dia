@@ -821,6 +821,19 @@
     const compOverlay = document.getElementById('rogueCompilerOverlay');
     const isRogue = !bridge || !bridge.isRogueMode || bridge.isRogueMode();
     const activeBoss = (isRogue && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss') ? run.boss : null;
+    if (bridge && bridge.setDynamicBgm) {
+      if (!isRogue) {
+        bridge.setDynamicBgm({ mode: 'ambient' });
+      } else if (activeBoss && activeBoss.hp > 0 && activeBoss.isDurandal) {
+        bridge.setDynamicBgm({ mode: 'durandal', wipeOverdrive: (activeBoss.wipeCharge || 0) >= 2 });
+      } else if (activeBoss && activeBoss.hp > 0) {
+        bridge.setDynamicBgm({ mode: 'boss' });
+      } else {
+        const curSec = getSectorInfo(Math.max(1, run.round || 1)).sector;
+        const zKey = curSec <= 6 ? 'perimeter' : (curSec <= 15 ? 'marsh' : (curSec <= 24 ? 'outpost' : 'cryo'));
+        bridge.setDynamicBgm({ mode: 'rogue_base', zone: zKey });
+      }
+    }
 
     if (arena) {
       arena.classList.toggle('boss-sentinel', !!(activeBoss && activeBoss.kind === 'sentinel'));

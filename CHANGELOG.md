@@ -1,3 +1,10 @@
+## v4.1.0 (2026-12-30)
+- **Trilha Sonora Dinâmica Nativa (1B + 2B + 3A) com Crossfade Automático:**
+  - **Roguelike Base (`1B` — Evolução por Zona do Marathon, 112 BPM):** muda automaticamente de textura conforme o setor atual (*Perimeter* S1–S6, *Dire Marsh* S7–S15, *Outpost* S16–S24 e *Cryo Archive* S25–S30).
+  - **Combate contra Chefes e Super Chefes (`2B` — Duelo S'pht, 128 BPM):** crossfade automático para tema agressivo em escala menor frígia quando qualquer boss desce na arena, voltando ao tema da zona ao derrotá-lo.
+  - **Tema Exclusivo do DURANDAL (`3A` — "Escape Will Make Me God", 140 BPM):** coral sintético sombrio + arpejo ácido veloz em 16 avos; quando o **Wipe Final** chega em `2/3` ou `3/3`, ativa automaticamente o modo **Overdrive** (150 BPM + batida dobrada).
+- **Banner do Durandal na Tela Inicial:** exibido exclusivamente nos modos Diário e Livre, ocultando automaticamente ao entrar no Roguelike.
+
 ## v4.0.3 (2026-12-30)
 - **HP dos Super Chefes e Durandal equilibrado pelo poder real do jogador (`calcSuperBossHp`):** combina o DPS esperado dos dados/cartas/multiplicador da build (60%) com a mediana recente de dano (40%, blindada contra picos isolados de D100), escalando suavemente de ~2,6 turnos no Setor 3 até ~4,4 turnos no Setor 27 e ~5,5 turnos no Durandal (Setor 30).
 - **Aviso de Durandal na Tela Inicial:** banner tático estilo Marathon no topo da tela inicial avisando os jogadores que **Durandal aguarda no Setor 30 (Cryo Archive)** para a batalha final, com botão de acesso rápido ao Modo Roguelike.
