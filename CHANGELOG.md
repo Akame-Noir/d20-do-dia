@@ -1,5 +1,14 @@
 ## v4.3.0 (2026-12-30)
 
+## v4.3.3 — Calibragem Contest World First da Fase 2 de Durandal
+- **Transição Mais Tensa:** Cura ao derrotar a Fase 1 reduzida de `+20 vidas` para `+10 vidas` (mantendo `+1 escudo`).
+- **Durandal Fase 2 Mais Robusto:** HP da Fase 2 ampliado de `+45%` para `+85%` sobre o HP da Fase 1.
+- **Pressão Real do Wipe Final:** A Fase 2 já desperta com `1/2` carga de Wipe Final e maior frequência de `wipe_charge` na roleta de ataques.
+
+## v4.3.2 — Modo Contest World First (Durandal Fase 2 Perfura Chave de Contenção)
+- **Colapso Rampante Imparável pela Chave de Contenção:** Na Fase 2 de Durandal (*Ascensão Rampante*), o ataque **☄ Colapso Rampante** ignora totalmente a relíquia **Chave de Contenção**, aplicando integralmente `-7 vidas` e `-1 escudo` se não for bloqueado com D20/Parry/D100.
+- **Perfuração Parcial nos Demais Ataques da Fase 2:** Duplo D20 (`-4 vidas`), Parry Orbital (`-3 vidas`) e Ataque Direto (`-3 vidas`) de Durandal Fase 2 agora perfuram parcialmente a Chave de Contenção, evitando imunidade total na corrida pelo título único `//:DEICIDA`.
+
 ## v4.3.1 — Destaque Ampliado do Durandal & Texto Limpo no Banner
 - **Retrato Maior de Durandal:** Layout em grid responsivo no banner inicial com retrato ampliado (`112×134px` no mobile / `124×142px` no desktop) e aura verde-lima/carmesim mais intensa.
 - **Texto Direto e Sem Spoiler:** Removida a frase `"VENHA ATÉ MIM."` do título e removida a menção às 2 fases no subtítulo, preservando a surpresa da Fase 2.

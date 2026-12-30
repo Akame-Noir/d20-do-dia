@@ -615,7 +615,7 @@
     const wipeNeeded = (boss.isDurandal && boss.phase === 2) ? 2 : 3;
     if ((boss.wipeCharge || 0) >= wipeNeeded) return 'wipe_final';
     const pool = (boss.isDurandal && boss.phase === 2)
-      ? ['rampant_collapse', 'dual_d20', 'parry_orbital', 'wipe_charge', 'rampant_collapse', 'attack']
+      ? ['rampant_collapse', 'dual_d20', 'parry_orbital', 'wipe_charge', 'rampant_collapse', 'wipe_charge', 'attack']
       : (boss.isDurandal
         ? ['dual_d20', 'parry_orbital', 'defend', 'wipe_charge', 'attack']
         : ['attack', 'defend', 'dual_d20', 'parry_orbital', 'wipe_charge']);
@@ -1649,10 +1649,11 @@
         if (usedParry || usedReroll || d100Active) {
           dmg = Math.round(dmg * 1.4);
           events.push({ icon: 'shield', text: 'CONTRA-PARRY PERFEITO! +40% DANO NO CHEFE!', kind: 'good' });
-        } else if (!hasContainmentKey) {
-          const refDmg = (activeBoss.isDurandal && activeBoss.phase === 2) ? 6 : (activeBoss.isDurandal ? 4 : 3);
+        } else if (!hasContainmentKey || (activeBoss.isDurandal && activeBoss.phase === 2)) {
+          const pierced = hasContainmentKey && activeBoss.isDurandal && activeBoss.phase === 2;
+          const refDmg = pierced ? 3 : ((activeBoss.isDurandal && activeBoss.phase === 2) ? 6 : (activeBoss.isDurandal ? 4 : 3));
           run.lives = Math.max(0, run.lives - refDmg);
-          events.push({ icon: 'chaos', text: 'PARRY ORBITAL DO CHEFE REFLETIU -' + refDmg + ' VIDAS!', kind: 'danger' });
+          events.push({ icon: 'chaos', text: (pierced ? 'PARRY ORBITAL PERFUROU CHAVE DE CONTENÇÃO: -' : 'PARRY ORBITAL DO CHEFE REFLETIU -') + refDmg + ' VIDAS!', kind: 'danger' });
         }
       } else if (intent === 'dual_d20') {
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('dual_d20');
@@ -1665,10 +1666,11 @@
         }
         if (playerWonDual) {
           events.push({ icon: 'target', text: 'VENCEU DUPLO D20 [' + er1 + ' & ' + er2 + '] DO CHEFE!', kind: 'good' });
-        } else if (!hasContainmentKey) {
-          const dLoss = (activeBoss.isDurandal && activeBoss.phase === 2) ? 7 : (activeBoss.isDurandal ? 5 : 3);
+        } else if (!hasContainmentKey || (activeBoss.isDurandal && activeBoss.phase === 2)) {
+          const pierced = hasContainmentKey && activeBoss.isDurandal && activeBoss.phase === 2;
+          const dLoss = pierced ? 4 : ((activeBoss.isDurandal && activeBoss.phase === 2) ? 7 : (activeBoss.isDurandal ? 5 : 3));
           run.lives = Math.max(0, run.lives - dLoss);
-          events.push({ icon: 'chaos', text: 'DUPLO D20 HOSTIL [' + er1 + ' & ' + er2 + '] VENCEU: -' + dLoss + ' VIDAS!', kind: 'danger' });
+          events.push({ icon: 'chaos', text: 'DUPLO D20 HOSTIL [' + er1 + ' & ' + er2 + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'VENCEU: -') + dLoss + ' VIDAS!', kind: 'danger' });
         }
       } else if (intent === 'rampant_collapse') {
         triggerRampantCollapseOverlay();
@@ -1682,10 +1684,10 @@
         if (playerWonCol) {
           dmg = Math.round(dmg * 1.3);
           events.push({ icon: 'target', text: '☄ COLAPSO RAMPANTE BLOQUEADO [' + er1 + ' & ' + er2 + ']! CONTRA-ATAQUE +30% DANO!', kind: 'good' });
-        } else if (!hasContainmentKey) {
+        } else {
           run.lives = Math.max(0, run.lives - 7);
           if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
-          events.push({ icon: 'chaos', text: '☄ COLAPSO RAMPANTE [' + er1 + ' & ' + er2 + '] ACERTOU: -7 VIDAS & -1 ESCUDO!', kind: 'danger' });
+          events.push({ icon: 'chaos', text: '☄ COLAPSO RAMPANTE [' + er1 + ' & ' + er2 + '] ' + (hasContainmentKey ? 'DESTRUIU A CHAVE DE CONTENÇÃO: ' : 'ACERTOU: ') + '-7 VIDAS & -1 ESCUDO!', kind: 'danger' });
         }
       } else if (intent === 'wipe_charge') {
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('wipe_charge');
@@ -1695,14 +1697,14 @@
         } else {
           const wMax = activeBoss.wipeMax || 3;
           activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
-          events.push({ icon: 'chaos', text: 'WIPE FINAL CARREGADO: ' + activeBoss.wipeCharge + '/3!', kind: 'danger' });
+          events.push({ icon: 'chaos', text: 'WIPE FINAL CARREGADO: ' + activeBoss.wipeCharge + '/' + wMax + '!', kind: 'danger' });
         }
       } else if (intent === 'wipe_final') {
         if (d100Active || (usedParry && run.shields > 0)) {
           if (usedParry && !d100Active) run.shields = Math.max(0, run.shields - 1);
           activeBoss.wipeCharge = 0;
           triggerDurandalWipeOverlay(true);
-          events.push({ icon: 'shield', text: '🛡 WIPE FINAL ANULADO! CARGA ZERADA (0/3)!', kind: 'save' });
+          events.push({ icon: 'shield', text: '🛡 WIPE FINAL ANULADO! CARGA ZERADA (0/' + (activeBoss.wipeMax || 3) + ')!', kind: 'save' });
         } else {
           activeBoss.wipeCharge = 0;
           compilerAnnihilated = true;
@@ -1717,10 +1719,11 @@
         if (bridge && bridge.spawnEnemyDie3D) {
           bridge.spawnEnemyDie3D('compiler', er, { playerWon: wonAtk });
         }
-        if (!wonAtk && !hasContainmentKey) {
-          const aLoss = (activeBoss.isDurandal && activeBoss.phase === 2) ? 6 : (activeBoss.isDurandal ? 4 : 2);
+        if (!wonAtk && (!hasContainmentKey || (activeBoss.isDurandal && activeBoss.phase === 2))) {
+          const pierced = hasContainmentKey && activeBoss.isDurandal && activeBoss.phase === 2;
+          const aLoss = pierced ? 3 : ((activeBoss.isDurandal && activeBoss.phase === 2) ? 6 : (activeBoss.isDurandal ? 4 : 2));
           run.lives = Math.max(0, run.lives - aLoss);
-          events.push({ icon: 'chaos', text: 'ATAQUE D20 [' + er + '] DO CHEFE: -' + aLoss + ' VIDAS!', kind: 'danger' });
+          events.push({ icon: 'chaos', text: 'ATAQUE D20 [' + er + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'DO CHEFE: -') + aLoss + ' VIDAS!', kind: 'danger' });
         }
       }
 
@@ -1730,20 +1733,20 @@
         if (activeBoss.hp <= 0) {
           if (activeBoss.isDurandal && (activeBoss.phase || 1) === 1) {
             activeBoss.phase = 2;
-            activeBoss.maxHp = Math.round(activeBoss.maxHp * 1.45);
+            activeBoss.maxHp = Math.round(activeBoss.maxHp * 1.85);
             activeBoss.hp = activeBoss.maxHp;
-            activeBoss.wipeCharge = 0;
+            activeBoss.wipeCharge = 1;
             activeBoss.wipeMax = 2;
             activeBoss.name = 'DURANDAL // ASCENSÃO RAMPANTE';
             activeBoss.badge = 'CHEFE FINAL // FASE 2 · ASCENSÃO RAMPANTE';
             activeBoss.rule = 'FASE 2 DESPERTA (+45% HP) · COLAPSO RAMPANTE (-7V), ATAQUES AMPLIFICADOS E WIPE EM 2 CARGAS (0/2→2/2)!';
             activeBoss.intent = 'rampant_collapse';
-            run.lives += 20;
+            run.lives += 10;
             addShields(1);
-            events.push({ icon: 'heart', text: '💚 FASE 1 DE DURANDAL DERROTADA: +20 VIDAS & +1 ESCUDO RESTAURADOS!', kind: 'save' });
-            events.push({ icon: 'chaos', text: '🔥 DURANDAL DESPERTOU A FASE 2 (ASCENSÃO RAMPANTE): HP RESTAURADO +45% & ATAQUES LETAIS!', kind: 'danger' });
+            events.push({ icon: 'heart', text: '💚 FASE 1 DE DURANDAL DERROTADA: +10 VIDAS & +1 ESCUDO RESTAURADOS!', kind: 'save' });
+            events.push({ icon: 'chaos', text: '🔥 DURANDAL DESPERTOU A FASE 2 (ASCENSÃO RAMPANTE): HP RESTAURADO +85%, WIPE 1/2 & ATAQUES LETAIS!', kind: 'danger' });
             if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('phase2_awaken');
-            if (bridge && bridge.showToast) bridge.showToast('🔥 DURANDAL FASE 2: ASCENSÃO RAMPANTE! (+20 VIDAS CURADAS)');
+            if (bridge && bridge.showToast) bridge.showToast('🔥 DURANDAL FASE 2: ASCENSÃO RAMPANTE! (+10 VIDAS CURADAS · WIPE 1/2)');
             const compOv = document.getElementById('rogueCompilerOverlay');
             if (compOv) {
               compOv.classList.remove('phase2-awakening');
