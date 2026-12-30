@@ -4018,3 +4018,197 @@ body {
 }
 .adm-play-row.is-dead { border-left-color: var(--danger); }
 .adm-play-row.is-d100 { border-left-color: #f4c430; }
+
+/* ==================== v4.0.0 OVERLOAD, MARATHON ZONES, DURANDAL, SHOP & CRYORUNNER ==================== */
+.rogue-subtabs-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.rogue-subtabs-6 .rogue-subtab { font-size: 0.62rem; padding: 7px 2px; }
+.rogue-overload-bar {
+  margin-top: 6px; padding: 5px 8px;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; font-weight: 700;
+  border: 1px solid #f4c430; background: rgba(244, 196, 48, 0.12); color: #ffd966;
+  text-align: center; letter-spacing: 0.04em;
+}
+.rogue-overload-bar.tier-crit { border-color: #ff5733; background: rgba(255, 87, 51, 0.16); color: #ff8c69; }
+.rogue-overload-bar.tier-collapse { border-color: #ff2a55; background: rgba(255, 42, 85, 0.22); color: #ff6b8b; animation: pulseOverload 1.2s infinite alternate; }
+@keyframes pulseOverload { from { box-shadow: 0 0 0 rgba(255,42,85,0); } to { box-shadow: 0 0 12px rgba(255,42,85,0.45); } }
+
+.rbb-durandal-art { margin: 6px 0; text-align: center; border: 1px solid rgba(198,255,0,0.45); background: #06080a; padding: 4px; }
+.rbb-durandal-art svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.rbb-wipe-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 4px 8px; background: rgba(255,42,85,0.12); border: 1px solid rgba(255,42,85,0.45); }
+.rbb-wipe-lbl { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; font-weight: 700; color: #ff6b8b; }
+.rbb-wipe-segs { display: flex; gap: 4px; }
+.rbb-wipe-segs i { width: 18px; height: 7px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,42,85,0.5); display: inline-block; }
+.rbb-wipe-segs i.filled { background: #ff2a55; box-shadow: 0 0 8px #ff2a55; }
+
+.shop-wallet-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.shop-wallet-item { background: var(--surface); border: 1px solid var(--border); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.shop-wallet-item strong { font-family: 'JetBrains Mono', monospace; font-size: 1rem; color: #c6ff00; }
+.shop-wallet-item.frag strong { color: #38bdf8; }
+.sw-lbl { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--muted); }
+
+.shop-title-trophy { background: linear-gradient(135deg, rgba(8,30,44,0.9), rgba(16,22,14,0.9)); border: 1px solid #38bdf8; padding: 10px; margin-bottom: 10px; }
+.stt-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.stt-status { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: #7dd3fc; }
+.stt-desc { font-size: 0.72rem; color: var(--muted); margin: 0 0 8px; line-height: 1.35; }
+.cryo-title-badge {
+  display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 800;
+  padding: 2px 7px; letter-spacing: 0.08em; color: #05131c;
+  background: linear-gradient(90deg, #38bdf8, #c6ff00);
+  border: 1px solid #e0f7ff; box-shadow: 0 0 8px rgba(56,189,248,0.45);
+  vertical-align: middle; margin-left: 4px;
+}
+
+.shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.shop-card { background: var(--surface); border: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.shop-card.owned { border-color: #c6ff00; }
+.shop-card-cat { font-family: 'JetBrains Mono', monospace; font-size: 0.56rem; color: #38bdf8; letter-spacing: 0.06em; }
+.shop-card-name { font-family: 'Barlow Condensed', sans-serif; font-size: 0.98rem; font-weight: 800; color: var(--text); letter-spacing: 0.03em; }
+.shop-card-desc { font-size: 0.68rem; color: var(--muted); line-height: 1.3; }
+.shop-card-price { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 700; color: #ffd966; }
+.arena-expanded { box-shadow: 0 0 0 1px rgba(198,255,0,0.22) inset; }
+
+/* ==================== v4.0.1 SHOP ICONS, DURANDAL AESTHETIC & WIPE CINEMATIC ==================== */
+.shop-icon-stage {
+  height: 74px; margin: 4px 0 6px;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(56,189,248,0.14), rgba(6,9,13,0.92));
+  border: 1px solid rgba(255,255,255,0.08);
+  position: relative; overflow: hidden;
+}
+.shop-icon-stage.is-durandal { background: radial-gradient(circle at 50% 45%, rgba(198,255,0,0.18), rgba(6,9,13,0.95)); border-color: rgba(198,255,0,0.35); }
+.shop-icon-stage.is-cryo { background: radial-gradient(circle at 50% 45%, rgba(56,189,248,0.24), rgba(6,16,24,0.95)); border-color: rgba(56,189,248,0.42); }
+.shop-icon-stage.is-gold { background: radial-gradient(circle at 50% 45%, rgba(244,196,48,0.20), rgba(14,10,6,0.95)); border-color: rgba(244,196,48,0.38); }
+.shop-icon-stage svg { width: 56px; height: 56px; filter: drop-shadow(0 0 8px rgba(198,255,0,0.28)); }
+
+.dur-halo-spin { animation: durHaloPulse 1.8s ease-in-out infinite alternate; }
+@keyframes durHaloPulse { from { opacity: 0.72; filter: drop-shadow(0 0 2px #c6ff00); } to { opacity: 1; filter: drop-shadow(0 0 9px #c6ff00); } }
+
+.durandal-wipe-overlay {
+  position: absolute; inset: 0; pointer-events: none; z-index: 35;
+  display: none; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, rgba(198,255,0,0.18), rgba(255,42,85,0.36), rgba(5,7,10,0.88));
+}
+.durandal-wipe-overlay.active { display: flex; animation: dwoFlash 2.4s ease forwards; }
+.durandal-wipe-overlay.intercepted {
+  background: radial-gradient(circle at 50% 50%, rgba(56,189,248,0.28), rgba(244,196,48,0.22), rgba(5,12,18,0.82));
+}
+.dwo-beam-h {
+  position: absolute; left: 0; right: 0; height: 10px;
+  background: linear-gradient(90deg, transparent, #c6ff00, #ff2a55, #c6ff00, transparent);
+  box-shadow: 0 0 26px #ff2a55, 0 0 12px #c6ff00;
+  animation: dwoBeamH 1.1s ease-out forwards;
+}
+.durandal-wipe-overlay.intercepted .dwo-beam-h {
+  background: linear-gradient(90deg, transparent, #38bdf8, #ffd700, #38bdf8, transparent);
+  box-shadow: 0 0 24px #38bdf8;
+}
+.dwo-beam-v {
+  position: absolute; top: 0; bottom: 0; width: 10px;
+  background: linear-gradient(180deg, transparent, #ff2a55, #c6ff00, #ff2a55, transparent);
+  box-shadow: 0 0 26px #c6ff00;
+  animation: dwoBeamV 1.1s ease-out forwards;
+}
+.dwo-halo-ring {
+  position: absolute; width: 150px; height: 150px; border-radius: 50%;
+  border: 4px dashed #c6ff00; box-shadow: 0 0 28px rgba(198,255,0,0.7), inset 0 0 22px rgba(255,42,85,0.6);
+  animation: dwoRing 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.durandal-wipe-overlay.intercepted .dwo-halo-ring {
+  border-color: #38bdf8; box-shadow: 0 0 28px rgba(56,189,248,0.85);
+}
+.dwo-banner {
+  position: relative; z-index: 2; padding: 8px 14px;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;
+  color: #07090b; background: linear-gradient(90deg, #c6ff00, #ff4d73);
+  border: 2px solid #ffffff; box-shadow: 0 0 24px rgba(255,42,85,0.8);
+  text-align: center; animation: dwoTextPop 0.35s ease-out;
+}
+.durandal-wipe-overlay.intercepted .dwo-banner {
+  background: linear-gradient(90deg, #38bdf8, #c6ff00);
+  box-shadow: 0 0 24px rgba(56,189,248,0.85);
+}
+@keyframes dwoFlash { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dwoBeamH { 0% { transform: scaleX(0); height: 2px; } 45% { transform: scaleX(1.1); height: 18px; } 100% { transform: scaleX(1); height: 4px; opacity: 0.2; } }
+@keyframes dwoBeamV { 0% { transform: scaleY(0); width: 2px; } 45% { transform: scaleY(1.1); width: 16px; } 100% { transform: scaleY(1); width: 4px; opacity: 0.2; } }
+@keyframes dwoRing { 0% { transform: scale(0.2) rotate(0deg); opacity: 1; } 65% { transform: scale(1.45) rotate(160deg); opacity: 0.95; } 100% { transform: scale(2.1) rotate(240deg); opacity: 0; } }
+@keyframes dwoTextPop { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+
+/* Banner inicial de aviso do Durandal (Setor 30) */
+.durandal-home-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: linear-gradient(90deg, rgba(198,255,0,0.11) 0%, rgba(12,18,16,0.92) 55%, rgba(56,189,248,0.10) 100%);
+  border: 1px solid rgba(198,255,0,0.45);
+  border-left: 3px solid #c6ff00;
+  box-shadow: 0 0 18px rgba(198,255,0,0.08);
+}
+.dhb-halo {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: rgba(10,14,12,0.85);
+  border: 1px solid rgba(198,255,0,0.35);
+}
+.dhb-halo svg {
+  animation: durHaloSpin 14s linear infinite;
+}
+.dhb-copy {
+  flex: 1;
+  min-width: 0;
+}
+.dhb-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #c6ff00;
+  text-transform: uppercase;
+}
+.dhb-title {
+  font-family: var(--font-display, var(--font-mono));
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #f4f7f5;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+.dhb-sub {
+  font-size: 0.72rem;
+  color: #a6b4b0;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.dhb-cta {
+  flex-shrink: 0;
+  background: #c6ff00;
+  color: #090b0c;
+  border: none;
+  padding: 7px 11px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.dhb-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+@media (max-width: 560px) {
+  .durandal-home-banner {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dhb-cta {
+    width: 100%;
+    text-align: center;
+  }
+}

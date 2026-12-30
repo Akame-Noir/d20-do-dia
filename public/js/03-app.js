@@ -1017,6 +1017,7 @@
   }
 
   function getEffectiveSkin() {
+    if (state.diceSkin === 'durandal' || state.diceSkin === 'cryo_archive') return state.diceSkin;
     const found = DICE_SKINS.find(function (s) { return s.id === state.diceSkin; });
     if (!found || !isSkinUnlocked(found)) return 'default';
     return found.id;
@@ -2906,6 +2907,23 @@
       revertFromD100: function () {
         if (diceEngine && diceEngine.revertFromD100) diceEngine.revertFromD100();
       },
+      setShopSkin: function (skinKey) {
+        state.diceSkin = skinKey || 'default';
+        saveState();
+        if (diceEngine && diceEngine.setSkin) diceEngine.setSkin(getEffectiveSkin());
+      },
+      playDurandalWipe3D: function (intercepted, autoRestoreMs) {
+        if (diceEngine && diceEngine.playDurandalWipe3D) diceEngine.playDurandalWipe3D(intercepted, autoRestoreMs);
+      },
+      spawnDualEnemyDice3D: function (kind, v1, v2, duelOpts) {
+        if (diceEngine && diceEngine.spawnDualEnemyDice) {
+          const opts = Object.assign({}, duelOpts || {}, {
+            onImpact: function () { try { playEnemySlam(); } catch (e) {} if (duelOpts && duelOpts.onImpact) { try { duelOpts.onImpact(); } catch (e) {} } },
+            onShatter: function (won) { try { playDieShatter(); } catch (e) {} if (duelOpts && duelOpts.onShatter) { try { duelOpts.onShatter(won); } catch (e) {} } }
+          });
+          diceEngine.spawnDualEnemyDice(kind, v1, v2, opts);
+        }
+      },
       spawnEnemyDie3D: function (kind, val, duelOpts) {
         if (diceEngine && diceEngine.spawnEnemyDie) {
           const opts = Object.assign({}, duelOpts || {}, {
@@ -2917,6 +2935,16 @@
       },
       clearExtraDice3D: function () { if (diceEngine && diceEngine.clearExtraDice) diceEngine.clearExtraDice(); },
       areAllDiceSettled: function () { return diceEngine && diceEngine.areAllDiceSettled ? diceEngine.areAllDiceSettled() : true; }
+    });
+  }
+
+
+  // Banner inicial do Durandal (Setor 30) -> leva direto ao Modo Roguelike
+  const durandalBannerGoBtn = document.getElementById('durandalBannerGoBtn');
+  if (durandalBannerGoBtn) {
+    durandalBannerGoBtn.addEventListener('click', () => {
+      const rogueTabBtn = document.querySelector('.mode-btn[data-mode="roguelike"]');
+      if (rogueTabBtn) rogueTabBtn.click();
     });
   }
 

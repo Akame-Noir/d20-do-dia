@@ -24,7 +24,7 @@
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <span class="brand-title">PROTOCOLO D20</span>
-          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v3.6.0</span></span>
+          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v4.0.3</span></span>
         </div>
       </div>
       <div class="topbar-right">
@@ -42,6 +42,21 @@
           <button type="button" class="mode-btn active" data-mode="daily">Diário</button>
           <button type="button" class="mode-btn" data-mode="free">Livre</button>
           <button type="button" class="mode-btn mode-btn-rogue" data-mode="roguelike">Roguelike</button>
+        </div>
+
+        <div class="durandal-home-banner" id="durandalHomeBanner" role="status" aria-live="polite">
+          <div class="dhb-halo" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="28" height="28">
+              <circle cx="20" cy="20" r="15" fill="none" stroke="#c6ff00" stroke-width="2.4" stroke-dasharray="6.5 6.9"/>
+              <polygon points="20,10 26,20 20,30 14,20" fill="#c6ff00" opacity="0.9"/>
+            </svg>
+          </div>
+          <div class="dhb-copy">
+            <div class="dhb-kicker">TRANSMISSÃO CRYO ARCHIVE // SETOR 30</div>
+            <div class="dhb-title">DURANDAL AGUARDA VOCÊ NO SETOR 30 PARA A BATALHA FINAL</div>
+            <div class="dhb-sub">Sobreviva até a Rodada 180 no Modo Roguelike para enfrentar a IA Rampante e conquistar o título CryoRunner.</div>
+          </div>
+          <button type="button" class="dhb-cta" id="durandalBannerGoBtn">ENFRENTAR</button>
         </div>
 
         <div class="roll-header" id="rollHeaderBlock">
@@ -216,6 +231,13 @@
           </div>
           <!-- Vigia da UESC: Dado D20 Hostil lançado na arena e sumindo após revelar -->
           <div class="rogue-boss-die-layer" id="rogueBossDieLayer" aria-hidden="true"></div>
+          <!-- Durandal Wipe Final Cinematic Overlay (v4.0.3) -->
+          <div class="durandal-wipe-overlay" id="durandalWipeOverlay" aria-hidden="true">
+            <div class="dwo-beam-h"></div>
+            <div class="dwo-beam-v"></div>
+            <div class="dwo-halo-ring"></div>
+            <div class="dwo-banner" id="durandalWipeBanner">☠ WIPE FINAL // "ESCAPE WILL MAKE ME GOD"</div>
+          </div>
         </div>
 
         <div class="force-row">
@@ -284,12 +306,14 @@
               </div>
             </div>
             <div class="rogue-telemetry-bar" id="rogueTelemetryLine">RODADA 0 · 1×D20 · MULT 1x · REC 0</div>
+            <div class="rogue-overload-bar" id="rogueOverloadBar" style="display:none;"></div>
           </div>
 
-          <!-- Clean 5-Tab Sub-Nav -->
-          <div class="rogue-subtabs rogue-subtabs-5" role="tablist">
+          <!-- Clean 6-Tab Sub-Nav (v4.0.0: + LOJA UESC) -->
+          <div class="rogue-subtabs rogue-subtabs-6" role="tablist">
             <button type="button" class="rogue-subtab active" data-rsub="run">RUN</button>
             <button type="button" class="rogue-subtab" data-rsub="deck">DECK (<span id="rogueDeckCount">0</span>)</button>
+            <button type="button" class="rogue-subtab" data-rsub="shop">LOJA</button>
             <button type="button" class="rogue-subtab" data-rsub="top10">TOP 10</button>
             <button type="button" class="rogue-subtab" data-rsub="all">CARTAS</button>
             <button type="button" class="rogue-subtab" data-rsub="info">INFO</button>
@@ -304,7 +328,68 @@
                 <span class="rbb-sub" id="rogueBossSub">1 RODADA</span>
               </div>
               <div class="rbb-name" id="rogueBossName">SENTINELA DA UESC</div>
+              <div class="rbb-durandal-art" id="rogueDurandalArt" style="display:none;" aria-hidden="true">
+                <svg viewBox="0 0 320 112" width="100%">
+                  <defs>
+                    <linearGradient id="durBg" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#0b1407"/>
+                      <stop offset="55%" stop-color="#070a0d"/>
+                      <stop offset="100%" stop-color="#071926"/>
+                    </linearGradient>
+                    <radialGradient id="durGlow" cx="50%" cy="32%" r="48%">
+                      <stop offset="0%" stop-color="#c6ff00" stop-opacity="0.34"/>
+                      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.08"/>
+                      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+                    </radialGradient>
+                    <pattern id="durDots" width="6" height="6" patternUnits="userSpaceOnUse">
+                      <circle cx="2" cy="2" r="0.9" fill="#c6ff00" fill-opacity="0.16"/>
+                    </pattern>
+                  </defs>
+                  <rect width="320" height="112" fill="url(#durBg)"/>
+                  <rect width="320" height="112" fill="url(#durDots)"/>
+                  <rect width="320" height="112" fill="url(#durGlow)"/>
+                  <!-- Acid-lime Marathon backdrop slab -->
+                  <rect x="92" y="8" width="136" height="82" fill="#c6ff00" fill-opacity="0.12" stroke="#c6ff00" stroke-opacity="0.55" stroke-width="1"/>
+                  <!-- Side terminal telemetry lines -->
+                  <g fill="#c6ff00" fill-opacity="0.45" font-family="JetBrains Mono, monospace" font-size="6">
+                    <text x="10" y="20">SYS://DURANDAL.AI</text>
+                    <text x="10" y="31">RAMPANCY: 99.8%</text>
+                    <text x="10" y="42">SECTOR: 30 CRYO</text>
+                    <text x="10" y="53">VAULT_07: OPEN</text>
+                    <text x="236" y="20">0xFF_SINGULARITY</text>
+                    <text x="236" y="31">THREAT: OMEGA</text>
+                    <text x="236" y="42">TURNS: INFINITE</text>
+                    <text x="236" y="53">WIPE: ARMED</text>
+                  </g>
+                  <!-- Iconic 7-segment glowing Durandal Halo Crown -->
+                  <g class="dur-halo-spin" fill="#c6ff00">
+                    <rect x="131" y="24" width="7" height="5" transform="rotate(-55 134 26)"/>
+                    <rect x="138" y="15" width="7" height="5" transform="rotate(-35 141 17)"/>
+                    <rect x="148" y="9" width="7" height="5" transform="rotate(-15 151 11)"/>
+                    <rect x="157" y="7" width="7" height="5"/>
+                    <rect x="166" y="9" width="7" height="5" transform="rotate(15 169 11)"/>
+                    <rect x="176" y="15" width="7" height="5" transform="rotate(35 179 17)"/>
+                    <rect x="183" y="24" width="7" height="5" transform="rotate(55 186 26)"/>
+                  </g>
+                  <!-- Durandal Head Core -->
+                  <ellipse cx="160" cy="26" rx="5.5" ry="7.5" fill="#06080a" stroke="#c6ff00" stroke-width="1.6"/>
+                  <line x1="158" y1="24" x2="162" y2="24" stroke="#c6ff00" stroke-width="1.4"/>
+                  <!-- Iconic Warhorse & Armored Knight Silhouette -->
+                  <path d="M108,88 C114,68 122,56 130,50 L118,40 L124,33 L139,39 L147,34 L160,36 L174,38 L194,48 C203,56 208,70 212,88 L196,88 L191,72 L177,74 L173,88 L147,88 L144,72 L129,74 L124,88 Z" fill="#050708" stroke="#c6ff00" stroke-width="1.5"/>
+                  <!-- Diagonal Spear / Lance -->
+                  <line x1="102" y1="62" x2="220" y2="34" stroke="#c6ff00" stroke-width="2.2"/>
+                  <polygon points="224,33 214,31 216,39" fill="#c6ff00"/>
+                  <!-- Cryo Mist & Quote -->
+                  <rect x="0" y="91" width="320" height="21" fill="rgba(5,10,14,0.88)"/>
+                  <line x1="0" y1="91" x2="320" y2="91" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1"/>
+                  <text x="160" y="105" text-anchor="middle" fill="#c6ff00" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" letter-spacing="1.4">DURANDAL // "ESCAPE WILL MAKE ME GOD"</text>
+                </svg>
+              </div>
               <div class="rbb-intent" id="rogueBossIntent" style="display:none;"></div>
+              <div class="rbb-wipe-row" id="rogueBossWipeRow" style="display:none;">
+                <span class="rbb-wipe-lbl" id="rogueBossWipeLbl">WIPE FINAL: 0/3</span>
+                <div class="rbb-wipe-segs" id="rogueBossWipeSegs"><i></i><i></i><i></i></div>
+              </div>
               <div class="rbb-rule" id="rogueBossRule">—</div>
               <div class="rbb-hp-row" id="rogueBossHpRow" style="display:none;">
                 <div class="rbb-hp-track">
@@ -386,6 +471,22 @@
           </div>
 
           <!-- Pane 3: Top 10 Leaderboard -->
+          <div id="roguePane-shop" style="display:none;">
+            <div class="shop-wallet-bar">
+              <div class="shop-wallet-item"><span class="sw-lbl">CRÉDITOS UESC</span><strong id="shopCreditsVal">₵ 0</strong></div>
+              <div class="shop-wallet-item frag"><span class="sw-lbl">FRAGMENTOS</span><strong id="shopFragsVal">◈ 0</strong></div>
+            </div>
+            <div class="shop-title-trophy" id="shopCryoTitleBox">
+              <div class="stt-head">
+                <span class="cryo-title-badge">CRYO RUNNER</span>
+                <span class="stt-status" id="shopCryoTitleStatus">BLOQUEADO · DERROTE DURANDAL (SETOR 30)</span>
+              </div>
+              <p class="stt-desc">Título exclusivo de prestígio exibido ao lado do seu @nick no Top 10. Não vendável na loja — conquistado apenas derrotando o Super Chefe Final DURANDAL no Cryo Archive.</p>
+              <button type="button" class="btn btn-secondary" id="shopEquipCryoTitleBtn" disabled>DERROTE DURANDAL NO SETOR 30</button>
+            </div>
+            <div class="shop-grid" id="rogueShopGrid"></div>
+          </div>
+
           <div id="roguePane-top10" style="display:none;">
             <div class="rogue-lb-card" id="rogueLeaderboardCard">
               <div class="rogue-lb-head">
@@ -420,8 +521,8 @@
               <div class="ric-title">COMO FUNCIONA // PROTOCOLO ROGUELIKE</div>
               <div class="ric-grid">
                 <div class="ric-item">
-                  <strong>1. PRESSÃO DOS SETORES (A CADA 12 RODADAS + BÔNUS)</strong>
-                  <p>A cada <b>12 rodadas</b> você sobe de Setor. O custo por lance sobe (+1 Vida por Setor), mas cada Setor dá <b>+25% de bônus nos pontos</b> (Setor 2 = <b>×1.25</b>, Setor 3 = <b>×1.50</b>...). Use cartas como <b>Amortecedor de Setor</b> e <b>Estabilizador de Pressão</b> para reduzir o dano do Setor!</p>
+                  <strong>1. PRESSÃO DOS SETORES (A CADA 6 RODADAS + BÔNUS)</strong>
+                  <p>A cada <b>6 rodadas</b> você sobe de Setor (30 Setores = 180 rodadas; Durandal na Rodada 180). O custo base sobe <b>+1 Vida a cada 3 setores</b> (máx. 10 no S30), mas acumular <b>16+ vidas</b> ativa punições progressivas de Sobrecarga (até +8 dreno, Wipe +3 faces e -50% pts em 31+ vidas), mas cada Setor dá <b>+25% de bônus nos pontos</b> (Setor 2 = <b>×1.25</b>, Setor 3 = <b>×1.50</b>...). Use cartas como <b>Amortecedor de Setor</b> e <b>Estabilizador de Pressão</b> para reduzir o dano do Setor!</p>
                 </div>
                 <div class="ric-item">
                   <strong>2. ZONA DE WIPE &amp; TETO DE 3 ESCUDOS</strong>

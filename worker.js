@@ -139,6 +139,61 @@ function getServerSlotInfo(nowMs) {
   return { dateKey, yestKey, period, slotKey: `${dateKey}#${period}` };
 }
 
+
+const SHOP_CATALOG = {
+  skin_durandal:   { id: 'skin_durandal',   cat: 'skin',       skinKey: 'durandal',     credits: 1800, fragments: 4, maxOwn: 1 },
+  skin_cryo:       { id: 'skin_cryo',       cat: 'skin',       skinKey: 'cryo_archive', credits: 2200, fragments: 6, maxOwn: 1 },
+  upg_reroll:      { id: 'upg_reroll',      cat: 'upgrade',    credits: 900,  fragments: 0, maxOwn: 2 },
+  upg_shield:      { id: 'upg_shield',      cat: 'upgrade',    credits: 1400, fragments: 1, maxOwn: 1 },
+  upg_blood_disc:  { id: 'upg_blood_disc',  cat: 'upgrade',    credits: 1600, fragments: 2, maxOwn: 1 },
+  cons_anti_wipe:  { id: 'cons_anti_wipe',  cat: 'consumable', credits: 450,  fragments: 0, maxOwn: 3 },
+  cons_d100_half:  { id: 'cons_d100_half',  cat: 'consumable', credits: 850,  fragments: 1, maxOwn: 3 }
+};
+
+function sanitizeEconomy(raw) {
+  let obj = raw;
+  if (typeof raw === 'string') {
+    try { obj = JSON.parse(raw || '{}'); } catch (e) { obj = {}; }
+  }
+  if (!obj || typeof obj !== 'object') obj = {};
+  const owned = (obj.owned && typeof obj.owned === 'object') ? obj.owned : {};
+  const cleanOwned = {};
+  for (const k of Object.keys(SHOP_CATALOG)) {
+    const qty = Math.max(0, Math.min(SHOP_CATALOG[k].maxOwn, Math.floor(Number(owned[k] || 0))));
+    if (qty > 0) cleanOwned[k] = qty;
+  }
+  const unlockedTitles = Array.isArray(obj.unlockedTitles)
+    ? obj.unlockedTitles.filter((t) => t === 'CryoRunner')
+    : [];
+  const equippedTitle = (obj.equippedTitle === 'CryoRunner' && unlockedTitles.includes('CryoRunner'))
+    ? 'CryoRunner'
+    : '';
+  const equippedSkin = typeof obj.equippedSkin === 'string' ? obj.equippedSkin.slice(0, 24) : '';
+  return {
+    credits: Math.max(0, Math.min(9999999, Math.floor(Number(obj.credits || 0)))),
+    fragments: Math.max(0, Math.min(99999, Math.floor(Number(obj.fragments || 0)))),
+    owned: cleanOwned,
+    unlockedTitles: Array.from(new Set(unlockedTitles)),
+    equippedTitle,
+    equippedSkin,
+    durandalKills: Math.max(0, Math.floor(Number(obj.durandalKills || 0)))
+  };
+}
+
+function calcBalancedRunRewards(score, round, superBosses, defeatedDurandal) {
+  const sector = Math.max(1, Math.min(30, Math.floor(Math.max(0, round - 1) / 6) + 1));
+  const sb = Math.max(0, Math.min(10, Math.floor(Number(superBosses || 0))));
+  const durandal = !!defeatedDurandal && sector >= 30;
+  let scoreBonus = 0;
+  if (score >= 50000000) scoreBonus = 150;
+  else if (score >= 5000000) scoreBonus = 95;
+  else if (score >= 500000) scoreBonus = 55;
+  else if (score >= 50000) scoreBonus = 25;
+  const credits = (round > 0 ? sector * 15 : 0) + (sb * 40) + scoreBonus + (durandal ? 350 : 0);
+  const fragments = sb + (durandal ? 3 : 0);
+  return { credits, fragments, unlockedCryoRunner: durandal };
+}
+
 async function runRogueMigrations(db) {
   const migrations = [
     "ALTER TABLE users ADD COLUMN flags_json TEXT NOT NULL DEFAULT '[]'",
@@ -149,7 +204,9 @@ async function runRogueMigrations(db) {
     "ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE users ADD COLUMN ban_reason TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE users ADD COLUMN banned_at INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE rogue_runs ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'"
+    "ALTER TABLE rogue_runs ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'",
+    "ALTER TABLE users ADD COLUMN economy_json TEXT NOT NULL DEFAULT '{}'",
+    "ALTER TABLE rogue_runs ADD COLUMN rewarded INTEGER NOT NULL DEFAULT 0"
   ];
   for (const sql of migrations) {
     try { await db.prepare(sql).run(); } catch (e) {}
@@ -673,7 +730,7 @@ async function handleApi(request, env, url) {
   // ==================== ROGUELIKE TOP 10 BLINDADO (v3.0.0 — SERVER-SIGNED RUNS) ====================
   async function queryRogueLeaderboard() {
     const runQ = () => env.DB.prepare(
-      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at
+      `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_best_cards, rogue_updated_at, COALESCE(economy_json, '{}') AS economy_json
        FROM users
        WHERE rogue_best_score > 0 AND COALESCE(banned, 0) = 0
        ORDER BY rogue_best_score DESC, rogue_best_round DESC, rogue_updated_at ASC
@@ -688,14 +745,18 @@ async function handleApi(request, env, url) {
       schemaReady = true;
       res = await runQ();
     }
-    return (res.results || []).map((r, i) => ({
-      rank: i + 1,
-      nick: r.nick,
-      bestScore: Number(r.rogue_best_score || 0),
-      bestRound: Number(r.rogue_best_round || 0),
-      bestCards: Number(r.rogue_best_cards || 0),
-      updatedAt: Number(r.rogue_updated_at || 0)
-    }));
+    return (res.results || []).map((r, i) => {
+      const ec = sanitizeEconomy(r.economy_json);
+      return {
+        rank: i + 1,
+        nick: r.nick,
+        title: ec.equippedTitle || '',
+        bestScore: Number(r.rogue_best_score || 0),
+        bestRound: Number(r.rogue_best_round || 0),
+        bestCards: Number(r.rogue_best_cards || 0),
+        updatedAt: Number(r.rogue_updated_at || 0)
+      };
+    });
   }
 
   async function getRogueSeasonMeta() {
@@ -860,6 +921,35 @@ async function handleApi(request, env, url) {
       ).bind(score, round, cards, now, session.uid).run();
     }
 
+    let rewardsPaid = null;
+    let updatedEconomy = null;
+    if (finished === 1) {
+      try {
+        const rrCheck = await env.DB.prepare('SELECT COALESCE(rewarded, 0) AS rewarded FROM rogue_runs WHERE run_id = ? AND user_id = ?')
+          .bind(tokenPayload.runId, session.uid).first();
+        if (rrCheck && Number(rrCheck.rewarded || 0) === 0) {
+          const snapObj = (body.snapshot && typeof body.snapshot === 'object') ? body.snapshot : {};
+          const sbDefeated = Number(snapObj.superBossesDefeated || 0);
+          const durDefeated = !!snapObj.durandalDefeated;
+          const rw = calcBalancedRunRewards(score, round, sbDefeated, durDefeated);
+          const uEcRow = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+          const ec = sanitizeEconomy(uEcRow ? uEcRow.economy_json : '{}');
+          ec.credits += rw.credits;
+          ec.fragments += rw.fragments;
+          if (rw.unlockedCryoRunner) {
+            ec.durandalKills += 1;
+            if (!ec.unlockedTitles.includes('CryoRunner')) ec.unlockedTitles.push('CryoRunner');
+          }
+          await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
+            .bind(JSON.stringify(ec), now, session.uid).run();
+          await env.DB.prepare('UPDATE rogue_runs SET rewarded = 1 WHERE run_id = ? AND user_id = ?')
+            .bind(tokenPayload.runId, session.uid).run();
+          rewardsPaid = rw;
+          updatedEconomy = ec;
+        }
+      } catch (e) {}
+    }
+
     const leaderboard = await queryRogueLeaderboard();
     return jsonRes({
       ok: true,
@@ -867,11 +957,83 @@ async function handleApi(request, env, url) {
       bestScore: isNewRecord ? score : prevBest,
       bestRound: isNewRecord ? round : prevBestRound,
       bestCards: isNewRecord ? cards : Number(userRow.rogue_best_cards || 0),
+      rewards: rewardsPaid,
+      economy: updatedEconomy,
       leaderboard,
       seasonId: meta.seasonId,
       resetEpoch: meta.resetEpoch,
       serverTime: now
     });
+  }
+
+  // ==================== ROGUELIKE ECONOMY & SHOP (v4.0.0) ====================
+  if (path === '/api/roguelike/economy' && request.method === 'GET') {
+    const session = await getSession(request, env);
+    if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
+    const r = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+    return jsonRes({ ok: true, economy: sanitizeEconomy(r ? r.economy_json : '{}') });
+  }
+
+  if (path === '/api/roguelike/shop/buy' && request.method === 'POST') {
+    const session = await getSession(request, env);
+    if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
+    let body = {};
+    try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
+    const itemId = String(body.itemId || '');
+    const item = SHOP_CATALOG[itemId];
+    if (!item) return jsonRes({ error: 'Item não encontrado na loja.' }, 404);
+    const r = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+    const ec = sanitizeEconomy(r ? r.economy_json : '{}');
+    const curQty = Number(ec.owned[itemId] || 0);
+    if (curQty >= item.maxOwn) return jsonRes({ error: 'Limite máximo já atingido para este item.' }, 400);
+    if (ec.credits < item.credits || ec.fragments < item.fragments) {
+      return jsonRes({ error: 'Créditos UESC ou Fragmentos Rampantes insuficientes.' }, 400);
+    }
+    ec.credits -= item.credits;
+    ec.fragments -= item.fragments;
+    ec.owned[itemId] = curQty + 1;
+    if (item.cat === 'skin' && item.skinKey) ec.equippedSkin = item.skinKey;
+    await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(ec), Date.now(), session.uid).run();
+    return jsonRes({ ok: true, economy: ec });
+  }
+
+  if (path === '/api/roguelike/shop/equip' && request.method === 'POST') {
+    const session = await getSession(request, env);
+    if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
+    let body = {};
+    try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
+    const r = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+    const ec = sanitizeEconomy(r ? r.economy_json : '{}');
+    if (typeof body.title === 'string') {
+      if (body.title === 'CryoRunner' && ec.unlockedTitles.includes('CryoRunner')) ec.equippedTitle = 'CryoRunner';
+      else if (body.title === '') ec.equippedTitle = '';
+      else return jsonRes({ error: 'Título bloqueado. Derrote DURANDAL no Setor 30 para desbloquear CryoRunner.' }, 403);
+    }
+    if (typeof body.skin === 'string') {
+      ec.equippedSkin = body.skin.slice(0, 24);
+    }
+    await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(ec), Date.now(), session.uid).run();
+    return jsonRes({ ok: true, economy: ec });
+  }
+
+  if (path === '/api/roguelike/shop/consume' && request.method === 'POST') {
+    const session = await getSession(request, env);
+    if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
+    let body = {};
+    try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
+    const itemId = String(body.itemId || '');
+    const item = SHOP_CATALOG[itemId];
+    if (!item || item.cat !== 'consumable') return jsonRes({ error: 'Consumível inválido.' }, 400);
+    const r = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+    const ec = sanitizeEconomy(r ? r.economy_json : '{}');
+    if (!ec.owned[itemId] || ec.owned[itemId] <= 0) return jsonRes({ error: 'Sem estoque deste consumível.' }, 400);
+    ec.owned[itemId] -= 1;
+    if (ec.owned[itemId] <= 0) delete ec.owned[itemId];
+    await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(ec), Date.now(), session.uid).run();
+    return jsonRes({ ok: true, economy: ec });
   }
 
   // Legacy endpoint intentionally disabled so old/tampered clients cannot inject scores

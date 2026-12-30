@@ -1,4 +1,30 @@
+## v4.0.3 (2026-12-30)
+- **HP dos Super Chefes e Durandal equilibrado pelo poder real do jogador (`calcSuperBossHp`):** combina o DPS esperado dos dados/cartas/multiplicador da build (60%) com a mediana recente de dano (40%, blindada contra picos isolados de D100), escalando suavemente de ~2,6 turnos no Setor 3 até ~4,4 turnos no Setor 27 e ~5,5 turnos no Durandal (Setor 30).
+- **Aviso de Durandal na Tela Inicial:** banner tático estilo Marathon no topo da tela inicial avisando os jogadores que **Durandal aguarda no Setor 30 (Cryo Archive)** para a batalha final, com botão de acesso rápido ao Modo Roguelike.
+
+## v4.0.2 (2026-12-30)
+- **Campanha 30 Setores Rebalanceada (`SECTOR_ROUNDS = 6`):** agora cada setor dura 6 rodadas (Setor 30 começa na Rodada 175 e Durandal surge na Rodada 180, com Super Chefes a cada 18 rodadas), tornando a chegada ao Boss Final desafiadora e alcançável.
+- **Curva de Custo por Setor com Teto (`1` a `10` vidas):** custo base passa a subir `+1` vida a cada 3 setores (`1 + floor((setor-1)/3)`), chegando a 10 vidas no Setor 30 (6 com redução máxima `-4`), sem forçar acúmulo artificial de vidas.
+- **Punição Anti-Acúmulo em 4 Níveis:** `16–20` vidas (`+1` dreno), `21–25` (`+3` dreno, Wipe `+1` face, `-15%` pts), `26–30` (`+5` dreno, Wipe `+2` faces, `-30%` pts) e `31+` (`+8` dreno, Wipe `+3` faces, `-50%` pts e bloqueio de ganho de Escudo).
+- **Backend sincronizado (`worker.js`):** cálculo de setor nas recompensas de Créditos/Fragmentos e desbloqueio de `CryoRunner` atualizado para `6 rodadas/setor`.
+
 # Changelog
+
+## [4.0.1] - 2026-12-30
+### Polimento Visual 3D, Ícones da Loja UESC & Animação Wipe Final do Durandal
+- **Dados 3D Mais Brilhantes (Menos Foscos):** Iluminação especular aprimorada (`keyLight`, `rimLight`, `topGlintLight`) e materiais de alto brilho (`shininess` 115–175) com reflexo metálico/cristalino em todos os dados e nas skins *Durandal* e *Cryo Archive*.
+- **Loja UESC com Ícones Táticos SVG:** Cada item da loja agora exibe arte vetorial dedicada estilo *Marathon* em moldura iluminada.
+- **Estética Aprimorada do Durandal & Animação de Wipe Final:** Arte detalhada do cavaleiro/halftone + halo 7-segmentos animado e sequência cinematográfica de Wipe Final (`"ESCAPE WILL MAKE ME GOD"`) com raios 3D, feixes orbitais e estilhaçamento do dado (ou bloqueio ciano-dourado quando interceptado).
+
+
+## [4.0.0] - 2026-12-30
+### Campanha de 30 Setores (Marathon), Durandal, Sobrecarga >20 Vidas, Loja UESC & Física 3D Expansiva
+- **Sobrecarga de Vidas Punitiva (>20 Vidas):** 16–20 Vidas aplica `+1` dreno; 21–25 Vidas aplica `+3` dreno + Wipe expandido (`+1` face); 26+ Vidas entra em Colapso Biológico (`+5` dreno, Wipe `+2` faces e `−25%` nos pontos) forçando uso do Terminal de Sangue.
+- **30 Setores com Mapas de Marathon até o Cryo Archive:** Perimeter (S1–S6), Dire Marsh (S7–S15), Outpost (S16–S24) e Cryo Archive (S25–S30).
+- **Super Chefes a cada 3 Setores + Chefe Final DURANDAL (Setor 30):** Sem limite de turnos, com IA de intenções visível (Ataque, Defesa/Barreira, Parry Orbital, Duplo D20 na arena 3D e barra de carga 0/3 → 3/3 do Wipe Final).
+- **Economia Equilibrada, Loja UESC & Título Exclusivo CryoRunner:** Créditos UESC (`₵`) com teto de pontuação e Fragmentos Rampantes (`◈`) salvos no D1; nova aba **LOJA** com Skins 3D (*Durandal* e *Cryo Archive*), Upgrades moderados e Consumíveis; título **`CRYO RUNNER`** desbloqueado exclusivamente ao derrotar Durandal no Setor 30 e exibido no Top 10.
+- **Arena 3D Expansiva & Correção de Travamento de Dados:** A arena e a câmera 3D expandem automaticamente conforme a quantidade de dados na mão e a separação posicional evita que dados encostem e travem no final da rodada.
+
 
 ## [3.6.0] - 2026-12-29
 ### Anti-Cheat Tolerante a Oscilação de Rede, Ban/Desban & Auditoria Roguelike no ADM

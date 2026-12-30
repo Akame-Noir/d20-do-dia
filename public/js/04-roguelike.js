@@ -11,7 +11,7 @@
   let currentSeasonId = 2;
   const MAX_SHIELDS = 3;
   const LIFE_SAFE_CAP = 10;
-  const SECTOR_ROUNDS = 12;
+  const SECTOR_ROUNDS = 6;
 
   const ICONS = {
     phoenix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-5z"/><path d="M12 8v5m-2.5-2.5h5"/></svg>',
@@ -151,6 +151,9 @@
       boss: null,
       bossesDefeated: 0,
       compilersDefeated: 0,
+      superBossesDefeated: 0,
+      durandalDefeated: false,
+      bloodDiscountUsed: false,
       recentScores: [],
       recentHistory: [],
       maxSingleRoll: 0,
@@ -232,12 +235,85 @@
     return Math.max(4, LIFE_SAFE_CAP + countCard('cryo_filter') * 3 + countCard('d100_immortal') * 6 - countCard('glass_protocol') * 2);
   }
 
-  function getExcessLifeDrain(livesCount) {
+  const MARATHON_ZONES = [
+    { min: 1,  max: 6,  name: 'PERIMETER',    sub: 'EXPANSÃO EXTERNA',    color: '#c6ff00' },
+    { min: 7,  max: 15, name: 'DIRE MARSH',   sub: 'PÂNTANO ANÔMALO',     color: '#f59e0b' },
+    { min: 16, max: 24, name: 'OUTPOST',      sub: 'COMPLEXO PINWHEEL',   color: '#ff5733' },
+    { min: 25, max: 30, name: 'CRYO ARCHIVE', sub: 'NAVE UESC MARATHON',  color: '#38bdf8' }
+  ];
+
+  const SUPER_BOSS_NAMES = {
+    3:  'SENTINELA DE PERÍMETRO',
+    6:  'VIGIA ALFA DO PERÍMETRO',
+    9:  'STALKER DA ANOMALIA',
+    12: 'COMPILADOR DO PÂNTANO',
+    15: 'COLOSSO DE NIGHT MARSH',
+    18: 'TORRETA PINWHEEL',
+    21: 'INQUISIDOR DA UESC',
+    24: 'COMPILADOR APEX PINWHEEL',
+    27: 'GUARDIÃO DO COFRE CRYO',
+    30: 'DURANDAL // IA RAMPANTE'
+  };
+
+  function getMarathonZone(sectorNum) {
+    const s = Math.max(1, Math.min(30, Number(sectorNum) || 1));
+    for (let i = 0; i < MARATHON_ZONES.length; i++) {
+      if (s >= MARATHON_ZONES[i].min && s <= MARATHON_ZONES[i].max) return MARATHON_ZONES[i];
+    }
+    return MARATHON_ZONES[3];
+  }
+
+  function getLifeOverloadInfo(livesCount) {
     const lv = typeof livesCount === 'number' ? livesCount : run.lives;
-    const cap = getLifeSafeCap();
-    if (lv <= cap) return 0;
-    const rawDrain = Math.ceil((lv - cap) / 4);
-    return Math.max(0, rawDrain - countCard('cryo_filter'));
+    const cryoMit = Math.min(1, countCard('cryo_filter'));
+    if (lv >= 31) {
+      const dr = Math.max(6, 8 - cryoMit);
+      return {
+        tier: 4,
+        drain: dr,
+        wipeAdd: 3,
+        scoreMult: 0.50,
+        blockShield: true,
+        label: '☢ HIPER-SATURAÇÃO (' + lv + ' VIDAS): +' + dr + ' DRENO · WIPE +3 FACES · -50% PTS · SEM ESCUDO — QUEIME VIDAS JÁ!'
+      };
+    }
+    if (lv >= 26) {
+      const dr = Math.max(4, 5 - cryoMit);
+      return {
+        tier: 3,
+        drain: dr,
+        wipeAdd: 2,
+        scoreMult: 0.70,
+        blockShield: false,
+        label: '☠ COLAPSO BIOLÓGICO (' + lv + ' VIDAS): +' + dr + ' DRENO · WIPE +2 FACES · -30% PTS — GASTE NO TERMINAL!'
+      };
+    }
+    if (lv >= 21) {
+      const dr = Math.max(2, 3 - cryoMit);
+      return {
+        tier: 2,
+        drain: dr,
+        wipeAdd: 1,
+        scoreMult: 0.85,
+        blockShield: false,
+        label: '🔥 SOBRECARGA CRÍTICA (' + lv + ' VIDAS): +' + dr + ' DRENO · WIPE +1 FACE · -15% PTS — GASTE NO TERMINAL!'
+      };
+    }
+    if (lv >= 16) {
+      return {
+        tier: 1,
+        drain: 1,
+        wipeAdd: 0,
+        scoreMult: 1,
+        blockShield: false,
+        label: '⚠ ALERTA DE SOBRECARGA (' + lv + ' VIDAS): +1 DRENO EXTRA/LANCE'
+      };
+    }
+    return { tier: 0, drain: 0, wipeAdd: 0, scoreMult: 1, blockShield: false, label: '' };
+  }
+
+  function getExcessLifeDrain(livesCount) {
+    return getLifeOverloadInfo(livesCount).drain;
   }
 
   function getSectorReduction() {
@@ -250,16 +326,32 @@
 
   function getSectorInfo(nextRoundNum) {
     const r = typeof nextRoundNum === 'number' ? nextRoundNum : (run.round + 1);
-    const sector = Math.floor((r - 1) / SECTOR_ROUNDS) + 1;
+    const sector = Math.min(30, Math.floor((r - 1) / SECTOR_ROUNDS) + 1);
+    const zone = getMarathonZone(sector);
     const sectorReduction = getSectorReduction();
-    const effectiveSectorCost = Math.max(1, sector - sectorReduction);
+    const baseSectorCost = 1 + Math.floor((sector - 1) / 3);
+    const effectiveSectorCost = Math.max(1, baseSectorCost - sectorReduction);
     const titanExtra = countCard('titan_overload');
-    const rollCost = effectiveSectorCost + titanExtra; // Min 1 vida/lance + manutenção Titã
-    const excessDrain = getExcessLifeDrain(run.lives);
+    const rollCost = effectiveSectorCost + titanExtra;
+    const overload = getLifeOverloadInfo(run.lives);
+    const excessDrain = overload.drain;
     const totalCost = rollCost + excessDrain;
-    const wipeMaxFace = sector >= 5 ? 3 : sector >= 3 ? 2 : 1; // Setor 1-2: [1], Setor 3-4: [1-2], Setor 5+: [1-3]
-    const sectorPointMult = Number((1 + (sector - 1) * 0.25).toFixed(2)); // S1: 1.0x, S2: 1.25x, S3: 1.50x...
-    return { sector: sector, sectorReduction: sectorReduction, effectiveSectorCost: effectiveSectorCost, rollCost: rollCost, titanExtra: titanExtra, excessDrain: excessDrain, totalCost: totalCost, wipeMaxFace: wipeMaxFace, sectorPointMult: sectorPointMult };
+    const baseWipe = sector >= 5 ? 3 : sector >= 3 ? 2 : 1;
+    const wipeMaxFace = Math.min(6, baseWipe + overload.wipeAdd);
+    const sectorPointMult = Number((1 + (sector - 1) * 0.25).toFixed(2));
+    return {
+      sector: sector,
+      zone: zone,
+      sectorReduction: sectorReduction,
+      effectiveSectorCost: effectiveSectorCost,
+      rollCost: rollCost,
+      titanExtra: titanExtra,
+      excessDrain: excessDrain,
+      overload: overload,
+      totalCost: totalCost,
+      wipeMaxFace: wipeMaxFace,
+      sectorPointMult: sectorPointMult
+    };
   }
 
   function getMaxShields() {
@@ -267,6 +359,7 @@
   }
 
   function addShields(amount) {
+    if (amount > 0 && run.lives >= 31) return 0;
     const prev = run.shields;
     run.shields = Math.min(getMaxShields(), run.shields + amount);
     return run.shields - prev;
@@ -517,8 +610,97 @@
     }, 3450);
   }
 
+  function pickSuperBossIntent(boss) {
+    if (!boss) return 'attack';
+    if (boss.wipeCharge >= 3) return 'wipe_final';
+    const pool = boss.isDurandal
+      ? ['dual_d20', 'parry_orbital', 'defend', 'wipe_charge', 'attack']
+      : ['attack', 'defend', 'dual_d20', 'parry_orbital', 'wipe_charge'];
+    let chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (chosen === boss.lastIntent) {
+      chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+    }
+    boss.lastIntent = chosen;
+    return chosen;
+  }
+
+  function formatSuperBossIntent(intent, isDurandal) {
+    if (intent === 'wipe_final') return isDurandal ? '☠ WIPE FINAL: "ESCAPE WILL MAKE ME GOD" (PARRY+ESCUDO OU D100!)' : '☠ WIPE FINAL PRONTO! QUEBRE COM D100 OU PARRY+ESCUDO!';
+    if (intent === 'wipe_charge') return '⚡ CARREGANDO WIPE FINAL (+1 CARGA) — CAUSE DANO ALTO PARA INTERROMPER!';
+    if (intent === 'dual_d20') return '🎲🎲 DUPLO D20 HOSTIL — 2 DADOS VERMELHOS SIMULTÂNEOS NA ARENA!';
+    if (intent === 'parry_orbital') return '🛡 PARRY ORBITAL — REFLETE DANO SE VOCÊ NÃO USAR PARRY OU REROLL!';
+    if (intent === 'defend') return '🧱 BARREIRA RAMPANTE — REDUZ 50% DO DANO (QUEBRE COM CRÍTICO 18+ OU D100)!';
+    return '⚔ ATAQUE DIRETO — DUELO D20 CONTRA O CHEFE!';
+  }
+
+  function calcSuperBossHp(nextRound, nextSec, isDurandal) {
+    const d = getTotalDicePerRoll();
+    const sec = getSectorInfo(nextRound);
+    const estSum = d.d20 * 11.2 + d.d12 * 6.8 + d.d6 * 3.6;
+    const extraCount = Math.max(0, (d.d20 - 1) + d.d12 + d.d6);
+    let estMult = Math.max(1, run.mult) * sec.sectorPointMult;
+    if (countCard('growing_fury') > 0) estMult += 0.35 * extraCount * countCard('growing_fury');
+    if (countCard('sector_resonance') > 0) estMult += 0.4 * sec.sector * countCard('sector_resonance');
+    if (countCard('surgical_focus') > 0) estMult *= 1.32;
+    if (countCard('voltage_peak') > 0 && estSum >= 22) estMult *= 1.48;
+    const estTurnDmg = Math.max(180, Math.round(estSum * estMult));
+
+    // Usa mediana das últimas rodadas (imune a 1 pico isolado de D100) combinada ao poder real da build
+    let blendedDps = estTurnDmg;
+    if (run.recentScores && run.recentScores.length > 0) {
+      const sorted = run.recentScores.slice().sort(function (a, b) { return a - b; });
+      const mid = Math.floor(sorted.length / 2);
+      const medianRecent = sorted.length % 2 === 1
+        ? sorted[mid]
+        : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+      const clampedRecent = Math.max(Math.round(estTurnDmg * 0.65), Math.min(Math.round(estTurnDmg * 1.45), medianRecent));
+      blendedDps = Math.round(estTurnDmg * 0.60 + clampedRecent * 0.40);
+    }
+
+    // Alvo de turnos equilibrado por profundidade do setor (S3 ~2.6 turnos -> S27 ~4.4 turnos; Durandal S30 ~5.5 turnos)
+    const targetTurns = isDurandal ? 5.5 : (2.4 + (nextSec / 30) * 2.2);
+    const minFloor = isDurandal ? 12000 : Math.max(450, nextSec * 180);
+    return Math.max(minFloor, Math.round(blendedDps * targetTurns));
+  }
+
   function prepareNextEncounter() {
     if (run.status !== 'active') return;
+    if (run.boss && run.boss.kind === 'superboss' && run.boss.hp > 0) {
+      syncArenaBossVisuals();
+      return;
+    }
+    const nextRoundPre = run.round + 1;
+    const nextSec = Math.min(30, Math.floor((nextRoundPre - 1) / SECTOR_ROUNDS) + 1);
+    const isSuperBossRound = (nextRoundPre % (SECTOR_ROUNDS * 3) === 0) && nextSec <= 30 && (!run.boss);
+    if (isSuperBossRound) {
+      const isDurandal = (nextSec === 30);
+      const hp = calcSuperBossHp(nextRoundPre, nextSec, isDurandal);
+      const sb = {
+        kind: 'superboss',
+        isDurandal: isDurandal,
+        sector: nextSec,
+        name: SUPER_BOSS_NAMES[nextSec] || ('SUPER CHEFE SETOR ' + nextSec),
+        badge: isDurandal ? 'CHEFE FINAL // SETOR 30 · CRYO ARCHIVE' : ('SUPER CHEFE // SETOR ' + nextSec + ' · ' + getMarathonZone(nextSec).name),
+        rule: isDurandal
+          ? 'SEM LIMITE DE TURNOS · IA RAMPANTE COM DUPLO D20, PARRY ORBITAL, DEFESA E WIPE FINAL (0/3→3/3). VITÓRIA DESBLOQUEIA O TÍTULO CRYO RUNNER!'
+          : 'SEM LIMITE DE TURNOS · ESCOLHE ATAQUE, DEFESA, PARRY, DUPLO D20 E CARGA DE WIPE FINAL. DROP: +40 ₵ & +1 FRAGMENTO!',
+        hp: hp,
+        maxHp: hp,
+        wipeCharge: 0,
+        intent: 'attack',
+        lastIntent: '',
+        parryArmed: false,
+        rerollArmed: false,
+        bossRerollsLeft: isDurandal ? 2 : 1,
+        noTurnLimit: true
+      };
+      sb.intent = pickSuperBossIntent(sb);
+      run.boss = sb;
+      if (bridge && bridge.playBossAlarm) bridge.playBossAlarm('compiler');
+      if (bridge && bridge.showToast) bridge.showToast(isDurandal ? '☠ DURANDAL DESPERTOU NO CRYO ARCHIVE (SETOR 30)!' : ('⚠ SUPER CHEFE: ' + sb.name + '!'));
+      syncArenaBossVisuals();
+      return;
+    }
     if (run.boss && run.boss.kind === 'compiler' && run.boss.hp > 0) {
       if (run.boss.turnsLeft <= 0) {
         run.boss.turnsLeft = 1;
@@ -1395,7 +1577,10 @@
     }
 
     const totalMult = Math.round(roundMult * 100) / 100;
-    let pointsGained = Math.max(1, Math.round(baseSum * totalMult));
+    let pointsGained = Math.max(1, Math.round(baseSum * totalMult * (sec.overload ? sec.overload.scoreMult : 1)));
+    if (sec.overload && sec.overload.scoreMult < 1) {
+      events.push({ icon: 'chaos', text: 'SOBRECARGA DE VIDAS (' + Math.round((1 - sec.overload.scoreMult) * 100) + '% DE PENALIDADE NOS PONTOS): GASTE NO TERMINAL!', kind: 'danger' });
+    }
 
     let compilerAttacked = false;
     let compilerAnnihilated = false;
@@ -1405,6 +1590,105 @@
     run.recentScores.push(pointsGained);
     if (run.recentScores.length > 5) run.recentScores.shift();
     if (pointsGained > (run.maxSingleRoll || 0)) run.maxSingleRoll = pointsGained;
+
+    if (activeBoss && activeBoss.kind === 'superboss') {
+      const intent = activeBoss.intent || 'attack';
+      let dmg = Math.round(pointsGained * bossDmgScale);
+      const isHighCrit = highCritCount > 0 || d100Active;
+      const usedParry = !!activeBoss.parryArmed;
+      const usedReroll = !!activeBoss.rerollArmed;
+      activeBoss.parryArmed = false;
+      activeBoss.rerollArmed = false;
+
+      if (intent === 'defend') {
+        if (isHighCrit || hasOrbitalExec) {
+          events.push({ icon: 'target', text: 'BARREIRA RAMPANTE QUEBRADA POR CRÍTICO/D100!', kind: 'good' });
+        } else {
+          dmg = Math.round(dmg * 0.5);
+          events.push({ icon: 'shield', text: activeBoss.name + ' DEFENDEU: -50% DE DANO RECEBIDO!', kind: 'chaos' });
+        }
+      } else if (intent === 'parry_orbital') {
+        if (usedParry || usedReroll || d100Active) {
+          dmg = Math.round(dmg * 1.4);
+          events.push({ icon: 'shield', text: 'CONTRA-PARRY PERFEITO! +40% DANO NO CHEFE!', kind: 'good' });
+        } else if (!hasContainmentKey) {
+          const refDmg = activeBoss.isDurandal ? 4 : 3;
+          run.lives = Math.max(0, run.lives - refDmg);
+          events.push({ icon: 'chaos', text: 'PARRY ORBITAL DO CHEFE REFLETIU -' + refDmg + ' VIDAS!', kind: 'danger' });
+        }
+      } else if (intent === 'dual_d20') {
+        const er1 = Math.floor(Math.random() * 20) + 1;
+        const er2 = Math.floor(Math.random() * 20) + 1;
+        const enemyMax = Math.max(er1, er2);
+        const playerWonDual = mainVal >= enemyMax || d100Active || usedParry;
+        if (bridge && bridge.spawnDualEnemyDice3D) {
+          bridge.spawnDualEnemyDice3D(activeBoss.isDurandal ? 'durandal' : 'superboss', er1, er2, { playerWon: playerWonDual });
+        }
+        if (playerWonDual) {
+          events.push({ icon: 'target', text: 'VENCEU DUPLO D20 [' + er1 + ' & ' + er2 + '] DO CHEFE!', kind: 'good' });
+        } else if (!hasContainmentKey) {
+          const dLoss = activeBoss.isDurandal ? 5 : 3;
+          run.lives = Math.max(0, run.lives - dLoss);
+          events.push({ icon: 'chaos', text: 'DUPLO D20 HOSTIL [' + er1 + ' & ' + er2 + '] VENCEU: -' + dLoss + ' VIDAS!', kind: 'danger' });
+        }
+      } else if (intent === 'wipe_charge') {
+        if (isHighCrit || dmg >= Math.round(activeBoss.maxHp * 0.28)) {
+          activeBoss.wipeCharge = Math.max(0, (activeBoss.wipeCharge || 0) - 1);
+          events.push({ icon: 'target', text: 'CARGA DE WIPE INTERROMPIDA! (-1 CARGA)', kind: 'good' });
+        } else {
+          activeBoss.wipeCharge = Math.min(3, (activeBoss.wipeCharge || 0) + 1);
+          events.push({ icon: 'chaos', text: 'WIPE FINAL CARREGADO: ' + activeBoss.wipeCharge + '/3!', kind: 'danger' });
+        }
+      } else if (intent === 'wipe_final') {
+        if (d100Active || (usedParry && run.shields > 0)) {
+          if (usedParry && !d100Active) run.shields = Math.max(0, run.shields - 1);
+          activeBoss.wipeCharge = 0;
+          triggerDurandalWipeOverlay(true);
+          events.push({ icon: 'shield', text: '🛡 WIPE FINAL ANULADO! CARGA ZERADA (0/3)!', kind: 'save' });
+        } else {
+          activeBoss.wipeCharge = 0;
+          compilerAnnihilated = true;
+          run.lives = 0;
+          triggerDurandalWipeOverlay(false);
+          events.push({ icon: 'chaos', text: '☠ WIPE FINAL: "ESCAPE WILL MAKE ME GOD" — SHELL ANIQUILADO!', kind: 'danger' });
+        }
+      } else {
+        const er = Math.floor(Math.random() * 20) + 1;
+        const wonAtk = mainVal >= er || d100Active || usedParry;
+        if (bridge && bridge.spawnEnemyDie3D) {
+          bridge.spawnEnemyDie3D('compiler', er, { playerWon: wonAtk });
+        }
+        if (!wonAtk && !hasContainmentKey) {
+          const aLoss = activeBoss.isDurandal ? 4 : 2;
+          run.lives = Math.max(0, run.lives - aLoss);
+          events.push({ icon: 'chaos', text: 'ATAQUE D20 [' + er + '] DO CHEFE: -' + aLoss + ' VIDAS!', kind: 'danger' });
+        }
+      }
+
+      if (!compilerAnnihilated) {
+        activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+        events.push({ icon: 'boom', text: 'DANO EM ' + activeBoss.name + ': -' + dmg.toLocaleString('pt-BR') + ' HP!', kind: 'good' });
+        if (activeBoss.hp <= 0) {
+          const wasDurandal = !!activeBoss.isDurandal;
+          run.bossesDefeated = (run.bossesDefeated || 0) + 1;
+          run.superBossesDefeated = (run.superBossesDefeated || 0) + 1;
+          run.d100Charge = 1;
+          bossRelicReward = true;
+          run.boss = null;
+          if (bridge && bridge.playBossWin) bridge.playBossWin();
+          if (wasDurandal) {
+            run.durandalDefeated = true;
+            unlockCryoRunnerTitleLocally();
+            events.push({ icon: 'crown', text: '🏆 DURANDAL DERROTADO NO CRYO ARCHIVE! TÍTULO [CRYO RUNNER] DESBLOQUEADO!', kind: 'good' });
+            if (bridge && bridge.showToast) bridge.showToast('🏆 VOCÊ DERROTOU DURANDAL! TÍTULO CRYO RUNNER DESBLOQUEADO!');
+          } else {
+            events.push({ icon: 'crown', text: 'SUPER CHEFE DESTRUÍDO! +D100 CARREGADO & RELÍQUIA!', kind: 'good' });
+          }
+        } else {
+          activeBoss.intent = pickSuperBossIntent(activeBoss);
+        }
+      }
+    }
 
     if (activeBoss && activeBoss.kind === 'compiler') {
       const stageNum = Number(activeBoss.stage || 1);
@@ -2078,6 +2362,8 @@
       status: String(run.status || 'active'),
       bossesDefeated: Number(run.bossesDefeated || 0),
       compilersDefeated: Number(run.compilersDefeated || 0),
+      superBossesDefeated: Number(run.superBossesDefeated || 0),
+      durandalDefeated: !!run.durandalDefeated,
       maxSingleRoll: Number(run.maxSingleRoll || 0),
       cards: cardsClean,
       recentHistory: Array.isArray(run.recentHistory) ? run.recentHistory.slice(-20) : []
@@ -2089,6 +2375,14 @@
     const rd = Math.max(1, Math.floor(Number(round) || 1));
     const cd = Math.max(0, Math.floor(Number(totalCards) || 0));
     if (sc <= 0) {
+      if (res.data.economy) {
+        economyState = Object.assign(economyState, res.data.economy);
+        saveEconomyLocal();
+        renderShopUI();
+      }
+      if (res.data.rewards && res.data.rewards.credits > 0 && bridge && bridge.showToast) {
+        bridge.showToast('+' + res.data.rewards.credits + ' ₵ CRÉDITOS' + (res.data.rewards.fragments > 0 ? (' · +' + res.data.rewards.fragments + ' ◈ FRAGMENTOS!') : '!'));
+      }
       if (isRunEnd) {
         lastRunSyncText = 'RUN ENCERRADA COM 0 PTS (NÃO ENTRA NO TOP 10)';
         lastRunSyncErr = false;
@@ -2219,6 +2513,221 @@
     }, 15000);
   }
 
+  // ==================== v4.0.0 ECONOMY, SHOP & CRYORUNNER TITLE ====================
+  const SHOP_ITEMS_UI = [
+    { id: 'skin_durandal',  cat: 'SKIN 3D',     name: 'D20 DURANDAL',      desc: 'Preto halftone + halo 7-segmentos verde-ácido.',   credits: 1800, fragments: 4, maxOwn: 1, skinKey: 'durandal' },
+    { id: 'skin_cryo',      cat: 'SKIN 3D',     name: 'D20 CRYO ARCHIVE',  desc: 'Prisma congelado translúcido ciano do Setor 30.',  credits: 2200, fragments: 6, maxOwn: 1, skinKey: 'cryo_archive' },
+    { id: 'upg_reroll',     cat: 'UPGRADE',     name: 'NÚCLEO DE PARTIDA', desc: 'Comece toda run com +1 Reroll extra (máx. 2).',    credits: 900,  fragments: 0, maxOwn: 2 },
+    { id: 'upg_shield',     cat: 'UPGRADE',     name: 'BOLSO TÁTICO',      desc: 'Comece toda run com +1 Escudo Anti-Wipe.',         credits: 1400, fragments: 1, maxOwn: 1 },
+    { id: 'upg_blood_disc', cat: 'UPGRADE',     name: 'DESCONTO SANGUE',   desc: '-1 Vida na 1ª compra do Terminal de Sangue.',      credits: 1600, fragments: 2, maxOwn: 1 },
+    { id: 'cons_anti_wipe', cat: 'CONSUMÍVEL',  name: 'SELO ANTI-WIPE',    desc: 'Anula automaticamente o 1º wipe da próxima run.',  credits: 450,  fragments: 0, maxOwn: 3 },
+    { id: 'cons_d100_half', cat: 'CONSUMÍVEL',  name: 'CÁPSULA D100 50%',  desc: 'Inicia a próxima run com D100 já em 50% carga.',   credits: 850,  fragments: 1, maxOwn: 3 }
+  ];
+
+  let economyState = { credits: 0, fragments: 0, owned: {}, unlockedTitles: [], equippedTitle: '', equippedSkin: '', durandalKills: 0 };
+
+  function loadEconomyLocal() {
+    try {
+      const raw = localStorage.getItem('d20_economy_v4_' + (activeOwnerKey || 'guest'));
+      if (raw) economyState = Object.assign(economyState, JSON.parse(raw));
+    } catch (e) {}
+  }
+
+  function saveEconomyLocal() {
+    try {
+      localStorage.setItem('d20_economy_v4_' + (activeOwnerKey || 'guest'), JSON.stringify(economyState));
+    } catch (e) {}
+  }
+
+  function unlockCryoRunnerTitleLocally() {
+    if (!Array.isArray(economyState.unlockedTitles)) economyState.unlockedTitles = [];
+    if (economyState.unlockedTitles.indexOf('CryoRunner') === -1) {
+      economyState.unlockedTitles.push('CryoRunner');
+    }
+    economyState.durandalKills = (economyState.durandalKills || 0) + 1;
+    saveEconomyLocal();
+    renderShopUI();
+  }
+
+  async function syncEconomyFromServer() {
+    loadEconomyLocal();
+    if (!bridge || !bridge.apiRequest || (bridge.isPreview && bridge.isPreview()) || !(bridge.getNick && bridge.getNick())) {
+      renderShopUI();
+      return;
+    }
+    const res = await bridge.apiRequest('/api/roguelike/economy', 'GET');
+    if (res && res.ok && res.data && res.data.economy) {
+      economyState = Object.assign(economyState, res.data.economy);
+      saveEconomyLocal();
+      if (economyState.equippedSkin && bridge.setShopSkin) bridge.setShopSkin(economyState.equippedSkin);
+    }
+    renderShopUI();
+  }
+
+  async function buyShopItem(itemId) {
+    const item = SHOP_ITEMS_UI.find(function (x) { return x.id === itemId; });
+    if (!item) return;
+    if (!bridge || !bridge.apiRequest || (bridge.isPreview && bridge.isPreview()) || !(bridge.getNick && bridge.getNick())) {
+      const cur = Number((economyState.owned && economyState.owned[itemId]) || 0);
+      if (cur >= item.maxOwn) { if (bridge && bridge.showToast) bridge.showToast('LIMITE MÁXIMO ATINGIDO'); return; }
+      if (economyState.credits < item.credits || economyState.fragments < item.fragments) {
+        if (bridge && bridge.showToast) bridge.showToast('MOEDAS INSUFICIENTES');
+        return;
+      }
+      economyState.credits -= item.credits;
+      economyState.fragments -= item.fragments;
+      economyState.owned[itemId] = cur + 1;
+      if (item.skinKey) {
+        economyState.equippedSkin = item.skinKey;
+        if (bridge && bridge.setShopSkin) bridge.setShopSkin(item.skinKey);
+      }
+      saveEconomyLocal();
+      renderShopUI();
+      if (bridge && bridge.showToast) bridge.showToast('✓ COMPRADO: ' + item.name);
+      return;
+    }
+    const res = await bridge.apiRequest('/api/roguelike/shop/buy', 'POST', { itemId: itemId });
+    if (res && res.ok && res.data && res.data.economy) {
+      economyState = Object.assign(economyState, res.data.economy);
+      saveEconomyLocal();
+      if (item.skinKey && bridge.setShopSkin) bridge.setShopSkin(item.skinKey);
+      renderShopUI();
+      if (bridge.showToast) bridge.showToast('✓ COMPRADO: ' + item.name);
+    } else if (bridge.showToast) {
+      bridge.showToast((res && res.data && res.data.error) || 'ERRO NA COMPRA');
+    }
+  }
+
+  async function toggleCryoRunnerTitle() {
+    const hasTitle = Array.isArray(economyState.unlockedTitles) && economyState.unlockedTitles.indexOf('CryoRunner') !== -1;
+    if (!hasTitle) return;
+    const nextTitle = economyState.equippedTitle === 'CryoRunner' ? '' : 'CryoRunner';
+    if (!bridge || !bridge.apiRequest || (bridge.isPreview && bridge.isPreview()) || !(bridge.getNick && bridge.getNick())) {
+      economyState.equippedTitle = nextTitle;
+      saveEconomyLocal();
+      renderShopUI();
+      renderLeaderboard();
+      if (bridge && bridge.showToast) bridge.showToast(nextTitle ? 'TÍTULO CRYO RUNNER EQUIPADO!' : 'TÍTULO REMOVIDO');
+      return;
+    }
+    const res = await bridge.apiRequest('/api/roguelike/shop/equip', 'POST', { title: nextTitle });
+    if (res && res.ok && res.data && res.data.economy) {
+      economyState = Object.assign(economyState, res.data.economy);
+      saveEconomyLocal();
+      renderShopUI();
+      loadLeaderboard();
+      if (bridge.showToast) bridge.showToast(nextTitle ? 'TÍTULO CRYO RUNNER EQUIPADO!' : 'TÍTULO REMOVIDO');
+    }
+  }
+
+  function getShopItemIconSvg(id) {
+    if (id === 'skin_durandal') {
+      return '<div class="shop-icon-stage is-durandal"><svg viewBox="0 0 64 64"><polygon points="32,7 55,20 55,44 32,57 9,44 9,20" fill="#090e08" stroke="#c6ff00" stroke-width="2.6"/><polygon points="32,14 48,44 16,44" fill="#121c0d" stroke="#c6ff00" stroke-width="1.5"/><g fill="#c6ff00"><rect x="21" y="13" width="3" height="3"/><rect x="26" y="9" width="3" height="3"/><rect x="31" y="8" width="3" height="3"/><rect x="36" y="9" width="3" height="3"/><rect x="41" y="13" width="3" height="3"/></g><text x="32" y="40" text-anchor="middle" fill="#c6ff00" font-family="Barlow Condensed,sans-serif" font-size="16" font-weight="800">20</text></svg></div>';
+    }
+    if (id === 'skin_cryo') {
+      return '<div class="shop-icon-stage is-cryo"><svg viewBox="0 0 64 64"><defs><linearGradient id="siCryo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0b2a3d"/></linearGradient></defs><polygon points="32,6 56,20 56,44 32,58 8,44 8,20" fill="url(#siCryo)" stroke="#e0f7ff" stroke-width="2.4"/><polygon points="32,14 48,44 16,44" fill="rgba(255,255,255,0.16)" stroke="#e0f7ff" stroke-width="1.3"/><text x="32" y="39" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed,sans-serif" font-size="16" font-weight="800">20</text></svg></div>';
+    }
+    if (id === 'upg_reroll') {
+      return '<div class="shop-icon-stage is-durandal"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#0c1512" stroke="#c6ff00" stroke-width="2.4" stroke-dasharray="10 5"/><circle cx="32" cy="32" r="10" fill="#f4c430" stroke="#ffffff" stroke-width="1.6"/><text x="32" y="36" text-anchor="middle" fill="#07090b" font-family="JetBrains Mono,monospace" font-size="10" font-weight="800">+1R</text></svg></div>';
+    }
+    if (id === 'upg_shield') {
+      return '<div class="shop-icon-stage is-cryo"><svg viewBox="0 0 64 64"><path d="M32,8 L52,16 V32 C52,45 43,53 32,57 C21,53 12,45 12,32 V16 Z" fill="#0c2433" stroke="#38bdf8" stroke-width="2.6"/><path d="M32,15 L45,20 V31 C45,40 39,46 32,49 C25,46 19,40 19,31 V20 Z" fill="rgba(56,189,248,0.22)" stroke="#c6ff00" stroke-width="1.4"/></svg></div>';
+    }
+    if (id === 'upg_blood_disc') {
+      return '<div class="shop-icon-stage"><svg viewBox="0 0 64 64"><rect x="14" y="14" width="36" height="36" rx="6" fill="#1e0910" stroke="#ff2a55" stroke-width="2.4"/><path d="M32,18 C32,18 42,30 42,37 A10,10 0 1,1 22,37 C22,30 32,18 32,18 Z" fill="#ff2a55"/></svg></div>';
+    }
+    if (id === 'cons_anti_wipe') {
+      return '<div class="shop-icon-stage"><svg viewBox="0 0 64 64"><polygon points="32,8 54,20 54,44 32,56 10,44 10,20" fill="#141024" stroke="#d946ef" stroke-width="2.4"/><path d="M32,16 L45,22 V33 C45,40 39,46 32,49 C25,46 19,40 19,33 V22 Z" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.8"/></svg></div>';
+    }
+    return '<div class="shop-icon-stage is-gold"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="26" ry="11" fill="none" stroke="#ffd700" stroke-width="1.8" transform="rotate(-22 32 32)"/><circle cx="32" cy="32" r="16" fill="rgba(244,196,48,0.25)" stroke="#ffd700" stroke-width="2.4"/><text x="32" y="36" text-anchor="middle" fill="#fff3b0" font-family="Barlow Condensed,sans-serif" font-size="13" font-weight="800">D100</text></svg></div>';
+  }
+
+  function triggerDurandalWipeOverlay(intercepted) {
+    const ov = document.getElementById('durandalWipeOverlay');
+    const bn = document.getElementById('durandalWipeBanner');
+    if (bridge && bridge.playDurandalWipe3D) bridge.playDurandalWipe3D(intercepted, 0);
+    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt();
+    if (bridge && bridge.triggerGlitch) bridge.triggerGlitch(intercepted ? 'crit' : 'fail');
+    if (!ov) return;
+    if (bn) bn.textContent = intercepted
+      ? '🛡 WIPE FINAL INTERCEPTADO // CARGA ZERADA (0/3)'
+      : '☠ WIPE FINAL // "ESCAPE WILL MAKE ME GOD"';
+    ov.classList.toggle('intercepted', !!intercepted);
+    ov.classList.remove('active');
+    void ov.offsetWidth;
+    ov.classList.add('active');
+    setTimeout(function () { ov.classList.remove('active', 'intercepted'); }, 2450);
+  }
+
+  function renderShopUI() {
+    const crEl = document.getElementById('shopCreditsVal');
+    const frEl = document.getElementById('shopFragsVal');
+    if (crEl) crEl.textContent = '₵ ' + Number(economyState.credits || 0).toLocaleString('pt-BR');
+    if (frEl) frEl.textContent = '◈ ' + Number(economyState.fragments || 0).toLocaleString('pt-BR');
+
+    const titleStatus = document.getElementById('shopCryoTitleStatus');
+    const titleBtn = document.getElementById('shopEquipCryoTitleBtn');
+    const hasTitle = Array.isArray(economyState.unlockedTitles) && economyState.unlockedTitles.indexOf('CryoRunner') !== -1;
+    if (titleStatus && titleBtn) {
+      if (hasTitle) {
+        const eq = economyState.equippedTitle === 'CryoRunner';
+        titleStatus.textContent = eq ? 'EQUIPADO NO TOP 10' : 'DESBLOQUEADO · PRONTO PARA EQUIPAR';
+        titleBtn.disabled = false;
+        titleBtn.textContent = eq ? 'DESEQUIPAR CRYO RUNNER' : 'EQUIPAR TÍTULO CRYO RUNNER';
+      } else {
+        titleStatus.textContent = 'BLOQUEADO · DERROTE DURANDAL (SETOR 30)';
+        titleBtn.disabled = true;
+        titleBtn.textContent = 'DERROTE DURANDAL NO SETOR 30';
+      }
+    }
+
+    const grid = document.getElementById('rogueShopGrid');
+    if (!grid) return;
+    grid.innerHTML = SHOP_ITEMS_UI.map(function (it) {
+      const qty = Number((economyState.owned && economyState.owned[it.id]) || 0);
+      const isMax = qty >= it.maxOwn;
+      const isSkinEq = it.skinKey && economyState.equippedSkin === it.skinKey;
+      const priceTxt = '₵ ' + it.credits.toLocaleString('pt-BR') + (it.fragments > 0 ? (' + ◈ ' + it.fragments) : '');
+      let btnHtml = '';
+      if (it.skinKey && qty > 0) {
+        btnHtml = '<button type="button" class="btn ' + (isSkinEq ? 'btn-primary' : 'btn-secondary') + '" data-shop-equip-skin="' + it.skinKey + '">' + (isSkinEq ? 'SKIN EQUIPADA' : 'EQUIPAR SKIN') + '</button>';
+      } else if (isMax) {
+        btnHtml = '<button type="button" class="btn btn-secondary" disabled>MÁXIMO (' + qty + '/' + it.maxOwn + ')</button>';
+      } else {
+        btnHtml = '<button type="button" class="btn btn-primary" data-shop-buy="' + it.id + '">COMPRAR' + (it.maxOwn > 1 ? (' (' + qty + '/' + it.maxOwn + ')') : '') + '</button>';
+      }
+      return '<div class="shop-card' + (qty > 0 ? ' owned' : '') + '">' +
+        '<div>' +
+          '<div class="shop-card-cat">' + it.cat + '</div>' +
+          getShopItemIconSvg(it.id) +
+          '<div class="shop-card-name">' + it.name + '</div>' +
+          '<div class="shop-card-desc">' + it.desc + '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="shop-card-price" style="margin-bottom:6px;">' + priceTxt + '</div>' +
+          btnHtml +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    grid.querySelectorAll('[data-shop-buy]').forEach(function (btn) {
+      btn.addEventListener('click', function () { buyShopItem(btn.getAttribute('data-shop-buy')); });
+    });
+    grid.querySelectorAll('[data-shop-equip-skin]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        const sk = btn.getAttribute('data-shop-equip-skin');
+        economyState.equippedSkin = sk;
+        saveEconomyLocal();
+        if (bridge && bridge.setShopSkin) bridge.setShopSkin(sk);
+        if (bridge && bridge.apiRequest && !(bridge.isPreview && bridge.isPreview()) && (bridge.getNick && bridge.getNick())) {
+          await bridge.apiRequest('/api/roguelike/shop/equip', 'POST', { skin: sk });
+        }
+        renderShopUI();
+        if (bridge && bridge.showToast) bridge.showToast('SKIN 3D EQUIPADA!');
+      });
+    });
+  }
+
   function renderLeaderboard() {
     const listEl = document.getElementById('rogueLbList');
     const subEl = document.getElementById('rogueLbSub');
@@ -2255,7 +2764,7 @@
         '<div class="rlb-left">' +
           '<div class="rlb-rank">#' + row.rank + '</div>' +
           '<div class="rlb-user">' +
-            '<div class="rlb-nick">@' + row.nick + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
+            '<div class="rlb-nick">@' + row.nick + (row.title === 'CryoRunner' ? '<span class="cryo-title-badge">CRYO RUNNER</span>' : '') + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
             '<div class="rlb-reach">CHEGOU NA RODADA ' + row.bestRound + cardsTxt + '</div>' +
           '</div>' +
         '</div>' +
@@ -2347,6 +2856,17 @@
     const armedStr = armedTags.length ? ' [' + armedTags.join(' · ') + ']' : '';
     const drainStr = nextSec.excessDrain > 0 ? ' · ⚠ DRENO +' + nextSec.excessDrain : '';
 
+    const ovBar = document.getElementById('rogueOverloadBar');
+    if (ovBar) {
+      const ov = getLifeOverloadInfo(run.lives);
+      if (ov.tier > 0) {
+        ovBar.style.display = 'block';
+        ovBar.textContent = ov.label;
+        ovBar.className = 'rogue-overload-bar' + (ov.tier >= 3 ? ' tier-collapse' : (ov.tier === 2 ? ' tier-crit' : ''));
+      } else {
+        ovBar.style.display = 'none';
+      }
+    }
     document.getElementById('rogueTelemetryLine').textContent =
       'SETOR ' + nextSec.sector + ' (ROD ' + run.round + ') · ' + wipeTxt + drainStr + ' · MULT ' + fmtMult(run.mult) + armedStr + ' · REC ' + run.bestScore.toLocaleString('pt-BR');
     document.getElementById('rogueDeckCount').textContent = String(run.totalCards);
@@ -2417,7 +2937,7 @@
     document.querySelectorAll('[data-rsub]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-rsub') === subTab);
     });
-    ['run', 'deck', 'top10', 'all', 'info'].forEach(function (t) {
+    ['run', 'deck', 'shop', 'top10', 'all', 'info'].forEach(function (t) {
       const pane = document.getElementById('roguePane-' + t);
       if (pane) pane.style.display = (subTab === t) ? 'block' : 'none';
     });
@@ -2442,7 +2962,29 @@
         const hpRow = document.getElementById('rogueBossHpRow');
         const intentEl = document.getElementById('rogueBossIntent');
         const tacticsEl = document.getElementById('rogueBossTactics');
-        if (run.boss.kind === 'compiler') {
+        const durArt = document.getElementById('rogueDurandalArt');
+        const wipeRow = document.getElementById('rogueBossWipeRow');
+        if (durArt) durArt.style.display = (run.boss.kind === 'superboss' && run.boss.isDurandal) ? 'block' : 'none';
+        if (wipeRow) wipeRow.style.display = (run.boss.kind === 'superboss') ? 'flex' : 'none';
+        if (run.boss.kind === 'superboss') {
+          subEl.textContent = 'SEM LIMITE DE TURNOS · ∞';
+          hpRow.style.display = 'flex';
+          const pctSb = Math.max(0, Math.min(100, Math.round((run.boss.hp / Math.max(1, run.boss.maxHp)) * 100)));
+          document.getElementById('rogueBossHpFill').style.width = pctSb + '%';
+          document.getElementById('rogueBossHpVal').textContent = 'HP ' + run.boss.hp.toLocaleString('pt-BR') + '/' + run.boss.maxHp.toLocaleString('pt-BR');
+          if (intentEl) {
+            intentEl.style.display = 'block';
+            intentEl.textContent = 'INTENÇÃO: ' + formatSuperBossIntent(run.boss.intent, run.boss.isDurandal);
+          }
+          const wLbl = document.getElementById('rogueBossWipeLbl');
+          const wSegs = document.getElementById('rogueBossWipeSegs');
+          const wc = Number(run.boss.wipeCharge || 0);
+          if (wLbl) wLbl.textContent = 'WIPE FINAL: ' + wc + '/3';
+          if (wSegs) {
+            wSegs.innerHTML = [1, 2, 3].map(function (i) { return '<i' + (wc >= i ? ' class="filled"' : '') + '></i>'; }).join('');
+          }
+          if (tacticsEl) tacticsEl.style.display = 'flex';
+        } else if (run.boss.kind === 'compiler') {
           const turnNum = (run.boss.maxTurns - run.boss.turnsLeft) + 1;
           const isFinalTurn = run.boss.turnsLeft <= 1;
           subEl.textContent = (run.boss.suddenDeathUsed ? 'MORTE SÚBITA ' : 'TURNO ') + turnNum + '/' + run.boss.maxTurns;
@@ -2709,6 +3251,9 @@
     run = loadRun(activeOwnerKey);
     render();
     ensureServerRunToken();
+    const eqCryoBtn = document.getElementById('shopEquipCryoTitleBtn');
+    if (eqCryoBtn) eqCryoBtn.addEventListener('click', toggleCryoRunnerTitle);
+    syncEconomyFromServer();
     loadLeaderboard();
     startLeaderboardAutoRefresh();
     window.addEventListener('focus', function () { loadLeaderboard(); });

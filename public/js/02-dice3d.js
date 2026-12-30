@@ -64,6 +64,90 @@
       if (num === 6 || num === 9) {
         ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
       }
+    } else if (skin === 'durandal') {
+      // Durandal Rampant AI: Pitch black halftone + acid-lime #C6FF00 + 7-segment halo
+      ctx.fillStyle = alt ? '#07090b' : '#0b0e12';
+      ctx.fillRect(0, 0, size, size);
+      for (let y = 16; y < size; y += 14) {
+        for (let x = 16; x < size; x += 14) {
+          ctx.fillStyle = 'rgba(198, 255, 0, 0.08)';
+          ctx.fillRect(x, y, 3, 3);
+        }
+      }
+      triPath(0);
+      ctx.strokeStyle = '#c6ff00';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      triPath(0.055);
+      ctx.strokeStyle = isExtreme ? '#ff2a55' : 'rgba(198, 255, 0, 0.42)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // 7-segment Durandal halo arc at top
+      for (let s = 0; s < 7; s++) {
+        const ang = Math.PI + (s / 6) * Math.PI;
+        const hx = size * 0.5 + Math.cos(ang) * 26;
+        const hy = size * 0.34 + Math.sin(ang) * 18;
+        ctx.fillStyle = '#c6ff00';
+        ctx.fillRect(hx - 3, hy - 3, 6, 6);
+      }
+      // Glossy diagonal specular sheen on face
+      const sheenD = ctx.createLinearGradient(0, 0, size, size);
+      sheenD.addColorStop(0, 'rgba(255,255,255,0.22)');
+      sheenD.addColorStop(0.35, 'rgba(198,255,0,0.06)');
+      sheenD.addColorStop(0.6, 'rgba(0,0,0,0)');
+      sheenD.addColorStop(1, 'rgba(198,255,0,0.14)');
+      ctx.fillStyle = sheenD;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = isExtreme ? '#ff2a55' : '#c6ff00';
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.60);
+      if (num === 6 || num === 9) {
+        ctx.fillRect(size * 0.5 - 16, size * 0.76, 32, 5);
+      }
+    } else if (skin === 'cryo_archive') {
+      // Cryo Archive Frozen Prism: translucent glacial cyan + ice fracture lines
+      const grad = ctx.createRadialGradient(size * 0.5, size * 0.5, 10, size * 0.5, size * 0.5, size * 0.68);
+      grad.addColorStop(0, alt ? '#60d6ff' : '#7ae3ff');
+      grad.addColorStop(0.45, '#195f82');
+      grad.addColorStop(1, '#081e2c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      triPath(0);
+      ctx.strokeStyle = '#e0f7ff';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      triPath(0.06);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.1);
+      ctx.lineTo(size * 0.35, size * 0.52);
+      ctx.lineTo(size * 0.72, size * 0.8);
+      ctx.stroke();
+      const sheenC = ctx.createLinearGradient(0, 0, size, size);
+      sheenC.addColorStop(0, 'rgba(255,255,255,0.42)');
+      sheenC.addColorStop(0.32, 'rgba(186,230,253,0.14)');
+      sheenC.addColorStop(0.65, 'rgba(0,0,0,0)');
+      sheenC.addColorStop(1, 'rgba(56,189,248,0.24)');
+      ctx.fillStyle = sheenC;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+      ctx.font = '800 94px "Barlow Condensed", "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.59);
+      ctx.shadowBlur = 0;
+      if (num === 6 || num === 9) {
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(size * 0.5 - 16, size * 0.75, 32, 5);
+      }
     } else if (skin === 'cryo') {
       // Cryogenic Frosted Glass + internal geometric holocore lines
       const grad = ctx.createRadialGradient(size * 0.5, size * 0.55, 10, size * 0.5, size * 0.55, size * 0.65);
@@ -392,14 +476,17 @@
       return createFallback2DEngine(options);
     }
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.86);
+    const ambient = new THREE.AmbientLight(0xdce8f2, 0.56);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.3);
-    keyLight.position.set(4, 6, 8);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.18);
+    keyLight.position.set(4.5, 6.5, 9.2);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0xffffff, 0.14);
-    rimLight.position.set(-5, -4, 4);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.72);
+    rimLight.position.set(-5.5, -4.5, 5.5);
     scene.add(rimLight);
+    const topGlintLight = new THREE.PointLight(0xc6ff00, 0.52, 24);
+    topGlintLight.position.set(0.5, 3.8, 6.8);
+    scene.add(topGlintLight);
 
     const RADIUS = 1.15;
     const geom = new THREE.IcosahedronGeometry(RADIUS, 0);
@@ -451,7 +538,7 @@
       faceQuats[faceNum] = new THREE.Quaternion().setFromRotationMatrix(m);
 
       const tex = createFaceTexture(faceNum, palette, i % 2 === 1, currentSkin);
-      materials.push(new THREE.MeshPhongMaterial({ map: tex, shininess: 10, specular: new THREE.Color(0x111111) }));
+      materials.push(new THREE.MeshPhongMaterial({ map: tex, shininess: 115, specular: new THREE.Color(0x9ec5dc), emissive: new THREE.Color(0x060b10), emissiveIntensity: 0.25 }));
       nonIndexed.addGroup(i * 3, 3, i);
     }
 
@@ -979,6 +1066,7 @@
         arenaFlashT = 0.22;
       }
       const total = items.length;
+      updateArenaScaleForDice(Math.max(pendingExtraCount, total));
       items.forEach(function (it, idx) {
         const kind = it.kind || 'd20';
         const maxFace = kind === 'd6' ? 6 : kind === 'd12' ? 12 : kind === 'd100' ? 100 : 20;
@@ -1030,6 +1118,7 @@
           ay: (Math.random() > 0.5 ? 1 : -1) * (9 + Math.random() * 10),
           az: (Math.random() - 0.5) * 10,
           hopT: 0,
+          throwT: 0,
           state: 'throwing',
           settleT: 0,
           targetQ: targetQ,
@@ -1134,6 +1223,125 @@
     let totalDragDist = 0;
     let lastShakeTick = 0;
     let settleTimer = 0;
+
+    function playDurandalWipe3D(intercepted, autoRestoreMs) {
+      restoreMainDieIfShattered();
+      const isDeflected = !!intercepted;
+      const c1 = isDeflected ? 0x38bdf8 : 0xc6ff00;
+      const c2 = isDeflected ? 0xffd700 : 0xff2a55;
+      // Phase 1: Converging orbital lightning + charge shockwaves
+      spawnLightningStrike(posX, posY, c1);
+      spawnLightningStrike(posX + 0.45, posY + 0.35, c2);
+      spawnLightningStrike(posX - 0.45, posY - 0.35, c2);
+      spawnShockwaveRing(posX, posY, c1, 7.2);
+      spawnSparks(posX, posY, c1, 34);
+      arenaFlashColor.setHex(c1);
+      arenaFlashT = 0.48;
+
+      setTimeout(function () {
+        spawnLightningStrike(posX, posY, c2);
+        spawnShockwaveRing(posX, posY, c2, 8.5);
+        spawnSparks(posX, posY, c2, 42);
+        arenaFlashColor.setHex(c2);
+        arenaFlashT = 0.55;
+        if (!isDeflected) {
+          spawnShatterExplosion(posX, posY, 0xc6ff00, 0xff2a55, 34);
+          mainDieShattered = true;
+          dieMesh.visible = false;
+          if (autoRestoreMs && autoRestoreMs > 0) {
+            setTimeout(function () { restoreMainDieIfShattered(); }, autoRestoreMs);
+          }
+        } else {
+          spawnShockwaveRing(posX, posY, 0x38bdf8, 6.4);
+          spawnShockwaveRing(posX, posY, 0xffd700, 5.2);
+        }
+      }, 620);
+    }
+
+    function spawnDualEnemyDice(enemyKind, val1, val2, duelOpts) {
+      restoreMainDieIfShattered();
+      const opts = duelOpts || {};
+      const v1 = Math.max(1, Math.min(20, Number(val1) || 12));
+      const v2 = Math.max(1, Math.min(20, Number(val2) || 14));
+      const isDurandal = enemyKind === 'durandal';
+      const impactColor = isDurandal ? 0xc6ff00 : 0xff2a55;
+      updateArenaScaleForDice(Math.max(pendingExtraCount, 5));
+
+      const coords = [
+        { x: boundX * 0.42, y: boundY * 0.34, v: v1 },
+        { x: boundX * 0.42, y: -boundY * 0.34, v: v2 }
+      ];
+      spawnLightningStrike(boundX * 0.35, 0, impactColor);
+      spawnShockwaveRing(boundX * 0.35, 0, impactColor, 6.8);
+      spawnSparks(boundX * 0.35, 0, impactColor, 34);
+      arenaFlashColor.setHex(impactColor);
+      arenaFlashT = 0.40;
+      if (typeof opts.onImpact === 'function') { try { opts.onImpact(); } catch (e) {} }
+
+      posX = Math.max(-boundX * 0.55, Math.min(-boundX * 0.32, posX - 0.55));
+      posY = 0;
+      dieMesh.position.set(posX, posY, 0);
+
+      coords.forEach(function (pt, idx) {
+        const created = createExtraD20Mesh(
+          0.84,
+          isDurandal ? '#090d07' : '#1b0509',
+          isDurandal ? '#c6ff00' : '#ff2e55',
+          '#ffffff',
+          impactColor
+        );
+        created.mesh.position.set(pt.x, pt.y, 4.4 + idx * 0.6);
+        scene.add(created.mesh);
+        extraBodies.push({
+          kind: 'enemy',
+          mesh: created.mesh,
+          halo: null,
+          sprite: null,
+          spriteMat: null,
+          disposables: created.disposables,
+          radius: RADIUS * 0.84,
+          x: pt.x,
+          y: pt.y,
+          z: 4.4 + idx * 0.6,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4,
+          ax: (idx === 0 ? 1 : -1) * 13,
+          ay: (idx === 0 ? -1 : 1) * 12,
+          az: 5,
+          hopT: 0,
+          throwT: 0,
+          state: 'throwing',
+          settleT: 0,
+          targetQ: (faceQuats[pt.v] || faceQuats[15]).clone(),
+          sparkColor: impactColor,
+          duelPlayerWon: (idx === 0 && typeof opts.playerWon === 'boolean') ? opts.playerWon : null,
+          onShatter: (idx === 0 && typeof opts.onShatter === 'function') ? opts.onShatter : null
+        });
+      });
+    }
+
+    const BASE_CAM_Z = camera.position.z || 6.8;
+    let targetCamZ = BASE_CAM_Z;
+    let lastArenaTier = 0;
+
+    function updateArenaScaleForDice(extraCount) {
+      const n = Math.max(0, Number(extraCount) || 0);
+      let tier = 0;
+      let targetH = '';
+      let zMul = 1.0;
+      if (n >= 12) { tier = 3; targetH = '430px'; zMul = 1.66; }
+      else if (n >= 7) { tier = 2; targetH = '376px'; zMul = 1.44; }
+      else if (n >= 3) { tier = 1; targetH = '324px'; zMul = 1.24; }
+      targetCamZ = BASE_CAM_Z * zMul;
+      if (tier !== lastArenaTier) {
+        lastArenaTier = tier;
+        arenaEl.style.transition = 'height 0.28s ease';
+        arenaEl.style.height = targetH;
+        arenaEl.classList.toggle('arena-expanded', tier >= 1);
+        setTimeout(updateBounds, 60);
+        setTimeout(updateBounds, 300);
+      }
+    }
 
     function updateBounds() {
       width = arenaEl.clientWidth || 360;
@@ -1306,6 +1514,15 @@
       requestAnimationFrame(animate);
       const dt = Math.min(0.035, (now - lastFrame) / 1000);
       lastFrame = now;
+
+      if (Math.abs(camera.position.z - targetCamZ) > 0.015) {
+        camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 6.5);
+        const vFovRad = (camera.fov * Math.PI) / 180;
+        const halfH = Math.tan(vFovRad / 2) * camera.position.z;
+        const halfW = halfH * camera.aspect;
+        boundX = Math.max(0.8, halfW - RADIUS * 1.04);
+        boundY = Math.max(0.6, halfH - RADIUS * 1.04);
+      }
 
       if (mode === 'dragging') {
         charge = Math.max(0.08, charge - dt * 0.14);
@@ -1483,6 +1700,7 @@
         const b = extraBodies[bi];
         if (b.state === 'throwing') {
           b.hopT += dt * 3.8;
+          b.throwT = (b.throwT || 0) + dt;
           b.x += b.vx * dt;
           b.y += b.vy * dt;
           const bx = Math.max(0.5, boundX - b.radius * 0.35);
@@ -1512,7 +1730,7 @@
           b.mesh.position.set(b.x, b.y, zPos);
           if (b.sprite) b.sprite.position.set(b.x, b.y, zPos + 0.85);
 
-          if (Math.hypot(b.vx, b.vy) < 0.72 && Math.hypot(b.ax, b.ay, b.az) < 2.2 && (b.kind !== 'enemy' || b.z <= 0.12)) {
+          if ((b.throwT > 1.48 || (Math.hypot(b.vx, b.vy) < 0.82 && Math.hypot(b.ax, b.ay, b.az) < 2.6)) && (b.kind !== 'enemy' || b.z <= 0.14)) {
             b.vx = 0; b.vy = 0;
             b.state = 'settling';
             b.settleT = 0;
@@ -1585,43 +1803,47 @@
         }
       }
 
-      // Elastic separation between extra dice & main die so settled dice never overlap
-      for (let i = 0; i < extraBodies.length; i++) {
-        const a = extraBodies[i];
-        if (a.state === 'blasted_out') continue;
-        // Separate from main D20
-        const mdx = a.x - posX, mdy = a.y - posY;
-        const mDist = Math.hypot(mdx, mdy) || 0.001;
-        const mMin = RADIUS * 0.92 + a.radius * 0.92;
-        if (mDist < mMin) {
-          const push = (mMin - mDist) * 0.65;
-          a.x = Math.max(-boundX, Math.min(boundX, a.x + (mdx / mDist) * push));
-          a.y = Math.max(-boundY, Math.min(boundY, a.y + (mdy / mDist) * push));
-          if (a.state === 'throwing') { a.vx += (mdx / mDist) * 2.4; a.vy += (mdy / mDist) * 2.4; }
-          a.mesh.position.x = a.x; a.mesh.position.y = a.y;
-          if (a.sprite) { a.sprite.position.x = a.x; a.sprite.position.y = a.y; }
-        }
-        // Separate from other extra dice
-        for (let j = i + 1; j < extraBodies.length; j++) {
-          const b = extraBodies[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy) || 0.001;
-          const minD = (a.radius + b.radius) * 0.92;
-          if (dist < minD) {
-            const nx = dx / dist, ny = dy / dist;
-            const ov = (minD - dist) * 0.52;
-            a.x = Math.max(-boundX, Math.min(boundX, a.x - nx * ov));
-            a.y = Math.max(-boundY, Math.min(boundY, a.y - ny * ov));
-            b.x = Math.max(-boundX, Math.min(boundX, b.x + nx * ov));
-            b.y = Math.max(-boundY, Math.min(boundY, b.y + ny * ov));
-            if (a.state === 'throwing' || b.state === 'throwing') {
-              a.vx -= nx * 1.8; a.vy -= ny * 1.8;
-              b.vx += nx * 1.8; b.vy += ny * 1.8;
+      // Clean positional separation (no perpetual velocity jitter/sticking with many dice)
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < extraBodies.length; i++) {
+          const a = extraBodies[i];
+          if (a.state === 'blasted_out') continue;
+          const mdx = a.x - posX, mdy = a.y - posY;
+          const mDist = Math.hypot(mdx, mdy) || 0.001;
+          const mMin = (RADIUS + a.radius) * 1.04;
+          if (mDist < mMin) {
+            const nx = mdx / mDist, ny = mdy / mDist;
+            const push = (mMin - mDist) * 0.72;
+            a.x = Math.max(-boundX, Math.min(boundX, a.x + nx * push));
+            a.y = Math.max(-boundY, Math.min(boundY, a.y + ny * push));
+            if (pass === 0 && a.state === 'throwing' && (a.throwT || 0) < 0.42) {
+              a.vx += nx * 0.55; a.vy += ny * 0.55;
             }
             a.mesh.position.x = a.x; a.mesh.position.y = a.y;
-            b.mesh.position.x = b.x; b.mesh.position.y = b.y;
             if (a.sprite) { a.sprite.position.x = a.x; a.sprite.position.y = a.y; }
-            if (b.sprite) { b.sprite.position.x = b.x; b.sprite.position.y = b.y; }
+          }
+          for (let j = i + 1; j < extraBodies.length; j++) {
+            const b = extraBodies[j];
+            if (b.state === 'blasted_out') continue;
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minD = (a.radius + b.radius) * 1.06;
+            if (dist < minD) {
+              const nx = dx / dist, ny = dy / dist;
+              const ov = (minD - dist) * 0.54;
+              a.x = Math.max(-boundX, Math.min(boundX, a.x - nx * ov));
+              a.y = Math.max(-boundY, Math.min(boundY, a.y - ny * ov));
+              b.x = Math.max(-boundX, Math.min(boundX, b.x + nx * ov));
+              b.y = Math.max(-boundY, Math.min(boundY, b.y + ny * ov));
+              if (pass === 0 && (a.state === 'throwing' || b.state === 'throwing') && Math.max(a.throwT || 0, b.throwT || 0) < 0.42) {
+                a.vx -= nx * 0.45; a.vy -= ny * 0.45;
+                b.vx += nx * 0.45; b.vy += ny * 0.45;
+              }
+              a.mesh.position.x = a.x; a.mesh.position.y = a.y;
+              b.mesh.position.x = b.x; b.mesh.position.y = b.y;
+              if (a.sprite) { a.sprite.position.x = a.x; a.sprite.position.y = a.y; }
+              if (b.sprite) { b.sprite.position.x = b.x; b.sprite.position.y = b.y; }
+            }
           }
         }
       }
@@ -1735,9 +1957,12 @@
       },
       setPendingExtraCount: function (n) {
         pendingExtraCount = Math.max(0, Math.floor(Number(n) || 0));
+        updateArenaScaleForDice(Math.max(pendingExtraCount, extraBodies.length));
       },
       spawnExtraDice: spawnExtraDice,
       spawnEnemyDie: spawnEnemyDie,
+      spawnDualEnemyDice: spawnDualEnemyDice,
+      playDurandalWipe3D: playDurandalWipe3D,
       clearExtraDice: clearExtraDice,
       transformToD100: transformToD100,
       revertFromD100: revertFromD100,
@@ -1784,6 +2009,8 @@
       setPendingExtraCount: function () {},
       spawnExtraDice: function () {},
       spawnEnemyDie: function () {},
+      spawnDualEnemyDice: function () {},
+      playDurandalWipe3D: function () {},
       clearExtraDice: function () {},
       transformToD100: function (cb) { if (cb) cb(); return true; },
       revertFromD100: function () {},
