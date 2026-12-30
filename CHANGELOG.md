@@ -1,5 +1,15 @@
 ## v4.3.0 (2026-12-30)
 
+## v4.5.1
+- **Sprites exclusivas por chefe:** Super Chefes agora usam a nova sprite dourada/carmesim com lâminas de energia do Laboratório, enquanto o Compilador mantém suas 3 skins oficiais S'pht (Estágios 1, 2 e 3 Apex).
+- **Fix de aninhamento do Durandal:** `#rogueDurandalUnit` movido para irmão direto de `#rogueCompilerUnit`, garantindo exibição, hit-shake e pop-up de dano limpos em todos os chefes.
+
+## v4.5.0 — Blindagem Anti-One-Shot em Todos os Chefes, Fix 0/UNDEFINED, Perfil Logado & Cartas D100
+- **Blindagem Anti-One-Shot + HP Adaptativo em Todos os Chefes:** Compilador (cap de `45%` / `50%` com D100 ou Execução Orbital), Super Chefes (HP adaptativo `3.5×` a `5.5×` DPS no spawn + cap de `38%` / `48%` por turno) e Durandal (cap de `32%` / `42%` por turno nas duas fases) agora nunca morrem com 1 tapa, exigindo múltiplas rodadas táticas.
+- **Correção `TURNO 0/UNDEFINED` nos Super Chefes:** Badge superior agora exibe corretamente `WIPE 0/3` (Super Chefes) ou `WIPE 0/2` (Durandal), mantendo `TURNO X/Y` apenas para o Compilador.
+- **Correção da Aba Perfil (Conta Logada):** Corrigida a leitura do `@nick` via `bridge.getNick()` para exibir corretamente a conta conectada e sincronizar títulos desbloqueados.
+- **Modal de Cartas D100 Compactado:** Cartas Prismáticas e de Draft ajustadas com tipografia compacta e scroll fluido (`max-height: 92vh`) para mostrar 100% da descrição de todas as 3 cartas sem corte.
+
 ## v4.4.0 — Nova Aba Perfil (Vitrine de Títulos) & Correções de Combate/Ranking
 - **Nova Aba `Perfil` na Navegação de Modos:** Adicionada fora do Roguelike (`Diário | Livre | Roguelike | Perfil`) para desafogar o menu do Roguelike, exibindo o `@nick`, título equipado atual e todos os títulos disponíveis até o momento (`//:DEICIDA` e `CryoRunner`) com estado bloqueado/desbloqueado e botões de equipar/desequipar.
 - **Correção no Equipamento de `//:DEICIDA` (`worker.js`):** A rota `POST /api/roguelike/shop/equip` agora permite equipar e desequipar tanto `//:DEICIDA` quanto `CryoRunner` (antes aceitava apenas `CryoRunner`).

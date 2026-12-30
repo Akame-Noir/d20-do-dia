@@ -661,9 +661,9 @@
       blendedDps = Math.round(estTurnDmg * 0.60 + clampedRecent * 0.40);
     }
 
-    // Alvo de turnos equilibrado por profundidade do setor (S3 ~2.6 turnos -> S27 ~4.4 turnos; Durandal S30 ~5.5 turnos)
-    const targetTurns = isDurandal ? 6.8 : (2.4 + (nextSec / 30) * 2.2);
-    const minFloor = isDurandal ? 12000 : Math.max(450, nextSec * 180);
+    // Alvo de turnos adaptativo à build no spawn (Super Chefes S3~3.7t -> S27~5.3t; Durandal S30 ~6.8t)
+    const targetTurns = isDurandal ? 6.8 : (3.5 + (nextSec / 30) * 2.0);
+    const minFloor = isDurandal ? 12000 : Math.max(1200, nextSec * 360);
     return Math.max(minFloor, Math.round(blendedDps * targetTurns));
   }
 
@@ -800,7 +800,8 @@
   }
 
   function triggerCompilerHitVisual(dmg, defeated) {
-    const unit = document.getElementById('rogueCompilerUnit');
+    const isDurHit = !!(run.boss && run.boss.isDurandal);
+    const unit = document.getElementById(isDurHit ? 'rogueDurandalUnit' : 'rogueCompilerUnit');
     const pop = document.getElementById('rogueCompilerDmgPop');
     const overlay = document.getElementById('rogueCompilerOverlay');
     if (unit) {
@@ -859,8 +860,12 @@
       const durImg = document.getElementById('rogueDurandalSpriteImg');
       if (durImg) durImg.src = isDurP2 ? 'assets/durandal-phase2.png' : 'assets/durandal-boss.png';
       const compUnitEl = document.getElementById('rogueCompilerUnit');
+      const compSvgEl = document.getElementById('rogueCompilerSvg');
+      const superSvgEl = document.getElementById('rogueSuperBossSvg');
       const durUnitEl = document.getElementById('rogueDurandalUnit');
       if (compUnitEl) compUnitEl.style.display = isDur ? 'none' : '';
+      if (compSvgEl) compSvgEl.style.display = (!isSuper && !isDur) ? '' : 'none';
+      if (superSvgEl) superSvgEl.style.display = (isSuper && !isDur) ? '' : 'none';
       if (durUnitEl) durUnitEl.style.display = isDur ? '' : 'none';
       if (showComp) {
         compOverlay.classList.remove('defeated');
@@ -878,7 +883,14 @@
             ? (isDurP2 ? '☠ FASE 2 // DURANDAL: ASCENSÃO RAMPANTE' : 'CHEFE FINAL // DURANDAL · CRYO ARCHIVE')
             : (isSuper ? ('SUPER CHEFE // SETOR ' + (activeBoss.sector || '') + ' · ' + (activeBoss.name || '')) : (activeBoss.stageTag || ('ESTÁGIO ' + stNum + ' // COMPILADOR DA UESC')));
         }
-        if (turnEl) turnEl.textContent = (activeBoss.suddenDeathUsed ? 'MORTE SÚBITA ' : 'TURNO ') + turnNum + '/' + activeBoss.maxTurns;
+        if (turnEl) {
+          if (isSuper) {
+            const wMaxHud = activeBoss.wipeMax || (isDur ? 2 : 3);
+            turnEl.textContent = 'WIPE ' + (activeBoss.wipeCharge || 0) + '/' + wMaxHud;
+          } else {
+            turnEl.textContent = (activeBoss.suddenDeathUsed ? 'MORTE SÚBITA ' : 'TURNO ') + turnNum + '/' + (activeBoss.maxTurns || 3);
+          }
+        }
         if (fillEl) fillEl.style.width = pct + '%';
         if (txtEl) txtEl.textContent = 'HP ' + Math.max(0, activeBoss.hp).toLocaleString('pt-BR') + ' / ' + activeBoss.maxHp.toLocaleString('pt-BR');
         if (segEl) {
@@ -1740,6 +1752,15 @@
       }
 
       if (!compilerAnnihilated) {
+        // Limitador anti-1-hit adaptativo (garante mínimo de rodadas mesmo com build/D100 extremo)
+        const capPct = activeBoss.isDurandal
+          ? (d100Active ? 0.42 : 0.32)
+          : ((d100Active || hasOrbitalExec) ? 0.48 : 0.38);
+        const turnDmgCap = Math.max(1, Math.round(activeBoss.maxHp * capPct));
+        if (dmg > turnDmgCap) {
+          dmg = turnDmgCap;
+          events.push({ icon: 'shield', text: '🛡 BLINDAGEM DE FASE: DANO LIMITADO A ' + Math.round(capPct * 100) + '% DO HP NESTE TURNO!', kind: 'buff' });
+        }
         activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
         events.push({ icon: 'boom', text: 'DANO EM ' + activeBoss.name + ': -' + dmg.toLocaleString('pt-BR') + ' HP!', kind: 'good' });
         if (activeBoss.hp <= 0) {
@@ -1832,9 +1853,14 @@
         events.push({ icon: 'boom', text: 'NÚCLEO EXPOSTO: +25% DE DANO NESTE ATAQUE!', kind: 'good' });
       }
       const turn1Cap = (d100Active || hasOrbitalExec) ? activeBoss.maxHp : Math.ceil(activeBoss.maxHp * 0.50);
+      const compHardCapPct = (hasOrbitalExec || d100Active) ? 0.50 : 0.45;
+      const compHardCap = Math.max(1, Math.round(activeBoss.maxHp * compHardCapPct));
       if (isTurn1 && dmg > turn1Cap) {
         dmg = turn1Cap;
         events.push({ icon: 'shield', text: "BARREIRA S'PHT (TURNO 1): DANO LIMITADO A 50% DO HP MÁXIMO!", kind: 'buff' });
+      } else if (dmg > compHardCap) {
+        dmg = compHardCap;
+        events.push({ icon: 'shield', text: '🛡 BLINDAGEM DO COMPILADOR: DANO LIMITADO A ' + Math.round(compHardCapPct * 100) + '% DO HP POR TURNO!', kind: 'buff' });
       }
 
       const prevHp = activeBoss.hp;
@@ -2368,6 +2394,7 @@
   }
 
   function onAuthChange(nick) {
+    if (typeof renderProfileUI === 'function') renderProfileUI(true);
     const nextOwner = nick ? String(nick).trim().toLowerCase() : 'guest';
     if (nextOwner !== activeOwnerKey) {
       activeOwnerKey = nextOwner;
@@ -2730,7 +2757,7 @@
     saveEconomyLocal();
     renderProfileUI(false);
     renderShopUI();
-    if (bridge && bridge.apiRequest && bridge.isLoggedIn && bridge.isLoggedIn()) {
+    if (bridge && bridge.apiRequest && bridge.getNick && bridge.getNick()) {
       try {
         const res = await bridge.apiRequest('/api/roguelike/shop/equip', 'POST', { title: nextTitle });
         if (res && res.ok && res.economy) {
@@ -2770,8 +2797,8 @@
     const grid = document.getElementById('profileTitlesGrid');
     if (!grid) return;
 
-    const logged = !!(bridge && bridge.isLoggedIn && bridge.isLoggedIn());
-    const nick = (bridge && bridge.getAccountNick && bridge.getAccountNick()) || '';
+    const nick = (bridge && bridge.getNick && bridge.getNick()) || '';
+    const logged = !!nick;
     const unlocked = Array.isArray(economyState.unlockedTitles) ? economyState.unlockedTitles : [];
     const equipped = economyState.equippedTitle || '';
     const eqMeta = ALL_TITLES_CATALOG.find(function (t) { return t.id === equipped; });

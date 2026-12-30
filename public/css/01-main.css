@@ -4738,3 +4738,45 @@ body {
   padding: 6px 10px;
   font-size: 0.68rem;
 }
+
+
+/* === AJUSTE MODAL DE CARTAS D100 / DRAFT (v4.5.0) === */
+.rogue-draft-sheet {
+  max-height: 92vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px 16px;
+}
+.rogue-draft-grid {
+  gap: 8px;
+  margin-top: 8px;
+}
+.rogue-draft-card {
+  padding: 9px 11px;
+}
+.rogue-draft-card .rdc-name {
+  font-size: 0.92rem;
+  line-height: 1.15;
+}
+.rogue-draft-card .rdc-effect {
+  font-size: 0.68rem;
+  line-height: 1.28;
+  margin-top: 3px;
+}
+.rogue-draft-card .rdc-desc {
+  font-size: 0.72rem;
+  line-height: 1.32;
+  margin-top: 4px;
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.rogue-draft-card.r-prismatic {
+  padding: 9px 11px;
+}
+
+.rco-superboss-svg {
+  width: 110px;
+  height: 110px;
+  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.65)) drop-shadow(0 0 10px rgba(198, 255, 0, 0.35));
+}
