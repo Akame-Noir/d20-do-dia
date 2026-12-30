@@ -1040,9 +1040,13 @@ async function handleApi(request, env, url) {
     const r = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
     const ec = sanitizeEconomy(r ? r.economy_json : '{}');
     if (typeof body.title === 'string') {
-      if (body.title === 'CryoRunner' && ec.unlockedTitles.includes('CryoRunner')) ec.equippedTitle = 'CryoRunner';
-      else if (body.title === '') ec.equippedTitle = '';
-      else return jsonRes({ error: 'Título bloqueado. Derrote DURANDAL no Setor 30 para desbloquear CryoRunner.' }, 403);
+      if (body.title === '') {
+        ec.equippedTitle = '';
+      } else if (['CryoRunner', '//:DEICIDA'].includes(body.title) && ec.unlockedTitles.includes(body.title)) {
+        ec.equippedTitle = body.title;
+      } else {
+        return jsonRes({ error: 'Título bloqueado. Complete o requisito no Setor 30 para desbloquear.' }, 403);
+      }
     }
     if (typeof body.skin === 'string') {
       ec.equippedSkin = body.skin.slice(0, 24);

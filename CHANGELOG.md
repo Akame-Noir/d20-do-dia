@@ -1,5 +1,10 @@
 ## v4.3.0 (2026-12-30)
 
+## v4.4.0 — Nova Aba Perfil (Vitrine de Títulos) & Correções de Combate/Ranking
+- **Nova Aba `Perfil` na Navegação de Modos:** Adicionada fora do Roguelike (`Diário | Livre | Roguelike | Perfil`) para desafogar o menu do Roguelike, exibindo o `@nick`, título equipado atual e todos os títulos disponíveis até o momento (`//:DEICIDA` e `CryoRunner`) com estado bloqueado/desbloqueado e botões de equipar/desequipar.
+- **Correção no Equipamento de `//:DEICIDA` (`worker.js`):** A rota `POST /api/roguelike/shop/equip` agora permite equipar e desequipar tanto `//:DEICIDA` quanto `CryoRunner` (antes aceitava apenas `CryoRunner`).
+- **Correção no Ranking Top 10 & Banner:** Badge exclusivo `//:DEICIDA` agora aparece ao lado do `@nick` no Top 10, o banner do Durandal preserva o layout CSS Grid sem sobrescrita `flex`, e a animação de Wipe Final teve a chamada duplicada de laser removida com contador dinâmico `0/2`.
+
 ## v4.3.4 — World First Contest Hardcore (Fase 1 Mais Letal & Wipe Final Constante)
 - **Fase 1 Mais Exigente:** HP de Durandal Fase 1 elevado (`6.8×` DPS base), dano aumentado (`-6` no Duplo D20, `-5` em Parry Orbital/Ataque Direto), e perfuração leve da Chave de Contenção (`-2 vidas`) já na Fase 1.
 - **Wipe Final Constante nas 2 Fases:** `wipeMax = 2` desde a Fase 1, maior frequência de `wipe_charge` na Fase 1 e Fase 2, interrupção de carga de Wipe no Durandal restrita a **Crítico 20 natural ou D100**, e `+1 carga` imediata de Wipe quando o jogador perde para **Colapso Rampante** ou **Duplo D20 Hostil (Fase 2)**.

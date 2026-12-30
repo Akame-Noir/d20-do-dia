@@ -1404,16 +1404,35 @@
     if (rollHeaderBlock) rollHeaderBlock.classList.toggle('rogue-mode', rollMode === 'roguelike');
     if (rogueTopHeaderBar) rogueTopHeaderBar.style.display = (rollMode === 'roguelike') ? 'grid' : 'none';
     const durandalHomeBannerEl = document.getElementById('durandalHomeBanner');
-    if (durandalHomeBannerEl) durandalHomeBannerEl.style.display = (rollMode === 'roguelike') ? 'none' : 'flex';
+    if (durandalHomeBannerEl) durandalHomeBannerEl.style.display = (rollMode === 'daily' || rollMode === 'free') ? '' : 'none';
     if (rollMode !== 'roguelike') setDynamicBgm({ mode: 'ambient' });
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
     const freePanel = document.getElementById('freePanel');
     const roguePanel = document.getElementById('roguelikePanel');
+    const profilePanel = document.getElementById('profilePanel');
     const dailyProgressBlock = document.getElementById('dailyProgressBlock');
     const arenaWrap = document.getElementById('arenaWrap');
     const arenaStatus = document.getElementById('arenaStatus');
     const arenaBounces = document.getElementById('arenaBounces');
+
+    if (rollMode === 'profile') {
+      rollTitle.textContent = 'Perfil do Runner';
+      preRollBox.style.display = 'none';
+      resultCard.style.display = 'none';
+      dailyProgressBlock.style.display = 'none';
+      freePanel.style.display = 'none';
+      if (roguePanel) roguePanel.style.display = 'none';
+      if (arenaWrap) arenaWrap.style.display = 'none';
+      if (profilePanel) profilePanel.style.display = 'grid';
+      if (window.D20Roguelike && window.D20Roguelike.renderProfile) {
+        window.D20Roguelike.renderProfile(true);
+      }
+      return;
+    }
+
+    if (profilePanel) profilePanel.style.display = 'none';
+    if (arenaWrap) arenaWrap.style.display = '';
 
     if (rollMode === 'roguelike') {
       rollTitle.textContent = 'Protocolo Roguelike';
@@ -3250,6 +3269,20 @@
       if (rogueTabBtn) rogueTabBtn.click();
     });
   }
+  const shopGoProfileBtn = document.getElementById('shopGoProfileBtn');
+  if (shopGoProfileBtn) {
+    shopGoProfileBtn.addEventListener('click', () => {
+      const profTabBtn = document.querySelector('.mode-btn[data-mode="profile"]');
+      if (profTabBtn) profTabBtn.click();
+    });
+  }
+  const profileLoginBtn = document.getElementById('profileLoginBtn');
+  if (profileLoginBtn) {
+    profileLoginBtn.addEventListener('click', () => {
+      const authBtn = document.getElementById('accountBtn') || document.getElementById('headerAuthBtn');
+      if (authBtn) authBtn.click();
+    });
+  }
 
 
   async function refreshWorldFirstBanner() {
@@ -3259,6 +3292,10 @@
       const res = await fetch('/api/world-first', { credentials: 'same-origin' });
       if (!res.ok) return;
       const data = await res.json();
+      window.__D20WorldFirstData = data;
+      if (window.D20Roguelike && window.D20Roguelike.renderProfile && rollMode === 'profile') {
+        window.D20Roguelike.renderProfile(false);
+      }
       if (data && data.claimed && data.winner && data.winner.nick) {
         const safeNick = String(data.winner.nick).replace(/[<>&"]/g, '');
         pill.classList.add('claimed');

@@ -2698,6 +2698,142 @@
     }
   }
 
+
+  const ALL_TITLES_CATALOG = [
+    {
+      id: '//:DEICIDA',
+      label: '//:DEICIDA',
+      badgeHtml: '<span class="title-deicida">//:DEICIDA</span>',
+      rarity: 'WORLD FIRST · ÚNICO NO SERVIDOR (1 JOGADOR)',
+      desc: 'Conquistado exclusivamente pelo primeiro Runner do mundo a derrotar Durandal no Setor 30 (Cryo Archive).',
+      isWorldFirst: true
+    },
+    {
+      id: 'CryoRunner',
+      label: 'CRYO RUNNER',
+      badgeHtml: '<span class="cryo-title-badge">CRYO RUNNER</span>',
+      rarity: 'CHEFE FINAL · SETOR 30',
+      desc: 'Título de prestígio exibido ao lado do seu @nick no Top 10. Conquistado ao derrotar Durandal no Setor 30 do Modo Roguelike.',
+      isWorldFirst: false
+    }
+  ];
+
+  async function equipTitle(titleId) {
+    const unlocked = Array.isArray(economyState.unlockedTitles) ? economyState.unlockedTitles : [];
+    const nextTitle = (titleId && economyState.equippedTitle === titleId) ? '' : (titleId || '');
+    if (nextTitle && unlocked.indexOf(nextTitle) === -1) {
+      if (bridge && bridge.showToast) bridge.showToast('Título bloqueado! Complete o requisito no Setor 30.');
+      return;
+    }
+    const prev = economyState.equippedTitle || '';
+    economyState.equippedTitle = nextTitle;
+    saveEconomyLocal();
+    renderProfileUI(false);
+    renderShopUI();
+    if (bridge && bridge.apiRequest && bridge.isLoggedIn && bridge.isLoggedIn()) {
+      try {
+        const res = await bridge.apiRequest('/api/roguelike/shop/equip', 'POST', { title: nextTitle });
+        if (res && res.ok && res.economy) {
+          economyState = res.economy;
+          saveEconomyLocal();
+          renderProfileUI(false);
+          renderShopUI();
+          loadLeaderboard();
+          if (bridge.showToast) {
+            bridge.showToast(nextTitle ? ('🏆 Título ' + nextTitle + ' equipado!') : 'Título desequipado.');
+          }
+          return;
+        }
+      } catch (e) {
+        economyState.equippedTitle = prev;
+        saveEconomyLocal();
+        renderProfileUI(false);
+        if (bridge.showToast) bridge.showToast('Não foi possível salvar o título agora.');
+        return;
+      }
+    }
+    if (bridge && bridge.showToast) {
+      bridge.showToast(nextTitle ? ('🏆 Título ' + nextTitle + ' equipado!') : 'Título desequipado.');
+    }
+  }
+
+  function renderProfileUI(fetchFresh) {
+    if (fetchFresh && typeof syncEconomyFromServer === 'function') {
+      syncEconomyFromServer().then(function () { renderProfileUI(false); }).catch(function () {});
+    }
+    const nickEl = document.getElementById('profileNickVal');
+    const badgeWrap = document.getElementById('profileEquippedBadgeWrap');
+    const subEl = document.getElementById('profileStatusSub');
+    const unequipBtn = document.getElementById('profileUnequipBtn');
+    const loginBtn = document.getElementById('profileLoginBtn');
+    const countEl = document.getElementById('profileTitlesCount');
+    const grid = document.getElementById('profileTitlesGrid');
+    if (!grid) return;
+
+    const logged = !!(bridge && bridge.isLoggedIn && bridge.isLoggedIn());
+    const nick = (bridge && bridge.getAccountNick && bridge.getAccountNick()) || '';
+    const unlocked = Array.isArray(economyState.unlockedTitles) ? economyState.unlockedTitles : [];
+    const equipped = economyState.equippedTitle || '';
+    const eqMeta = ALL_TITLES_CATALOG.find(function (t) { return t.id === equipped; });
+
+    if (nickEl) nickEl.textContent = logged && nick ? ('@' + nick) : 'Visitante';
+    if (badgeWrap) badgeWrap.innerHTML = eqMeta ? eqMeta.badgeHtml : '';
+    if (subEl) {
+      if (!logged) {
+        subEl.textContent = 'Faça login para sincronizar suas conquistas e exibir seu título no Top 10.';
+      } else if (eqMeta) {
+        subEl.textContent = 'Título equipado: ' + eqMeta.label + ' · Exibido ao lado do seu @nick no Top 10.';
+      } else {
+        subEl.textContent = 'Nenhum título equipado no momento · Escolha abaixo um título desbloqueado.';
+      }
+    }
+    if (unequipBtn) {
+      unequipBtn.style.display = equipped ? 'inline-flex' : 'none';
+      unequipBtn.onclick = function () { equipTitle(''); };
+    }
+    if (loginBtn) {
+      loginBtn.style.display = logged ? 'none' : 'inline-flex';
+    }
+
+    const unlockedCount = ALL_TITLES_CATALOG.filter(function (t) { return unlocked.indexOf(t.id) !== -1; }).length;
+    if (countEl) countEl.textContent = unlockedCount + ' / ' + ALL_TITLES_CATALOG.length + ' DESBLOQUEADOS';
+
+    const wf = window.__D20WorldFirstData || null;
+    grid.innerHTML = ALL_TITLES_CATALOG.map(function (t) {
+      const has = unlocked.indexOf(t.id) !== -1;
+      const isEq = has && equipped === t.id;
+      const cls = 'profile-title-card' + (has ? ' is-unlocked' : ' is-locked') + (isEq ? ' is-equipped' : '') + (t.isWorldFirst ? ' is-worldfirst' : '');
+      let statusTxt = isEq ? '★ EQUIPADO' : (has ? '✓ DESBLOQUEADO' : '🔒 BLOQUEADO');
+      let wfNote = '';
+      if (t.isWorldFirst) {
+        if (wf && wf.claimed && wf.winner && wf.winner.nick) {
+          const safeW = String(wf.winner.nick).replace(/[<>&"]/g, '');
+          wfNote = '<div class="ptc-wf-holder">👑 Conquistado permanentemente por <b>@' + safeW + '</b></div>';
+          if (!has) statusTxt = '🔒 CONQUISTADO POR @' + safeW;
+        } else {
+          wfNote = '<div class="ptc-wf-holder">⚡ Vaga única aberta — o 1º jogador a derrotar Durandal leva este título!</div>';
+        }
+      }
+      const btnHtml = has
+        ? '<button type="button" class="btn ' + (isEq ? 'btn-secondary' : 'btn-primary') + ' ptc-btn" data-equip-title="' + t.id + '">' + (isEq ? 'DESEQUIPAR TÍTULO' : 'EQUIPAR ' + t.label) + '</button>'
+        : '<button type="button" class="btn btn-secondary ptc-btn" disabled>🔒 BLOQUEADO</button>';
+
+      return '<div class="' + cls + '">' +
+        '<div class="ptc-top">' + t.badgeHtml + '<span class="ptc-status">' + statusTxt + '</span></div>' +
+        '<div class="ptc-rarity">' + t.rarity + '</div>' +
+        '<p class="ptc-desc">' + t.desc + '</p>' +
+        wfNote +
+        btnHtml +
+      '</div>';
+    }).join('');
+
+    grid.querySelectorAll('[data-equip-title]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        equipTitle(btn.getAttribute('data-equip-title'));
+      });
+    });
+  }
+
   async function toggleCryoRunnerTitle() {
     const hasTitle = Array.isArray(economyState.unlockedTitles) && economyState.unlockedTitles.indexOf('CryoRunner') !== -1;
     if (!hasTitle) return;
@@ -2771,11 +2907,12 @@
     const ov = document.getElementById('durandalWipeOverlay');
     const bn = document.getElementById('durandalWipeBanner');
     if (bridge && bridge.playDurandalWipe3D) bridge.playDurandalWipe3D(intercepted, 0);
-    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt(); triggerBossLaserBlast();
+    if (bridge && bridge.playCompilerUlt) bridge.playCompilerUlt();
     if (bridge && bridge.triggerGlitch) bridge.triggerGlitch(intercepted ? 'crit' : 'fail');
     if (!ov) return;
+    const wMax = (run && run.boss && run.boss.wipeMax) ? run.boss.wipeMax : 2;
     if (bn) bn.textContent = intercepted
-      ? '🛡 WIPE FINAL INTERCEPTADO // CARGA ZERADA (0/3)'
+      ? '🛡 WIPE FINAL INTERCEPTADO // CARGA ZERADA (0/' + wMax + ')'
       : '☠ WIPE FINAL // "ESCAPE WILL MAKE ME GOD"';
     ov.classList.toggle('intercepted', !!intercepted);
     ov.classList.remove('active');
@@ -2889,7 +3026,7 @@
         '<div class="rlb-left">' +
           '<div class="rlb-rank">#' + row.rank + '</div>' +
           '<div class="rlb-user">' +
-            '<div class="rlb-nick">@' + row.nick + (row.title === 'CryoRunner' ? '<span class="cryo-title-badge">CRYO RUNNER</span>' : '') + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
+            '<div class="rlb-nick">@' + row.nick + (row.title === '//:DEICIDA' ? '<span class="title-deicida">//:DEICIDA</span>' : (row.title === 'CryoRunner' ? '<span class="cryo-title-badge">CRYO RUNNER</span>' : '')) + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
             '<div class="rlb-reach">CHEGOU NA RODADA ' + row.bestRound + cardsTxt + '</div>' +
           '</div>' +
         '</div>' +
@@ -3394,6 +3531,7 @@
     canRoll: function () { return run.status === 'active'; },
     getStatus: function () { return run.status; },
     refreshLeaderboard: loadLeaderboard,
+    renderProfile: renderProfileUI,
     getCardById: function (id) {
       return CARDS.find(function (c) { return c.id === id; }) || null;
     }

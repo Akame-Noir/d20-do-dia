@@ -24,7 +24,7 @@
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <span class="brand-title">PROTOCOLO D20</span>
-          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v4.3.4</span></span>
+          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v4.4.0</span></span>
         </div>
       </div>
       <div class="topbar-right">
@@ -38,10 +38,11 @@
     <main class="main-content">
       <!-- TAB 1: ROLAR -->
       <section class="view active" id="view-roll">
-        <div class="mode-switch mode-switch-3" role="tablist" aria-label="Modo de rolagem">
+        <div class="mode-switch mode-switch-4" role="tablist" aria-label="Modo de navegação">
           <button type="button" class="mode-btn active" data-mode="daily">Diário</button>
           <button type="button" class="mode-btn" data-mode="free">Livre</button>
           <button type="button" class="mode-btn mode-btn-rogue" data-mode="roguelike">Roguelike</button>
+          <button type="button" class="mode-btn mode-btn-profile" data-mode="profile">Perfil</button>
         </div>
 
         <div class="durandal-home-banner" id="durandalHomeBanner" role="status" aria-live="polite">
@@ -233,7 +234,7 @@
           </div>
           <!-- Vigia da UESC: Dado D20 Hostil lançado na arena e sumindo após revelar -->
           <div class="rogue-boss-die-layer" id="rogueBossDieLayer" aria-hidden="true"></div>
-          <!-- Durandal Wipe Final Cinematic Overlay (v4.3.4) -->
+          <!-- Durandal Wipe Final Cinematic Overlay (v4.4.0) -->
                     <div class="rampant-collapse-overlay" id="rampantCollapseOverlay" aria-hidden="true">
             <div class="rcx-slash rcx-s1"></div>
             <div class="rcx-slash rcx-s2"></div>
@@ -294,6 +295,34 @@
             <button type="button" class="btn btn-primary" id="freeRollCtaBtn" style="flex: 0 0 auto; padding: 10px 16px;">ROLAR</button>
           </div>
           <div class="free-recent-row" id="freeRecentRow"></div>
+        </div>
+
+        <!-- Profile & Titles Panel (fora do Roguelike) -->
+        <div id="profilePanel" class="profile-panel" style="display: none;">
+          <div class="profile-hero-card">
+            <div class="profile-hero-top">
+              <div class="profile-avatar-badge" aria-hidden="true">ID</div>
+              <div class="profile-identity">
+                <div class="profile-kicker">REGISTRO DE RUNNER // UESC</div>
+                <div class="profile-nick-row">
+                  <span class="profile-nick" id="profileNickVal">Visitante</span>
+                  <span id="profileEquippedBadgeWrap"></span>
+                </div>
+                <div class="profile-sub" id="profileStatusSub">Entre na sua conta para salvar e equipar títulos no Top 10.</div>
+              </div>
+            </div>
+            <div class="profile-hero-actions">
+              <button type="button" class="btn btn-secondary profile-mini-btn" id="profileUnequipBtn" style="display: none;">DESEQUIPAR TÍTULO</button>
+              <button type="button" class="btn btn-primary profile-mini-btn" id="profileLoginBtn" style="display: none;">ENTRAR / CRIAR CONTA</button>
+            </div>
+          </div>
+
+          <div class="profile-section-head">
+            <div class="profile-section-title">TÍTULOS DISPONÍVEIS</div>
+            <div class="profile-section-count" id="profileTitlesCount">0 / 2 DESBLOQUEADOS</div>
+          </div>
+
+          <div class="profile-titles-grid" id="profileTitlesGrid"></div>
         </div>
 
         <!-- Roguelike Mode Panel -->
@@ -485,13 +514,9 @@
               <div class="shop-wallet-item"><span class="sw-lbl">CRÉDITOS UESC</span><strong id="shopCreditsVal">₵ 0</strong></div>
               <div class="shop-wallet-item frag"><span class="sw-lbl">FRAGMENTOS</span><strong id="shopFragsVal">◈ 0</strong></div>
             </div>
-            <div class="shop-title-trophy" id="shopCryoTitleBox">
-              <div class="stt-head">
-                <span class="cryo-title-badge">CRYO RUNNER</span>
-                <span class="stt-status" id="shopCryoTitleStatus">BLOQUEADO · DERROTE DURANDAL (SETOR 30)</span>
-              </div>
-              <p class="stt-desc">Título exclusivo de prestígio exibido ao lado do seu @nick no Top 10. Não vendável na loja — conquistado apenas derrotando o Super Chefe Final DURANDAL no Cryo Archive.</p>
-              <button type="button" class="btn btn-secondary" id="shopEquipCryoTitleBtn" disabled>DERROTE DURANDAL NO SETOR 30</button>
+            <div class="shop-title-shortcut">
+              <span>🏆 Títulos conquistados agora ficam organizados na aba <b>Perfil</b>.</span>
+              <button type="button" class="btn btn-secondary" id="shopGoProfileBtn">ABRIR PERFIL</button>
             </div>
             <div class="shop-grid" id="rogueShopGrid"></div>
           </div>
