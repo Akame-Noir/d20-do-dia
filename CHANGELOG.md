@@ -1,4 +1,10 @@
 ## v4.3.0 (2026-12-30)
+
+## v4.3.1 — Destaque Ampliado do Durandal & Texto Limpo no Banner
+- **Retrato Maior de Durandal:** Layout em grid responsivo no banner inicial com retrato ampliado (`112×134px` no mobile / `124×142px` no desktop) e aura verde-lima/carmesim mais intensa.
+- **Texto Direto e Sem Spoiler:** Removida a frase `"VENHA ATÉ MIM."` do título e removida a menção às 2 fases no subtítulo, preservando a surpresa da Fase 2.
+- **Aviso Limpo do Título Único:** Texto simplificado para *"O primeiro jogador a derrotar Durandal conquista o título exclusivo e único //:DEICIDA"* em largura total no mobile.
+
 - **Título Único World First `//:DEICIDA` (Trava Atômica no D1):** tabela `world_first_claims` com chave primária única (`durandal_first_kill`) via `INSERT OR IGNORE` no Cloudflare D1, garantindo que **estritamente o 1º jogador** a derrotar as 2 fases do Durandal no Setor 30 conquiste o título exclusivo `//:DEICIDA` (jogadores seguintes continuam recebendo `CryoRunner`).
 - **Banner Inicial de Desafio do Durandal + Anúncio do Campeão:** o alerta nas abas Diário e Livre agora exibe o sprite do **Durandal** desafiando o jogador e consulta `/api/world-first` ao vivo para avisar da vaga única — e assim que alguém vencer primeiro, passa a anunciar automaticamente **`👑 //:DEICIDA CONQUISTADO POR @NICK`**.
 

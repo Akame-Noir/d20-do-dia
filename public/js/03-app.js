@@ -3262,10 +3262,10 @@
       if (data && data.claimed && data.winner && data.winner.nick) {
         const safeNick = String(data.winner.nick).replace(/[<>&"]/g, '');
         pill.classList.add('claimed');
-        pill.innerHTML = '👑 TÍTULO ÚNICO <b>//:DEICIDA</b> CONQUISTADO POR <b>@' + safeNick + '</b> · DERROTE DURANDAL PARA GARANTIR CRYORUNNER';
+        pill.innerHTML = '👑 TÍTULO ÚNICO <b>//:DEICIDA</b> CONQUISTADO POR <b>@' + safeNick + '</b>';
       } else {
         pill.classList.remove('claimed');
-        pill.innerHTML = '👑 VAGA ÚNICA ABERTA: O 1º JOGADOR A DERROTAR DURANDAL CONQUISTA <b>//:DEICIDA</b> (EXCLUSIVO PARA 1 PESSOA)';
+        pill.innerHTML = '👑 O primeiro jogador a derrotar Durandal conquista o título exclusivo e único <b>//:DEICIDA</b>';
       }
     } catch (e) {}
   }
