@@ -1,3 +1,17 @@
+## v4.3.0 (2026-12-30)
+- **Título Único World First `//:DEICIDA` (Trava Atômica no D1):** tabela `world_first_claims` com chave primária única (`durandal_first_kill`) via `INSERT OR IGNORE` no Cloudflare D1, garantindo que **estritamente o 1º jogador** a derrotar as 2 fases do Durandal no Setor 30 conquiste o título exclusivo `//:DEICIDA` (jogadores seguintes continuam recebendo `CryoRunner`).
+- **Banner Inicial de Desafio do Durandal + Anúncio do Campeão:** o alerta nas abas Diário e Livre agora exibe o sprite do **Durandal** desafiando o jogador e consulta `/api/world-first` ao vivo para avisar da vaga única — e assim que alguém vencer primeiro, passa a anunciar automaticamente **`👑 //:DEICIDA CONQUISTADO POR @NICK`**.
+
+## v4.2.1 (2026-12-30)
+- **SFX Exclusivos por Ataque do Durandal (`playDurandalSfx`):** cada ação agora tem efeito sonoro próprio (corte metálico de lança, lock-on + impacto do Duplo D20, deflexão cristalina do Parry Orbital, zumbido da Barreira, turbina da Carga de Wipe, despertar da Fase 2, rasgo sísmico do Colapso Rampante e BWAAAM orbital do Wipe Final).
+- **Animação Exclusiva para `☄ Colapso Rampante`:** visual próprio com cortes duplos diagonais em X (carmesim/ácido) + ondas de choque sísmicas e tremor da arena, totalmente distinto do feixe orbital do Wipe Final (*Escape Will Make Me God*).
+- **Trilhas Fase 1 (140 BPM) e Fase 2 (156 BPM) Mais Sombrias:** mesmo ritmo e gênero, porém transpostas para registros mais graves e ameaçadores (sub-grave profundo, coral dissonante com 2ª menor/trítono e filtro mais fechado).
+
+## v4.2.0 (2026-12-30)
+- **DURANDAL FASE 2 — ASCENSÃO RAMPANTE:** ao zerar o HP da Fase 1 do Durandal no Setor 30, o jogador é curado em **+20 Vidas** (+1 Escudo) e o Durandal executa uma animação de despertar, restaurando o HP por completo com **+45% de vida máxima** e assumindo o novo sprite agressivo com asas energéticas carmesim/ácido (`public/assets/durandal-phase2.png`).
+- **Novos Ataques & Ritmo da Fase 2:** ataque exclusivo **☄ Colapso Rampante** (`-7 vidas` e `-1 escudo` se perder o Duplo D20), dano amplificado em todos os golpes (`-6` a `-7 vidas`) e carga de **Wipe Final acelerada (`0/2 → 2/2`)**.
+- **Nova Trilha Frenética Exclusiva da Fase 2 (`durandal_p2`):** crossfade automático para tema speed-industrial agressivo em **156 BPM** (subindo para **164 BPM** no Wipe Overdrive).
+
 ## v4.1.2 (2026-12-30)
 - **Sprite Fiel do DURANDAL (Fundo Transparente):** substituído o SVG provisório por sprite de alta definição fiel à estética Marathon (silhueta cibernética esguia e angular, capa/cabos esfarrapados, lança energética verde-ácido, cabeça losango flutuante e coroa de 7 segmentos), descendo sobre a mesa 3D.
 - **Compilador S'pht Original com 3 Evoluções:** preservado integralmente o sprite detalhado original do Compilador com evolução visual de Estágio 1 (Base), Estágio 2 (Asas + Orbes) e Estágio 3 (Apex) no jogo e no Laboratório 3D.

@@ -162,11 +162,12 @@ function sanitizeEconomy(raw) {
     const qty = Math.max(0, Math.min(SHOP_CATALOG[k].maxOwn, Math.floor(Number(owned[k] || 0))));
     if (qty > 0) cleanOwned[k] = qty;
   }
+  const ALLOWED_TITLES = ['CryoRunner', '//:DEICIDA'];
   const unlockedTitles = Array.isArray(obj.unlockedTitles)
-    ? obj.unlockedTitles.filter((t) => t === 'CryoRunner')
+    ? obj.unlockedTitles.filter((t) => ALLOWED_TITLES.includes(t))
     : [];
-  const equippedTitle = (obj.equippedTitle === 'CryoRunner' && unlockedTitles.includes('CryoRunner'))
-    ? 'CryoRunner'
+  const equippedTitle = (ALLOWED_TITLES.includes(obj.equippedTitle) && unlockedTitles.includes(obj.equippedTitle))
+    ? obj.equippedTitle
     : '';
   const equippedSkin = typeof obj.equippedSkin === 'string' ? obj.equippedSkin.slice(0, 24) : '';
   return {
@@ -206,7 +207,8 @@ async function runRogueMigrations(db) {
     "ALTER TABLE users ADD COLUMN banned_at INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE rogue_runs ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'",
     "ALTER TABLE users ADD COLUMN economy_json TEXT NOT NULL DEFAULT '{}'",
-    "ALTER TABLE rogue_runs ADD COLUMN rewarded INTEGER NOT NULL DEFAULT 0"
+    "ALTER TABLE rogue_runs ADD COLUMN rewarded INTEGER NOT NULL DEFAULT 0",
+    "CREATE TABLE IF NOT EXISTS world_first_claims (claim_key TEXT PRIMARY KEY, title TEXT NOT NULL, user_id INTEGER NOT NULL, nick TEXT NOT NULL, claimed_at INTEGER NOT NULL, score INTEGER NOT NULL DEFAULT 0, round INTEGER NOT NULL DEFAULT 0)"
   ];
   for (const sql of migrations) {
     try { await db.prepare(sql).run(); } catch (e) {}
@@ -771,6 +773,26 @@ async function handleApi(request, env, url) {
     return { resetEpoch, seasonId };
   }
 
+  // GET /api/world-first — Exclusive World First Durandal Title (//:DEICIDA)
+  if (path === '/api/world-first' && request.method === 'GET') {
+    await runRogueMigrations(env.DB);
+    const row = await env.DB.prepare(
+      "SELECT claim_key, title, nick, claimed_at, score, round FROM world_first_claims WHERE claim_key = 'durandal_first_kill' LIMIT 1"
+    ).first();
+    return jsonRes({
+      ok: true,
+      claimKey: 'durandal_first_kill',
+      title: '//:DEICIDA',
+      claimed: !!row,
+      winner: row ? {
+        nick: row.nick,
+        claimedAt: Number(row.claimed_at || 0),
+        score: Number(row.score || 0),
+        round: Number(row.round || 0)
+      } : null
+    });
+  }
+
   // GET /api/roguelike/leaderboard — Server-Authoritative Top 10 + Season Meta
   if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
     const leaderboard = await queryRogueLeaderboard();
@@ -939,6 +961,18 @@ async function handleApi(request, env, url) {
           if (rw.unlockedCryoRunner) {
             ec.durandalKills += 1;
             if (!ec.unlockedTitles.includes('CryoRunner')) ec.unlockedTitles.push('CryoRunner');
+            // Trava atômica World First (PRIMARY KEY claim_key): estritamente 1 único dono no servidor inteiro
+            try {
+              const wfRes = await env.DB.prepare(
+                "INSERT OR IGNORE INTO world_first_claims (claim_key, title, user_id, nick, claimed_at, score, round) VALUES ('durandal_first_kill', '//:DEICIDA', ?, ?, ?, ?, ?)"
+              ).bind(session.uid, String((userRow && userRow.nick) || session.nick || ''), now, score, round).run();
+              if (wfRes && wfRes.meta && Number(wfRes.meta.changes || 0) === 1) {
+                if (!ec.unlockedTitles.includes('//:DEICIDA')) ec.unlockedTitles.push('//:DEICIDA');
+                ec.equippedTitle = '//:DEICIDA';
+                rw.claimedWorldFirst = true;
+                rw.worldFirstTitle = '//:DEICIDA';
+              }
+            } catch (e) {}
           }
           await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
             .bind(JSON.stringify(ec), now, session.uid).run();

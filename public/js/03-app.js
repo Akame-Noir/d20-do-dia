@@ -555,6 +555,102 @@
     }
   }
 
+  function playDurandalSfx(kind) {
+    if (!state.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const out = audioCtx.createGain();
+      out.gain.setValueAtTime(0.32, t0);
+      out.connect(audioCtx.destination);
+
+      const tone = (f1, f2, dur, type, pk, delay, cutoff) => {
+        const ts = t0 + (delay || 0);
+        const o = audioCtx.createOscillator(), fl = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+        o.type = type || 'sawtooth';
+        o.frequency.setValueAtTime(f1, ts);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), ts + dur);
+        fl.type = 'lowpass';
+        fl.frequency.setValueAtTime(cutoff || 2400, ts);
+        g.gain.setValueAtTime(0.0001, ts);
+        g.gain.linearRampToValueAtTime(pk || 0.35, ts + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, ts + dur);
+        o.connect(fl); fl.connect(g); g.connect(out);
+        o.start(ts); o.stop(ts + dur + 0.03);
+      };
+      const burst = (dur, hp, pk, delay) => {
+        const ts = t0 + (delay || 0);
+        const sz = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+        const b = audioCtx.createBuffer(1, sz, audioCtx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < sz; i++) d[i] = Math.random() * 2 - 1;
+        const s = audioCtx.createBufferSource(); s.buffer = b;
+        const fl = audioCtx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.setValueAtTime(hp || 1800, ts); fl.Q.setValueAtTime(1.4, ts);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(pk || 0.25, ts); g.gain.exponentialRampToValueAtTime(0.0001, ts + dur);
+        s.connect(fl); fl.connect(g); g.connect(out);
+        s.start(ts);
+      };
+
+      if (kind === 'attack') {
+        // Corte metálico rápido de lança energética
+        burst(0.18, 2600, 0.34, 0);
+        tone(680, 140, 0.22, 'sawtooth', 0.32, 0, 2600);
+        tone(1240, 420, 0.14, 'triangle', 0.18, 0.02, 3200);
+      } else if (kind === 'dual_d20') {
+        // Lock-on duplo + 2 impactos pesados escalonados
+        tone(520, 880, 0.08, 'square', 0.18, 0, 2200);
+        tone(180, 42, 0.24, 'sine', 0.55, 0.07, 450);
+        tone(580, 960, 0.08, 'square', 0.18, 0.18, 2400);
+        tone(165, 36, 0.28, 'sine', 0.62, 0.24, 420);
+        burst(0.16, 1200, 0.28, 0.24);
+      } else if (kind === 'parry_orbital') {
+        // Deflexão metálica cristalina
+        tone(980, 1480, 0.26, 'triangle', 0.32, 0, 4200);
+        tone(1480, 2120, 0.34, 'sine', 0.22, 0.05, 5000);
+        burst(0.09, 4800, 0.24, 0);
+      } else if (kind === 'defend') {
+        // Ativação pesada de barreira rampante
+        tone(110, 72, 0.42, 'sawtooth', 0.34, 0, 520);
+        tone(220, 146, 0.38, 'triangle', 0.22, 0.04, 800);
+      } else if (kind === 'wipe_charge') {
+        // Turbina sombria subindo + alarme
+        tone(65, 310, 0.62, 'sawtooth', 0.30, 0, 1100);
+        tone(440, 415, 0.16, 'square', 0.14, 0.22, 1600);
+        tone(440, 415, 0.16, 'square', 0.14, 0.42, 1600);
+      } else if (kind === 'rampant_collapse') {
+        // COLAPSO RAMPANTE: rasgo duplo em X + 3 impactos sísmicos de plasma
+        burst(0.22, 3100, 0.38, 0);
+        tone(920, 180, 0.22, 'sawtooth', 0.36, 0, 3200);
+        burst(0.22, 2400, 0.38, 0.16);
+        tone(820, 130, 0.24, 'sawtooth', 0.38, 0.16, 3000);
+        tone(160, 32, 0.32, 'sine', 0.68, 0.14, 380);
+        tone(145, 28, 0.36, 'sine', 0.72, 0.32, 360);
+        tone(120, 24, 0.46, 'sawtooth', 0.48, 0.48, 520);
+        burst(0.32, 850, 0.32, 0.48);
+      } else if (kind === 'wipe_final') {
+        // WIPE FINAL: BWAAAM orbital apocalíptico + colapso de realidade
+        tone(58, 28, 1.35, 'sawtooth', 0.56, 0, 620);
+        tone(87, 41, 1.35, 'sawtooth', 0.44, 0.02, 780);
+        tone(116, 55, 1.25, 'square', 0.26, 0.04, 980);
+        burst(0.95, 650, 0.36, 0.15);
+      } else if (kind === 'wipe_intercepted') {
+        // WIPE INTERCEPTADO: escudo quebrando o feixe
+        tone(880, 1760, 0.38, 'triangle', 0.34, 0, 4800);
+        tone(440, 880, 0.45, 'sine', 0.30, 0.08, 3600);
+        burst(0.25, 3600, 0.26, 0.04);
+      } else if (kind === 'phase2_awaken') {
+        // DESPERTAR FASE 2: queda de energia -> rugido ascendente + explosão de asas
+        tone(220, 42, 0.35, 'sawtooth', 0.35, 0, 680);
+        tone(55, 420, 0.75, 'sawtooth', 0.42, 0.34, 1800);
+        tone(110, 28, 0.65, 'sine', 0.72, 0.92, 420);
+        burst(0.55, 1400, 0.38, 0.92);
+      }
+    } catch (e) {}
+  }
+
   // === TRILHA SONORA DINÂMICA v4.1.0 (1B Marathon Zones · 2B Duelo S'pht · 3A Durandal) ===
   let bgmDynamicState = { mode: 'ambient', zone: 'perimeter', wipeOverdrive: false };
   let bgmDynStep = 0;
@@ -671,20 +767,46 @@
       const phrygian = [64, 65, 67, 71, 72, 71, 67, 65, 64, 65, 71, 69, 67, 65, 64, 62];
       bgmPlayOsc(bgmMidiToFreq(phrygian[s16]), 0.11, 'sawtooth', 0.13, 2600, 4.0);
     } else if (mode === 'durandal') {
-      // 3A: DURANDAL — "Escape Will Make Me God" (140 BPM / 150 BPM Wipe Overdrive)
-      const roots = [38, 36, 34, 37];
+      // 3A SOMBRIA: DURANDAL FASE 1 — "Escape Will Make Me God" (140 BPM / 150 BPM Wipe — Mais Sombria & Pesada)
+      const roots = [34, 35, 32, 31]; // Bb1, B1, Ab1, G1 (tensão frígia/locria profunda)
       const r = roots[bar];
-      const ov = bgmDynamicState.wipeOverdrive ? 1.3 : 1.0;
-      bgmPlayOsc(bgmMidiToFreq(r), 0.11, 'sawtooth', 0.22 * ov, bgmDynamicState.wipeOverdrive ? 2100 : 1200, 4.8);
-      if (s16 === 0) bgmPlayPad([r + 24, r + 27, r + 31], 0.95, 'sawtooth', 0.20, bgmDynamicState.wipeOverdrive ? 2400 : 1450);
-      const arp16 = [62, 65, 69, 74, 72, 69, 65, 62, 61, 64, 69, 73, 69, 64, 61, 57];
-      bgmPlayOsc(bgmMidiToFreq(arp16[s16]), 0.09, 'square', 0.12 * ov, 3100, 3.2);
-      if (s16 % 4 === 0 || (bgmDynamicState.wipeOverdrive && s16 % 2 === 0)) bgmPlayKick(172);
-      if (s16 === 4 || s16 === 12) bgmPlayNoise(0.09, 1600, 0.20);
-      bgmPlayNoise(0.02, 8500, bgmDynamicState.wipeOverdrive ? 0.12 : 0.06);
+      const ov = bgmDynamicState.wipeOverdrive ? 1.28 : 1.0;
+      // Sub-grave escuro e denso
+      bgmPlayOsc(bgmMidiToFreq(r), 0.13, 'sawtooth', 0.27 * ov, bgmDynamicState.wipeOverdrive ? 1250 : 720, 5.2);
+      bgmPlayOsc(bgmMidiToFreq(r - 12), 0.15, 'sine', 0.22 * ov, 240, 1.0);
+      // Coral sombrio com 2ª menor e trítono (detune escuro)
+      if (s16 === 0) bgmPlayPad([r + 12, r + 15, r + 18, r + 24], 1.15, 'sawtooth', 0.24, bgmDynamicState.wipeOverdrive ? 1400 : 880);
+      // Arpejo ácido uma oitava mais grave e sombrio (frígio/trítono)
+      const arp16 = [50, 51, 55, 56, 55, 51, 50, 49, 50, 56, 58, 56, 55, 51, 49, 46];
+      bgmPlayOsc(bgmMidiToFreq(arp16[s16]), 0.10, 'sawtooth', 0.13 * ov, bgmDynamicState.wipeOverdrive ? 1850 : 1250, 4.2, -9);
+      if (s16 % 4 === 0 || (bgmDynamicState.wipeOverdrive && s16 % 2 === 0)) bgmPlayKick(138);
+      if (s16 === 4 || s16 === 12) bgmPlayNoise(0.10, 1100, 0.20);
+      bgmPlayNoise(0.022, 6200, bgmDynamicState.wipeOverdrive ? 0.11 : 0.05);
+    } else if (mode === 'durandal_p2') {
+      // DURANDAL FASE 2 SOMBRIA: ASCENSÃO RAMPANTE (156 BPM / 164 BPM Wipe — Frenética & Sombria)
+      const roots = [31, 32, 30, 31]; // G1, Ab1, F#1, G1 (sub-grave ameaçador)
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.32 : 1.08;
+      // Baixo serrilhado grave em 16 avos com salto sombrio
+      bgmPlayOsc(bgmMidiToFreq(r + (s16 % 2 === 1 ? 12 : 0)), 0.09, 'sawtooth', 0.28 * ov, bgmDynamicState.wipeOverdrive ? 1700 : 1150, 6.4);
+      bgmPlayOsc(bgmMidiToFreq(r - 12), 0.10, 'sine', 0.22, 220, 1.0);
+      // Stabs sombrios de coral/metal dissonante
+      if (s16 === 0 || s16 === 8) {
+        bgmPlayPad([r + 12, r + 13, r + 18, r + 24], 0.62, 'sawtooth', 0.25, bgmDynamicState.wipeOverdrive ? 1850 : 1200);
+      }
+      // Riff frenético em registro mais grave e sinistro (menor harmônica + trítono)
+      const frenetic = [55, 56, 61, 62, 61, 56, 55, 54, 55, 62, 63, 61, 58, 56, 55, 54];
+      bgmPlayOsc(bgmMidiToFreq(frenetic[s16]), 0.08, 'sawtooth', 0.15 * ov, 2100, 4.8, 11);
+      if (s16 % 2 === 0 || (bgmDynamicState.wipeOverdrive && s16 % 4 === 3)) bgmPlayKick(152);
+      if (s16 === 4 || s16 === 12 || (bgmDynamicState.wipeOverdrive && s16 === 14)) bgmPlayNoise(0.09, 1200, 0.23);
+      bgmPlayNoise(0.018, 6800, bgmDynamicState.wipeOverdrive ? 0.13 : 0.075);
     }
   }
   function getDynamicBgmStepMs() {
+    if (bgmDynamicState.mode === 'durandal_p2') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 164 : 156;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
     if (bgmDynamicState.mode === 'durandal') {
       const bpm = bgmDynamicState.wipeOverdrive ? 150 : 140;
       return Math.round((60 / bpm / 4) * 1000);
@@ -698,7 +820,7 @@
     const nextMode = opts.mode || 'ambient';
     const nextZone = opts.zone || bgmDynamicState.zone || 'perimeter';
     const nextWipe = Boolean(opts.wipeOverdrive);
-    const modeChanged = (nextMode !== bgmDynamicState.mode) || (nextMode === 'durandal' && nextWipe !== bgmDynamicState.wipeOverdrive);
+    const modeChanged = (nextMode !== bgmDynamicState.mode) || ((nextMode === 'durandal' || nextMode === 'durandal_p2') && nextWipe !== bgmDynamicState.wipeOverdrive);
     bgmDynamicState.mode = nextMode;
     bgmDynamicState.zone = nextZone;
     bgmDynamicState.wipeOverdrive = nextWipe;
@@ -3071,6 +3193,8 @@
       playBossWin: playBossWin,
       playCompilerUlt: playCompilerUltimate,
       setDynamicBgm: setDynamicBgm,
+      playDurandalSfx: playDurandalSfx,
+      refreshWorldFirstBanner: refreshWorldFirstBanner,
       isRogueMode: function () { return rollMode === 'roguelike'; },
       setPendingExtraCount: function (n) { if (diceEngine && diceEngine.setPendingExtraCount) diceEngine.setPendingExtraCount(rollMode === 'roguelike' ? n : 0); },
       spawnExtraDice3D: function (items) { if (diceEngine && diceEngine.spawnExtraDice) diceEngine.spawnExtraDice(items); },
@@ -3126,5 +3250,25 @@
       if (rogueTabBtn) rogueTabBtn.click();
     });
   }
+
+
+  async function refreshWorldFirstBanner() {
+    const pill = document.getElementById('durandalWorldFirstPill');
+    if (!pill) return;
+    try {
+      const res = await fetch('/api/world-first', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.claimed && data.winner && data.winner.nick) {
+        const safeNick = String(data.winner.nick).replace(/[<>&"]/g, '');
+        pill.classList.add('claimed');
+        pill.innerHTML = '👑 TÍTULO ÚNICO <b>//:DEICIDA</b> CONQUISTADO POR <b>@' + safeNick + '</b> · DERROTE DURANDAL PARA GARANTIR CRYORUNNER';
+      } else {
+        pill.classList.remove('claimed');
+        pill.innerHTML = '👑 VAGA ÚNICA ABERTA: O 1º JOGADOR A DERROTAR DURANDAL CONQUISTA <b>//:DEICIDA</b> (EXCLUSIVO PARA 1 PESSOA)';
+      }
+    } catch (e) {}
+  }
+  refreshWorldFirstBanner();
 
 })();

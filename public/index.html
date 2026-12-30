@@ -24,7 +24,7 @@
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <span class="brand-title">PROTOCOLO D20</span>
-          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v4.1.2</span></span>
+          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v4.3.0</span></span>
         </div>
       </div>
       <div class="topbar-right">
@@ -45,16 +45,14 @@
         </div>
 
         <div class="durandal-home-banner" id="durandalHomeBanner" role="status" aria-live="polite">
-          <div class="dhb-halo" aria-hidden="true">
-            <svg viewBox="0 0 40 40" width="28" height="28">
-              <circle cx="20" cy="20" r="15" fill="none" stroke="#c6ff00" stroke-width="2.4" stroke-dasharray="6.5 6.9"/>
-              <polygon points="20,10 26,20 20,30 14,20" fill="#c6ff00" opacity="0.9"/>
-            </svg>
+          <div class="dhb-portrait" aria-hidden="true">
+            <img src="assets/durandal-boss.png" alt="Durandal" class="dhb-sprite" draggable="false" />
           </div>
           <div class="dhb-copy">
-            <div class="dhb-kicker">TRANSMISSÃO CRYO ARCHIVE // SETOR 30</div>
-            <div class="dhb-title">DURANDAL AGUARDA VOCÊ NO SETOR 30 PARA A BATALHA FINAL</div>
-            <div class="dhb-sub">Sobreviva até a Rodada 180 no Modo Roguelike para enfrentar a IA Rampante e conquistar o título CryoRunner.</div>
+            <div class="dhb-kicker">TRANSMISSÃO CRYO ARCHIVE // SETOR 30 · DESAFIO GLOBAL</div>
+            <div class="dhb-title">DURANDAL DESAFIA VOCÊ NO SETOR 30: "VENHA ATÉ MIM."</div>
+            <div class="dhb-sub">Sobreviva até a Rodada 180 no Modo Roguelike para encarar as 2 fases da IA Rampante.</div>
+            <div class="dhb-wf-pill" id="durandalWorldFirstPill">👑 VAGA ÚNICA ABERTA: O 1º JOGADOR A DERROTAR DURANDAL CONQUISTA <b>//:DEICIDA</b> (EXCLUSIVO PARA 1 PESSOA)</div>
           </div>
           <button type="button" class="dhb-cta" id="durandalBannerGoBtn">ENFRENTAR</button>
         </div>
@@ -221,7 +219,7 @@
               </svg>
               <div class="rco-dmg-pop" id="rogueCompilerDmgPop"></div>
             <div class="rco-unit rco-durandal-unit" id="rogueDurandalUnit" style="display:none;">
-              <img class="rco-durandal-sprite" src="assets/durandal-boss.png" alt="Durandal // IA Rampante" draggable="false" />
+              <img class="rco-durandal-sprite" id="rogueDurandalSpriteImg" src="assets/durandal-boss.png" alt="Durandal // IA Rampante" draggable="false" />
             </div>
             <div class="rco-orbital-laser" id="rcoOrbitalLaser" aria-hidden="true"></div>
               <!-- Ataque Final do Compilador (Turno 3: Aniquilação Total) -->
@@ -235,7 +233,14 @@
           </div>
           <!-- Vigia da UESC: Dado D20 Hostil lançado na arena e sumindo após revelar -->
           <div class="rogue-boss-die-layer" id="rogueBossDieLayer" aria-hidden="true"></div>
-          <!-- Durandal Wipe Final Cinematic Overlay (v4.1.2) -->
+          <!-- Durandal Wipe Final Cinematic Overlay (v4.3.0) -->
+                    <div class="rampant-collapse-overlay" id="rampantCollapseOverlay" aria-hidden="true">
+            <div class="rcx-slash rcx-s1"></div>
+            <div class="rcx-slash rcx-s2"></div>
+            <div class="rcx-ring rcx-r1"></div>
+            <div class="rcx-ring rcx-r2"></div>
+            <div class="rcx-banner">☄ COLAPSO RAMPANTE // IMPACTO SÍSMICO</div>
+          </div>
           <div class="durandal-wipe-overlay" id="durandalWipeOverlay" aria-hidden="true">
             <div class="dwo-beam-h"></div>
             <div class="dwo-beam-v"></div>
