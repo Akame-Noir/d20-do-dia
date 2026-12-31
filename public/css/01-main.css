@@ -5159,3 +5159,133 @@ body {
   color: #ffffff;
   border-color: rgba(233, 213, 255, 0.55);
 }
+
+
+/* === v5.2.3 BANNER DO VOID REDESENHADO (LIMPO + SILHUETA SOMBRIA OCULTA) === */
+.durandal-home-banner.is-void-call {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  padding: 13px !important;
+  border-radius: 10px;
+  border: 1px solid rgba(168, 85, 247, 0.55) !important;
+  border-left: 3px solid #a855f7 !important;
+  background: linear-gradient(145deg, rgba(16, 5, 28, 0.97) 0%, rgba(7, 4, 14, 0.98) 65%, rgba(24, 5, 16, 0.97) 100%) !important;
+  box-shadow: 0 0 24px rgba(168, 85, 247, 0.2), inset 0 0 18px rgba(0, 0, 0, 0.75) !important;
+}
+.durandal-home-banner.is-void-call .dhb-top-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.durandal-home-banner.is-void-call .dhb-portrait.is-shadowed {
+  position: relative;
+  flex-shrink: 0;
+  width: 82px !important;
+  height: 82px !important;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(45, 12, 72, 0.55) 0%, #030106 78%) !important;
+  border: 1px solid rgba(168, 85, 247, 0.48) !important;
+  box-shadow: inset 0 0 22px #000, 0 0 14px rgba(168, 85, 247, 0.22);
+}
+.durandal-home-banner.is-void-call .dhb-portrait.is-shadowed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.34) 0px, rgba(0, 0, 0, 0.34) 2px, transparent 2px, transparent 4px),
+    radial-gradient(circle at 50% 48%, transparent 28%, rgba(2, 1, 5, 0.88) 88%);
+}
+.durandal-home-banner.is-void-call .dhb-portrait.is-shadowed .dhb-sprite {
+  width: 76px !important;
+  height: 76px !important;
+  object-fit: contain;
+  filter: brightness(0) contrast(1.6) blur(0.8px) drop-shadow(0 0 8px rgba(168, 85, 247, 0.85)) drop-shadow(0 0 16px rgba(255, 30, 66, 0.45)) !important;
+  opacity: 0.92;
+  animation: dhbVoidShadowPulse 3.2s ease-in-out infinite;
+}
+@keyframes dhbVoidShadowPulse {
+  0%, 100% { transform: translateY(0) scale(0.98); filter: brightness(0) contrast(1.6) blur(0.8px) drop-shadow(0 0 7px rgba(168, 85, 247, 0.78)) drop-shadow(0 0 14px rgba(255, 30, 66, 0.38)); }
+  50% { transform: translateY(-2px) scale(1.03); filter: brightness(0) contrast(1.8) blur(1.1px) drop-shadow(0 0 12px rgba(192, 38, 211, 0.95)) drop-shadow(0 0 20px rgba(255, 30, 66, 0.62)); }
+}
+.dhb-mystery-tag {
+  position: absolute;
+  bottom: 4px;
+  right: 5px;
+  z-index: 2;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: rgba(233, 213, 255, 0.85);
+  background: rgba(5, 2, 10, 0.82);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+}
+.durandal-home-banner.is-void-call .dhb-copy {
+  flex: 1;
+  min-width: 0;
+}
+.durandal-home-banner.is-void-call .dhb-kicker {
+  font-size: 0.62rem;
+  color: #c084fc;
+  letter-spacing: 0.12em;
+}
+.durandal-home-banner.is-void-call .dhb-title {
+  font-size: 0.92rem;
+  color: #f8fafc;
+  margin-top: 2px;
+  line-height: 1.2;
+}
+.durandal-home-banner.is-void-call .dhb-sub {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.durandal-home-banner.is-void-call .dhb-status-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.durandal-home-banner.is-void-call .dhb-wf-pill,
+.durandal-home-banner.is-void-call .dhb-void-wf-pill {
+  width: 100% !important;
+  flex: none !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+  border-radius: 6px !important;
+  font-size: 0.71rem !important;
+  line-height: 1.35 !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+}
+.durandal-home-banner.is-void-call .dhb-wf-pill.claimed {
+  background: rgba(120, 53, 15, 0.24) !important;
+  border: 1px solid rgba(245, 158, 11, 0.42) !important;
+  color: #fde68a !important;
+}
+.durandal-home-banner.is-void-call .dhb-void-wf-pill {
+  background: linear-gradient(90deg, rgba(88, 28, 135, 0.32), rgba(159, 18, 57, 0.28)) !important;
+  border: 1px solid rgba(244, 63, 94, 0.48) !important;
+  color: #ffe4e6 !important;
+}
+.durandal-home-banner.is-void-call .dhb-cta {
+  width: 100% !important;
+  padding: 10px 14px !important;
+  border-radius: 7px !important;
+  font-size: 0.76rem !important;
+  letter-spacing: 0.1em !important;
+  text-align: center !important;
+  background: linear-gradient(90deg, #9333ea, #ec4899, #ff2e55) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(244, 114, 182, 0.55) !important;
+}
