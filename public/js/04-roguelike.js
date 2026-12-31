@@ -674,22 +674,37 @@
       return;
     }
     const nextRoundPre = run.round + 1;
-    const nextSec = Math.min(30, Math.floor((nextRoundPre - 1) / SECTOR_ROUNDS) + 1);
-    const isSuperBossRound = (nextRoundPre % (SECTOR_ROUNDS * 3) === 0) && nextSec <= 30 && (!run.boss);
+    const nextSec = Math.floor((nextRoundPre - 1) / SECTOR_ROUNDS) + 1;
+    const isDurandalOmegaRound = (nextRoundPre === 300) && (!run.boss);
+    const isEchoRound = (nextRoundPre >= 200 && nextRoundPre % 6 === 0 && nextRoundPre !== 300) && (!run.boss);
+    const isSuperBossRound = ((nextRoundPre % (SECTOR_ROUNDS * 3) === 0) && nextSec <= 30 && (!run.boss)) || isDurandalOmegaRound || isEchoRound;
     if (isSuperBossRound) {
-      const isDurandal = (nextSec === 30);
-      const hp = calcSuperBossHp(nextRoundPre, nextSec, isDurandal);
+      const isEcho = isEchoRound;
+      const isOmega = isDurandalOmegaRound;
+      const isDurandal = (nextSec === 30) || isOmega || isEcho;
+      const baseHp = calcSuperBossHp(nextRoundPre, Math.min(30, nextSec), isDurandal);
+      const hp = isEcho ? Math.round(baseHp * 0.56) : (isOmega ? Math.round(baseHp * 1.18) : baseHp);
       const sb = {
         kind: 'superboss',
         isDurandal: isDurandal,
+        isEchoDurandal: isEcho,
+        isDurandalOmega: isOmega,
         sector: nextSec,
-        name: SUPER_BOSS_NAMES[nextSec] || ('SUPER CHEFE SETOR ' + nextSec),
-        badge: isDurandal ? 'CHEFE FINAL // SETOR 30 · CRYO ARCHIVE' : ('SUPER CHEFE // SETOR ' + nextSec + ' · ' + getMarathonZone(nextSec).name),
-        rule: isDurandal
-          ? 'SEM LIMITE DE TURNOS · IA RAMPANTE COM DUPLO D20, PARRY ORBITAL, DEFESA E WIPE FINAL (0/3→3/3). VITÓRIA DESBLOQUEIA O TÍTULO CRYO RUNNER!'
-          : 'SEM LIMITE DE TURNOS · ESCOLHE ATAQUE, DEFESA, PARRY, DUPLO D20 E CARGA DE WIPE FINAL. DROP: +40 ₵ & +1 FRAGMENTO!',
+        name: isEcho ? 'ECO DE DURANDAL' : (isOmega ? 'DURANDAL // ÔMEGA RAMPANTE' : (SUPER_BOSS_NAMES[nextSec] || ('SUPER CHEFE SETOR ' + nextSec))),
+        badge: isEcho
+          ? ('ANOMALIA DE CÓDIGO // RODADA ' + nextRoundPre + ' · ECO')
+          : (isOmega
+              ? '☠ PROTOCOLO ABISMO // RODADA 300 · DURANDAL ÔMEGA'
+              : (isDurandal ? 'CHEFE FINAL // SETOR 30 · CRYO ARCHIVE' : ('SUPER CHEFE // SETOR ' + nextSec + ' · ' + getMarathonZone(Math.min(30, nextSec)).name))),
+        rule: isEcho
+          ? 'CÓPIA DE CÓDIGO VERDE · 1 FASE ÁGIL · DROP: +120 ₵ & +2 ◈ FRAGMENTOS · NÃO CONTA PARA EXTERMINADOR DE IA!'
+          : (isOmega
+              ? 'VERSÃO ULTRA AGRESSIVA (2 FASES) · +100% HP NA FASE 2 · COLAPSO -9 VIDAS · CONTA PARA EXTERMINADOR DE IA!'
+              : (isDurandal
+                  ? 'SEM LIMITE DE TURNOS · 2 FASES · VITÓRIA DESBLOQUEIA CRYO RUNNER & LIBERA O MODO INFINITO!'
+                  : 'SEM LIMITE DE TURNOS · DROP: +45 ₵ & +1 FRAGMENTO!')),
         phase: 1,
-        wipeMax: isDurandal ? 2 : 3,
+        wipeMax: (isDurandal || isEcho || isOmega) ? 2 : 3,
         hp: hp,
         maxHp: hp,
         wipeCharge: 0,
@@ -697,13 +712,19 @@
         lastIntent: '',
         parryArmed: false,
         rerollArmed: false,
-        bossRerollsLeft: isDurandal ? 2 : 1,
+        bossRerollsLeft: isOmega ? 3 : (isDurandal ? 2 : 1),
         noTurnLimit: true
       };
       sb.intent = pickSuperBossIntent(sb);
       run.boss = sb;
       if (bridge && bridge.playBossAlarm) bridge.playBossAlarm('compiler');
-      if (bridge && bridge.showToast) bridge.showToast(isDurandal ? '☠ DURANDAL DESPERTOU NO CRYO ARCHIVE (SETOR 30)!' : ('⚠ SUPER CHEFE: ' + sb.name + '!'));
+      if (bridge && bridge.showToast) {
+        bridge.showToast(isEcho
+          ? ('🟢 ECO DE DURANDAL DETECTADO NA RODADA ' + nextRoundPre + '!')
+          : (isOmega
+              ? '☠ DURANDAL // ÔMEGA RAMPANTE DESPERTOU NA RODADA 300!'
+              : (isDurandal ? '☠ DURANDAL DESPERTOU NO CRYO ARCHIVE (SETOR 30)!' : ('⚠ SUPER CHEFE: ' + sb.name + '!'))));
+      }
       syncArenaBossVisuals();
       return;
     }
@@ -856,7 +877,10 @@
       compOverlay.classList.toggle('active', showComp);
       compOverlay.classList.toggle('is-superboss', isSuper);
       compOverlay.classList.toggle('is-durandal', isDur);
+      const isEchoD = !!(isDur && activeBoss.isEchoDurandal);
       compOverlay.classList.toggle('is-durandal-p2', isDurP2);
+      compOverlay.classList.toggle('is-durandal-echo', isEchoD);
+      compOverlay.classList.toggle('is-durandal-omega', !!(isDur && activeBoss.isDurandalOmega));
       const durImg = document.getElementById('rogueDurandalSpriteImg');
       if (durImg) durImg.src = isDurP2 ? 'assets/durandal-phase2.png' : 'assets/durandal-boss.png';
       const compUnitEl = document.getElementById('rogueCompilerUnit');
@@ -880,7 +904,7 @@
         const pct = Math.max(0, Math.min(100, Math.round((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100)));
         if (tagEl) {
           tagEl.textContent = isDur
-            ? (isDurP2 ? '☠ FASE 2 // DURANDAL: ASCENSÃO RAMPANTE' : 'CHEFE FINAL // DURANDAL · CRYO ARCHIVE')
+            ? (isEchoD ? '🟢 ECO DE DURANDAL // CÓDIGO VERDE' : (activeBoss.isDurandalOmega ? (isDurP2 ? '☠ FASE 2 // DURANDAL ÔMEGA' : '☠ DURANDAL // ÔMEGA RAMPANTE') : (isDurP2 ? '☠ FASE 2 // DURANDAL: ASCENSÃO RAMPANTE' : 'CHEFE FINAL // DURANDAL · CRYO ARCHIVE')))
             : (isSuper ? ('SUPER CHEFE // SETOR ' + (activeBoss.sector || '') + ' · ' + (activeBoss.name || '')) : (activeBoss.stageTag || ('ESTÁGIO ' + stNum + ' // COMPILADOR DA UESC')));
         }
         if (turnEl) {
@@ -1768,9 +1792,9 @@
         activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
         events.push({ icon: 'boom', text: 'DANO EM ' + activeBoss.name + ': -' + dmg.toLocaleString('pt-BR') + ' HP!', kind: 'good' });
         if (activeBoss.hp <= 0) {
-          if (activeBoss.isDurandal && (activeBoss.phase || 1) === 1) {
+          if (activeBoss.isDurandal && !activeBoss.isEchoDurandal && (activeBoss.phase || 1) === 1) {
             activeBoss.phase = 2;
-            activeBoss.maxHp = Math.round(activeBoss.maxHp * 1.85);
+            activeBoss.maxHp = Math.round(activeBoss.maxHp * (activeBoss.isDurandalOmega ? 2.0 : 1.85));
             activeBoss.hp = activeBoss.maxHp;
             activeBoss.wipeCharge = 1;
             activeBoss.wipeMax = 2;
@@ -1801,11 +1825,21 @@
           run.boss = null;
           if (bridge && bridge.playBossWin) bridge.playBossWin();
           if (wasDurandal) {
-            run.durandalDefeated = true;
-            durandalJustDefeated = true;
-            unlockCryoRunnerTitleLocally();
-            events.push({ icon: 'crown', text: '🏆 DURANDAL DERROTADO NO CRYO ARCHIVE! RUN CONCLUÍDA & TÍTULO [CRYO RUNNER] DESBLOQUEADO!', kind: 'good' });
-            if (bridge && bridge.showToast) bridge.showToast('🏆 DURANDAL DERROTADO! PROTOCOLO CONCLUÍDO!');
+            if (activeBoss.isEchoDurandal) {
+              run.echoDurandalKillsRun = (run.echoDurandalKillsRun || 0) + 1;
+              events.push({ icon: 'crown', text: '🟢 ECO DE DURANDAL DISSOLVIDO! +120 ₵ CRÉDITOS · +2 ◈ FRAGMENTOS · +D100!', kind: 'good' });
+              if (bridge && bridge.showToast) bridge.showToast('🟢 ECO DE DURANDAL ELIMINADO! +120 ₵ & +2 ◈!');
+            } else {
+              run.durandalDefeated = true;
+              run.realDurandalKillsRun = (run.realDurandalKillsRun || 0) + 1;
+              unlockCryoRunnerTitleLocally();
+              events.push({ icon: 'crown', text: activeBoss.isDurandalOmega
+                ? '🏆 DURANDAL ÔMEGA DERROTADO! +400 ₵ · +3 ◈ · MODO ABISMO CONTINUA!'
+                : '🏆 DURANDAL DERROTADO! TÍTULO [CRYO RUNNER] & MODO INFINITO (200+) LIBERADOS!', kind: 'good' });
+              if (bridge && bridge.showToast) bridge.showToast('🏆 DURANDAL DERROTADO! A RUN CONTINUA NO MODO ABISMO!');
+              const totalCardsDur = Object.values(run.cards || {}).reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+              submitScoreIfRecord(Math.max(1, run.score || 1), Math.max(180, run.round || 180), totalCardsDur, false, true);
+            }
           } else {
             events.push({ icon: 'crown', text: 'SUPER CHEFE DESTRUÍDO! +D100 CARREGADO & RELÍQUIA!', kind: 'good' });
           }
@@ -2040,19 +2074,7 @@
       }
     }
 
-    // 8.5. Check Durandal Defeated -> Run Completed in Victory!
-    if (durandalJustDefeated) {
-      run.status = 'victory_durandal';
-      run.boss = null;
-      run.pendingDraft = null;
-      run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
-      recordPlayHistory(diceList, totalMult, pointsGained, events, 'victory_durandal');
-      submitScoreIfRecord(run.score, run.round, run.totalCards, true, true);
-      saveRun();
-      render();
-      if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
-      return;
-    }
+    // 8.5. Pós-Durandal: Modo Infinito liberado (v4.6.0) — run continua após derrotar Durandal!
 
     // 9. Open 3-Card Draft
     run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
@@ -2511,6 +2533,9 @@
       compilersDefeated: Number(run.compilersDefeated || 0),
       superBossesDefeated: Number(run.superBossesDefeated || 0),
       durandalDefeated: !!run.durandalDefeated,
+      realDurandalKillsRun: Number(run.realDurandalKillsRun || 0),
+      echoDurandalKillsRun: Number(run.echoDurandalKillsRun || 0),
+      usedShopShield: !!run.usedShopShield,
       maxSingleRoll: Number(run.maxSingleRoll || 0),
       cards: cardsClean,
       recentHistory: Array.isArray(run.recentHistory) ? run.recentHistory.slice(-20) : []
@@ -2666,16 +2691,25 @@
 
   // ==================== v4.0.0 ECONOMY, SHOP & CRYORUNNER TITLE ====================
   const SHOP_ITEMS_UI = [
-    { id: 'skin_durandal',  cat: 'SKIN 3D',     name: 'D20 DURANDAL',      desc: 'Preto halftone + halo 7-segmentos verde-ácido.',   credits: 1800, fragments: 4, maxOwn: 1, skinKey: 'durandal' },
-    { id: 'skin_cryo',      cat: 'SKIN 3D',     name: 'D20 CRYO ARCHIVE',  desc: 'Prisma congelado translúcido ciano do Setor 30.',  credits: 2200, fragments: 6, maxOwn: 1, skinKey: 'cryo_archive' },
-    { id: 'upg_reroll',     cat: 'UPGRADE',     name: 'NÚCLEO DE PARTIDA', desc: 'Comece toda run com +1 Reroll extra (máx. 2).',    credits: 900,  fragments: 0, maxOwn: 2 },
-    { id: 'upg_shield',     cat: 'UPGRADE',     name: 'BOLSO TÁTICO',      desc: 'Comece toda run com +1 Escudo Anti-Wipe.',         credits: 1400, fragments: 1, maxOwn: 1 },
-    { id: 'upg_blood_disc', cat: 'UPGRADE',     name: 'DESCONTO SANGUE',   desc: '-1 Vida na 1ª compra do Terminal de Sangue.',      credits: 1600, fragments: 2, maxOwn: 1 },
-    { id: 'cons_anti_wipe', cat: 'CONSUMÍVEL',  name: 'SELO ANTI-WIPE',    desc: 'Anula automaticamente o 1º wipe da próxima run.',  credits: 450,  fragments: 0, maxOwn: 3 },
-    { id: 'cons_d100_half', cat: 'CONSUMÍVEL',  name: 'CÁPSULA D100 50%',  desc: 'Inicia a próxima run com D100 já em 50% carga.',   credits: 850,  fragments: 1, maxOwn: 3 }
+    { id: 'skin_durandal',     cat: 'SKIN 3D',     name: 'D20 DURANDAL',        desc: 'Preto halftone + halo 7-segmentos verde-ácido.',      credits: 2200, fragments: 4, maxOwn: 1, skinKey: 'durandal' },
+    { id: 'skin_cryo',         cat: 'SKIN 3D',     name: 'D20 CRYO ARCHIVE',    desc: 'Prisma congelado translúcido ciano do Setor 30.',     credits: 2800, fragments: 6, maxOwn: 1, skinKey: 'cryo_archive' },
+    { id: 'skin_neon_abyss',   cat: 'SKIN 3D',     name: 'D20 NEON ABISMO',     desc: 'Dado D20 roxo profundo com arestas lima neon.',       credits: 2400, fragments: 2, maxOwn: 1, skinKey: 'neon_abyss' },
+    { id: 'skin_gold_deicida', cat: 'SKIN 3D',     name: 'D20 OURO DEICIDA',    desc: 'Edição dourada e carmesim com brilho de prestígio.',  credits: 4500, fragments: 7, maxOwn: 1, skinKey: 'gold_deicida' },
+    { id: 'upg_reroll',        cat: 'UPGRADE',     name: 'NÚCLEO DE PARTIDA',   desc: 'Comece toda run com +1 Reroll extra (máx. 2).',       credits: 1200, fragments: 0, maxOwn: 2 },
+    { id: 'upg_shield',        cat: 'UPGRADE',     name: 'BOLSO TÁTICO',        desc: 'Comece toda run com +1 Escudo Anti-Wipe.',            credits: 1800, fragments: 2, maxOwn: 1 },
+    { id: 'upg_blood_disc',    cat: 'UPGRADE',     name: 'DESCONTO SANGUE',     desc: '-1 Vida na 1ª compra do Terminal de Sangue.',         credits: 2000, fragments: 2, maxOwn: 1 },
+    { id: 'upg_extra_lives',   cat: 'UPGRADE',     name: 'NÚCLEO DE VIDAS',     desc: 'Comece toda run com +2 Vidas extras (máx. 3×).',      credits: 1800, fragments: 1, maxOwn: 3 },
+    { id: 'upg_credit_boost',  cat: 'UPGRADE',     name: 'OVERCLOCK CRÉDITOS',  desc: '+20% de Créditos (₵) ganhos por run (máx. 3×).',      credits: 2200, fragments: 1, maxOwn: 3 },
+    { id: 'upg_parry_slot',    cat: 'UPGRADE',     name: 'SLOT DE PARRY',       desc: 'Comece chefes com +1 carga de Parry extra.',          credits: 2600, fragments: 3, maxOwn: 1 },
+    { id: 'upg_relic_bag',     cat: 'UPGRADE',     name: 'BOLSA DE RELÍQUIAS',  desc: '+15% chance de cartas Raras/Épicas no draft.',        credits: 3400, fragments: 4, maxOwn: 1 },
+    { id: 'cons_anti_wipe',    cat: 'CONSUMÍVEL',  name: 'SELO ANTI-WIPE',      desc: 'Anula automaticamente o 1º wipe da próxima run.',     credits: 650,  fragments: 0, maxOwn: 3 },
+    { id: 'cons_d100_half',    cat: 'CONSUMÍVEL',  name: 'CÁPSULA D100 50%',    desc: 'Inicia a próxima run com D100 já em 50% carga.',      credits: 1000, fragments: 1, maxOwn: 3 },
+    { id: 'cons_revive_cart',  cat: 'CONSUMÍVEL',  name: 'CARTUCHO REVIVE',     desc: 'Garante +1 Último Suspiro na próxima run.',           credits: 1000, fragments: 0, maxOwn: 3 },
+    { id: 'cons_containment',  cat: 'CONSUMÍVEL',  name: 'CHAVE PORTÁTIL',      desc: 'Começa a próxima run com Chave de Contenção.',        credits: 1450, fragments: 2, maxOwn: 2 },
+    { id: 'cons_d100_ready',   cat: 'CONSUMÍVEL',  name: 'RECARGA D100 FULL',   desc: 'Começa a próxima run com 1 D100 já carregado.',       credits: 1100, fragments: 1, maxOwn: 3 }
   ];
 
-  let economyState = { credits: 0, fragments: 0, owned: {}, unlockedTitles: [], equippedTitle: '', equippedSkin: '', durandalKills: 0 };
+  let economyState = { credits: 0, fragments: 0, owned: {}, unlockedTitles: [], equippedTitle: '', equippedSkin: '', durandalKills: 0, echoDurandalKills: 0, maxRunScore: 0, maxRunRound: 0 };
 
   function loadEconomyLocal() {
     try {
@@ -2764,8 +2798,40 @@
       label: 'CRYO RUNNER',
       badgeHtml: '<span class="cryo-title-badge">CRYO RUNNER</span>',
       rarity: 'CHEFE FINAL · SETOR 30',
-      desc: 'Título de prestígio exibido ao lado do seu @nick no Top 10. Conquistado ao derrotar Durandal no Setor 30 do Modo Roguelike.',
-      isWorldFirst: false
+      desc: 'Conquistado ao derrotar o Durandal verdadeiro (Setor 30 / Rodada 180). Eco de Durandal não conta.',
+      progress: function (ec) { return 'Durandals derrotados: ' + (ec.durandalKills || 0) + ' / 1'; }
+    },
+    {
+      id: 'ExterminadorIA',
+      label: 'EXTERMINADOR DE IA',
+      badgeHtml: '<span class="title-badge-ext">EXTERMINADOR DE IA</span>',
+      rarity: 'ÉPICO · CAÇADOR DE DURANDAL',
+      desc: 'Derrote o Durandal verdadeiro 5 vezes (acumulado entre runs). Eco de Durandal NÃO conta!',
+      progress: function (ec) { return 'Durandals verdadeiros: ' + Math.min(5, ec.durandalKills || 0) + ' / 5'; }
+    },
+    {
+      id: 'ArquitetoCaos',
+      label: 'ARQUITETO DO CAOS',
+      badgeHtml: '<span class="title-badge-chaos">ARQUITETO DO CAOS</span>',
+      rarity: 'MÍTICO · PONTUAÇÃO EXTREMA',
+      desc: 'Atinja 100.000.000.000+ (100B) pontos em uma única run do Modo Roguelike.',
+      progress: function (ec) { return 'Recorde: ' + Number(ec.maxRunScore || 0).toLocaleString('pt-BR') + ' / 100.000.000.000'; }
+    },
+    {
+      id: 'AlemAbismo',
+      label: 'ALÉM DO ABISMO',
+      badgeHtml: '<span class="title-badge-abyss">ALÉM DO ABISMO</span>',
+      rarity: 'MÍTICO · SOBREVIVÊNCIA INFINITA',
+      desc: 'Chegue à Rodada 300 enfrentando Ecos de Durandal recorrentes no modo infinito.',
+      progress: function (ec) { return 'Melhor rodada: ' + (ec.maxRunRound || 0) + ' / 300'; }
+    },
+    {
+      id: 'SangueFrio',
+      label: 'SANGUE FRIO',
+      badgeHtml: '<span class="title-badge-cold">SANGUE FRIO</span>',
+      rarity: 'ÉPICO · DESAFIO TÁTICO',
+      desc: 'Chegue ao Setor 25 (Rodada 150) sem comprar escudo na loja.',
+      progress: function (ec) { return (ec.unlockedTitles || []).indexOf('SangueFrio') !== -1 ? 'Concluído!' : 'Melhor rodada: ' + (ec.maxRunRound || 0) + ' / 150'; }
     }
   ];
 
@@ -2784,8 +2850,8 @@
     if (bridge && bridge.apiRequest && bridge.getNick && bridge.getNick()) {
       try {
         const res = await bridge.apiRequest('/api/roguelike/shop/equip', 'POST', { title: nextTitle });
-        if (res && res.ok && res.economy) {
-          economyState = res.economy;
+        if (res && res.ok && res.data && res.data.economy) {
+          economyState = Object.assign(economyState, res.data.economy);
           saveEconomyLocal();
           renderProfileUI(false);
           renderShopUI();
@@ -2833,9 +2899,9 @@
       if (!logged) {
         subEl.textContent = 'Faça login para sincronizar suas conquistas e exibir seu título no Top 10.';
       } else if (eqMeta) {
-        subEl.textContent = 'Título equipado: ' + eqMeta.label + ' · Exibido ao lado do seu @nick no Top 10.';
+        subEl.textContent = 'Título: ' + eqMeta.label + ' · Durandals derrotados: ' + Number(economyState.durandalKills || 0) + ' (Ecos: ' + Number(economyState.echoDurandalKills || 0) + ')';
       } else {
-        subEl.textContent = 'Nenhum título equipado no momento · Escolha abaixo um título desbloqueado.';
+        subEl.textContent = 'Durandals derrotados: ' + Number(economyState.durandalKills || 0) + ' · Ecos: ' + Number(economyState.echoDurandalKills || 0) + ' · Escolha um título abaixo.';
       }
     }
     if (unequipBtn) {
@@ -2872,7 +2938,7 @@
       return '<div class="' + cls + '">' +
         '<div class="ptc-top">' + t.badgeHtml + '<span class="ptc-status">' + statusTxt + '</span></div>' +
         '<div class="ptc-rarity">' + t.rarity + '</div>' +
-        '<p class="ptc-desc">' + t.desc + '</p>' +
+        '<p class="ptc-desc">' + t.desc + '</p>' + (t.progress ? ('<div class="ptc-prog">' + t.progress(economyState) + '</div>') : '') +
         wfNote +
         btnHtml +
       '</div>';
@@ -2926,6 +2992,14 @@
     if (id === 'cons_anti_wipe') {
       return '<div class="shop-icon-stage"><svg viewBox="0 0 64 64"><polygon points="32,8 54,20 54,44 32,56 10,44 10,20" fill="#141024" stroke="#d946ef" stroke-width="2.4"/><path d="M32,16 L45,22 V33 C45,40 39,46 32,49 C25,46 19,40 19,33 V22 Z" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.8"/></svg></div>';
     }
+    if (id === 'skin_neon_abyss') return '<div class="shop-icon-stage"><svg viewBox="0 0 64 64"><polygon points="32,7 55,20 55,44 32,57 9,44 9,20" fill="#1b092c" stroke="#c6ff00" stroke-width="2.6"/><polygon points="32,14 48,44 16,44" fill="#311052" stroke="#a855f7" stroke-width="1.6"/><text x="32" y="40" text-anchor="middle" fill="#c6ff00" font-family="Barlow Condensed,sans-serif" font-size="16" font-weight="800">20</text></svg></div>';
+    if (id === 'skin_gold_deicida') return '<div class="shop-icon-stage is-gold"><svg viewBox="0 0 64 64"><polygon points="32,7 55,20 55,44 32,57 9,44 9,20" fill="#2e1805" stroke="#fde68a" stroke-width="2.8"/><polygon points="32,14 48,44 16,44" fill="#7c0a10" stroke="#f59e0b" stroke-width="1.6"/><text x="32" y="40" text-anchor="middle" fill="#fde68a" font-family="Barlow Condensed,sans-serif" font-size="16" font-weight="800">20</text></svg></div>';
+    if (id === 'upg_extra_lives') return '<div class="shop-icon-stage"><svg viewBox="0 0 64 64"><path d="M32 52 C14 40 10 26 18 18 C24 12 30 16 32 22 C34 16 40 12 46 18 C54 26 50 40 32 52 Z" fill="#ff2e55" stroke="#ffd1d9" stroke-width="2"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">+2V</text></svg></div>';
+    if (id === 'upg_credit_boost') return '<div class="shop-icon-stage is-gold"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="21" fill="#1e1705" stroke="#f59e0b" stroke-width="2.6"/><text x="32" y="37" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="12" font-weight="800">+₵</text></svg></div>';
+    if (id === 'upg_parry_slot') return '<div class="shop-icon-stage is-cryo"><svg viewBox="0 0 64 64"><polygon points="32,8 52,20 46,48 32,56 18,48 12,20" fill="#091f2a" stroke="#38bdf8" stroke-width="2.4"/><text x="32" y="37" text-anchor="middle" fill="#c6ff00" font-family="JetBrains Mono,monospace" font-size="10" font-weight="800">+1P</text></svg></div>';
+    if (id === 'upg_relic_bag') return '<div class="shop-icon-stage is-gold"><svg viewBox="0 0 64 64"><rect x="16" y="18" width="32" height="34" rx="5" fill="#1e102e" stroke="#e879f9" stroke-width="2.4"/><text x="32" y="40" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">★</text></svg></div>';
+    if (id === 'cons_revive_cart') return '<div class="shop-icon-stage"><svg viewBox="0 0 64 64"><rect x="18" y="12" width="28" height="40" rx="4" fill="#0d2318" stroke="#4ade80" stroke-width="2.4"/><text x="32" y="37" text-anchor="middle" fill="#bbf7d0" font-family="JetBrains Mono,monospace" font-size="10" font-weight="800">REV</text></svg></div>';
+    if (id === 'cons_containment') return '<div class="shop-icon-stage is-cryo"><svg viewBox="0 0 64 64"><circle cx="24" cy="32" r="10" fill="none" stroke="#38bdf8" stroke-width="3"/><line x1="34" y1="32" x2="54" y2="32" stroke="#c6ff00" stroke-width="3.5"/><line x1="46" y1="32" x2="46" y2="40" stroke="#c6ff00" stroke-width="3"/></svg></div>';
     return '<div class="shop-icon-stage is-gold"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="26" ry="11" fill="none" stroke="#ffd700" stroke-width="1.8" transform="rotate(-22 32 32)"/><circle cx="32" cy="32" r="16" fill="rgba(244,196,48,0.25)" stroke="#ffd700" stroke-width="2.4"/><text x="32" y="36" text-anchor="middle" fill="#fff3b0" font-family="Barlow Condensed,sans-serif" font-size="13" font-weight="800">D100</text></svg></div>';
   }
 
@@ -3041,6 +3115,16 @@
     });
   }
 
+  function getTitleBadgeHtml(titleId) {
+    if (titleId === '//:DEICIDA') return '<span class="title-deicida">//:DEICIDA</span>';
+    if (titleId === 'CryoRunner') return '<span class="cryo-title-badge">CRYO RUNNER</span>';
+    if (titleId === 'ExterminadorIA') return '<span class="title-badge-ext">EXTERMINADOR DE IA</span>';
+    if (titleId === 'ArquitetoCaos') return '<span class="title-badge-chaos">ARQUITETO DO CAOS</span>';
+    if (titleId === 'AlemAbismo') return '<span class="title-badge-abyss">ALÉM DO ABISMO</span>';
+    if (titleId === 'SangueFrio') return '<span class="title-badge-cold">SANGUE FRIO</span>';
+    return '';
+  }
+
   function renderLeaderboard() {
     const listEl = document.getElementById('rogueLbList');
     const subEl = document.getElementById('rogueLbSub');
@@ -3077,7 +3161,7 @@
         '<div class="rlb-left">' +
           '<div class="rlb-rank">#' + row.rank + '</div>' +
           '<div class="rlb-user">' +
-            '<div class="rlb-nick">@' + row.nick + (row.title === '//:DEICIDA' ? '<span class="title-deicida">//:DEICIDA</span>' : (row.title === 'CryoRunner' ? '<span class="cryo-title-badge">CRYO RUNNER</span>' : '')) + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
+            '<div class="rlb-nick">@' + row.nick + (getTitleBadgeHtml(row.title)) + (isMe ? '<span class="rlb-me-tag">VOCÊ</span>' : '') + '</div>' +
             '<div class="rlb-reach">CHEGOU NA RODADA ' + row.bestRound + cardsTxt + '</div>' +
           '</div>' +
         '</div>' +

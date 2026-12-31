@@ -1,5 +1,11 @@
 ## v4.3.0 (2026-12-30)
 
+## v4.6.0
+- **Fix crítico de Créditos e Loja:** Corrigido `getSession is not defined` nas 4 rotas de economia do `worker.js` e o erro `res.economy` em `equipTitle` (`04-roguelike.js`).
+- **Contador de Durandals derrotados + 4 novos títulos:** `EXTERMINADOR DE IA` (5 Durandals), `ARQUITETO DO CAOS` (100B pts), `ALÉM DO ABISMO` (Rodada 300) e `SANGUE FRIO` (Setor 25 sem comprar escudo na loja).
+- **Modo Infinito Pós-Durandal:** Derrotar Durandal agora libera a continuação da run. Na **Rodada 200+**, **Eco de Durandal** (sprite de código verde flutuante, 1 fase, drop `+120 ₵` & `+2 ◈`, **não** conta para `EXTERMINADOR DE IA`) aparece a cada 6 rodadas. Na **Rodada 300**, **Durandal // Ômega Rampante** (2 fases ultra agressivas) desperta!
+- **9 novos itens na loja (preços calibrados):** Skins `D20 Neon Abismo` e `D20 Ouro Deicida`, upgrades permanentes `Núcleo de Vidas`, `Overclock Créditos`, `Slot de Parry`, `Bolsa de Relíquias`, e consumíveis `Cartucho Revive`, `Chave Portátil` e `Recarga D100 Full`.
+
 ## v4.5.3
 - **Vitória definitiva ao derrotar Durandal:** Matar Durandal no Setor 30 agora encerra a run imediatamente em vitória (`victory_durandal`) para qualquer jogador, exibindo o card dourado/lima de Protocolo Concluído e sincronizando score, créditos, fragmentos e títulos no D1.
 - **Morte garantida contra Durandal:** `WIPE FINAL` do Durandal agora ignora cargas de Revive (`emergencyCharges = 0`), impede dano póstumo no mesmo turno e encerra a run imediatamente (`dead_boss`), assim como zerar vidas nos demais ataques do Durandal (`dead_lives`).

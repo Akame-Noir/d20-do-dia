@@ -1,4 +1,4 @@
-const CACHE_NAME = 'd20-uesc-v4.5.3';
+const CACHE_NAME = 'd20-uesc-v4.6.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',

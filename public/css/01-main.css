@@ -4799,3 +4799,59 @@ body {
   color: #c6ff00;
   text-shadow: 0 0 14px rgba(198, 255, 0, 0.45);
 }
+
+/* === v4.6.0: ECO DE DURANDAL (CÓDIGO VERDE FLUTUANTE) & NOVOS TÍTULOS === */
+.rogue-compiler-overlay.is-durandal-echo .rco-durandal-sprite {
+  filter: sepia(1) hue-rotate(72deg) saturate(4.4) brightness(1.08) drop-shadow(0 0 18px rgba(74, 222, 128, 0.9)) !important;
+  opacity: 0.88;
+  animation: echoGlitchFloat 2.1s ease-in-out infinite;
+}
+.rogue-compiler-overlay.is-durandal-echo .rco-durandal-unit::after {
+  content: "01001101 01000001 01010010 01000001\A 01010100 01001000 01001111 01001110\A 11001010 00110101 10101100 01010011";
+  white-space: pre;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 7.5px;
+  line-height: 1.45;
+  color: rgba(134, 239, 172, 0.72);
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.95);
+  pointer-events: none;
+  letter-spacing: 0.12em;
+  mix-blend-mode: screen;
+  animation: echoCodeScroll 1.8s linear infinite;
+}
+@keyframes echoGlitchFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.03); opacity: 0.76; }
+}
+@keyframes echoCodeScroll {
+  0% { transform: translateY(6px); opacity: 0.4; }
+  50% { opacity: 0.9; }
+  100% { transform: translateY(-6px); opacity: 0.4; }
+}
+.rogue-compiler-overlay.is-durandal-echo .rco-hud {
+  border-color: rgba(74, 222, 128, 0.75);
+  color: #86efac;
+}
+.rogue-compiler-overlay.is-durandal-echo .rco-hp-fill {
+  background: linear-gradient(90deg, #16a34a, #86efac);
+}
+.rogue-compiler-overlay.is-durandal-omega .rco-durandal-sprite {
+  filter: contrast(1.25) saturate(1.4) drop-shadow(0 0 22px rgba(255, 46, 85, 0.95)) !important;
+}
+.title-badge-ext, .title-badge-chaos, .title-badge-abyss, .title-badge-cold {
+  display: inline-block; padding: 1px 6px; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; font-weight: 900; letter-spacing: 0.06em; vertical-align: middle;
+}
+.title-badge-ext   { color: #ffe4e6; background: linear-gradient(90deg, #9f1239, #e11d48); border: 1px solid #fda4af; }
+.title-badge-chaos { color: #fef08a; background: linear-gradient(90deg, #581c87, #be123c); border: 1px solid #f0abfc; }
+.title-badge-abyss { color: #bbf7d0; background: linear-gradient(90deg, #052e16, #15803d); border: 1px solid #4ade80; }
+.title-badge-cold  { color: #e0f2fe; background: linear-gradient(90deg, #0c4a6e, #0284c7); border: 1px solid #7dd3fc; }
+.ptc-prog {
+  margin-top: 5px; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem; color: #c6ff00; font-weight: 700;
+}

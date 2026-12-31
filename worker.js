@@ -141,13 +141,22 @@ function getServerSlotInfo(nowMs) {
 
 
 const SHOP_CATALOG = {
-  skin_durandal:   { id: 'skin_durandal',   cat: 'skin',       skinKey: 'durandal',     credits: 1800, fragments: 4, maxOwn: 1 },
-  skin_cryo:       { id: 'skin_cryo',       cat: 'skin',       skinKey: 'cryo_archive', credits: 2200, fragments: 6, maxOwn: 1 },
-  upg_reroll:      { id: 'upg_reroll',      cat: 'upgrade',    credits: 900,  fragments: 0, maxOwn: 2 },
-  upg_shield:      { id: 'upg_shield',      cat: 'upgrade',    credits: 1400, fragments: 1, maxOwn: 1 },
-  upg_blood_disc:  { id: 'upg_blood_disc',  cat: 'upgrade',    credits: 1600, fragments: 2, maxOwn: 1 },
-  cons_anti_wipe:  { id: 'cons_anti_wipe',  cat: 'consumable', credits: 450,  fragments: 0, maxOwn: 3 },
-  cons_d100_half:  { id: 'cons_d100_half',  cat: 'consumable', credits: 850,  fragments: 1, maxOwn: 3 }
+  skin_durandal:    { id: 'skin_durandal',    cat: 'skin',       skinKey: 'durandal',     credits: 2200, fragments: 4, maxOwn: 1 },
+  skin_cryo:        { id: 'skin_cryo',        cat: 'skin',       skinKey: 'cryo_archive', credits: 2800, fragments: 6, maxOwn: 1 },
+  skin_neon_abyss:  { id: 'skin_neon_abyss',  cat: 'skin',       skinKey: 'neon_abyss',   credits: 2400, fragments: 2, maxOwn: 1 },
+  skin_gold_deicida:{ id: 'skin_gold_deicida',cat: 'skin',       skinKey: 'gold_deicida', credits: 4500, fragments: 7, maxOwn: 1 },
+  upg_reroll:       { id: 'upg_reroll',       cat: 'upgrade',    credits: 1200, fragments: 0, maxOwn: 2 },
+  upg_shield:       { id: 'upg_shield',       cat: 'upgrade',    credits: 1800, fragments: 2, maxOwn: 1 },
+  upg_blood_disc:   { id: 'upg_blood_disc',   cat: 'upgrade',    credits: 2000, fragments: 2, maxOwn: 1 },
+  upg_extra_lives:  { id: 'upg_extra_lives',  cat: 'upgrade',    credits: 1800, fragments: 1, maxOwn: 3 },
+  upg_credit_boost: { id: 'upg_credit_boost', cat: 'upgrade',    credits: 2200, fragments: 1, maxOwn: 3 },
+  upg_parry_slot:   { id: 'upg_parry_slot',   cat: 'upgrade',    credits: 2600, fragments: 3, maxOwn: 1 },
+  upg_relic_bag:    { id: 'upg_relic_bag',    cat: 'upgrade',    credits: 3400, fragments: 4, maxOwn: 1 },
+  cons_anti_wipe:   { id: 'cons_anti_wipe',   cat: 'consumable', credits: 650,  fragments: 0, maxOwn: 3 },
+  cons_d100_half:   { id: 'cons_d100_half',   cat: 'consumable', credits: 1000, fragments: 1, maxOwn: 3 },
+  cons_revive_cart: { id: 'cons_revive_cart', cat: 'consumable', credits: 1000, fragments: 0, maxOwn: 3 },
+  cons_containment: { id: 'cons_containment', cat: 'consumable', credits: 1450, fragments: 2, maxOwn: 2 },
+  cons_d100_ready:  { id: 'cons_d100_ready',  cat: 'consumable', credits: 1100, fragments: 1, maxOwn: 3 }
 };
 
 function sanitizeEconomy(raw) {
@@ -162,7 +171,7 @@ function sanitizeEconomy(raw) {
     const qty = Math.max(0, Math.min(SHOP_CATALOG[k].maxOwn, Math.floor(Number(owned[k] || 0))));
     if (qty > 0) cleanOwned[k] = qty;
   }
-  const ALLOWED_TITLES = ['CryoRunner', '//:DEICIDA'];
+  const ALLOWED_TITLES = ['CryoRunner', '//:DEICIDA', 'ExterminadorIA', 'ArquitetoCaos', 'AlemAbismo', 'SangueFrio'];
   const unlockedTitles = Array.isArray(obj.unlockedTitles)
     ? obj.unlockedTitles.filter((t) => ALLOWED_TITLES.includes(t))
     : [];
@@ -177,22 +186,54 @@ function sanitizeEconomy(raw) {
     unlockedTitles: Array.from(new Set(unlockedTitles)),
     equippedTitle,
     equippedSkin,
-    durandalKills: Math.max(0, Math.floor(Number(obj.durandalKills || 0)))
+    durandalKills: Math.max(0, Math.floor(Number(obj.durandalKills || 0))),
+    echoDurandalKills: Math.max(0, Math.floor(Number(obj.echoDurandalKills || 0))),
+    maxRunScore: Math.max(0, Math.floor(Number(obj.maxRunScore || 0))),
+    maxRunRound: Math.max(0, Math.floor(Number(obj.maxRunRound || 0)))
   };
 }
 
-function calcBalancedRunRewards(score, round, superBosses, defeatedDurandal) {
-  const sector = Math.max(1, Math.min(30, Math.floor(Math.max(0, round - 1) / 6) + 1));
-  const sb = Math.max(0, Math.min(10, Math.floor(Number(superBosses || 0))));
-  const durandal = !!defeatedDurandal && sector >= 30;
+
+function applyTitleUnlocks(ec, score, round, usedShopShield) {
+  let changed = false;
+  if (score > (ec.maxRunScore || 0)) { ec.maxRunScore = Math.floor(score); changed = true; }
+  if (round > (ec.maxRunRound || 0)) { ec.maxRunRound = Math.floor(round); changed = true; }
+  if (ec.durandalKills >= 1 && !ec.unlockedTitles.includes('CryoRunner')) {
+    ec.unlockedTitles.push('CryoRunner'); changed = true;
+  }
+  if (ec.durandalKills >= 5 && !ec.unlockedTitles.includes('ExterminadorIA')) {
+    ec.unlockedTitles.push('ExterminadorIA'); changed = true;
+  }
+  if (score >= 100000000000 && !ec.unlockedTitles.includes('ArquitetoCaos')) {
+    ec.unlockedTitles.push('ArquitetoCaos'); changed = true;
+  }
+  if (round >= 300 && !ec.unlockedTitles.includes('AlemAbismo')) {
+    ec.unlockedTitles.push('AlemAbismo'); changed = true;
+  }
+  if (round >= 150 && usedShopShield === false && !ec.unlockedTitles.includes('SangueFrio')) {
+    ec.unlockedTitles.push('SangueFrio'); changed = true;
+  }
+  return changed;
+}
+
+function calcBalancedRunRewards(score, round, superBosses, realDurandalKills, echoDurandalKills, creditBoostLv) {
+  const sector = Math.max(1, Math.floor(Math.max(0, round - 1) / 6) + 1);
+  const sb = Math.max(0, Math.min(40, Math.floor(Number(superBosses || 0))));
+  const dReal = Math.max(0, Math.min(10, Math.floor(Number(realDurandalKills || 0))));
+  const dEcho = Math.max(0, Math.min(50, Math.floor(Number(echoDurandalKills || 0))));
   let scoreBonus = 0;
-  if (score >= 50000000) scoreBonus = 150;
+  if (score >= 100000000000) scoreBonus = 500;
+  else if (score >= 10000000000) scoreBonus = 320;
+  else if (score >= 1000000000) scoreBonus = 220;
+  else if (score >= 50000000) scoreBonus = 150;
   else if (score >= 5000000) scoreBonus = 95;
   else if (score >= 500000) scoreBonus = 55;
   else if (score >= 50000) scoreBonus = 25;
-  const credits = (round > 0 ? sector * 15 : 0) + (sb * 40) + scoreBonus + (durandal ? 350 : 0);
-  const fragments = sb + (durandal ? 3 : 0);
-  return { credits, fragments, unlockedCryoRunner: durandal };
+  const baseCredits = (round > 0 ? sector * 20 : 0) + (sb * 45) + scoreBonus + (dReal * 400) + (dEcho * 120);
+  const boostMult = 1 + (Math.max(0, Math.min(3, Math.floor(Number(creditBoostLv || 0)))) * 0.20);
+  const credits = Math.round(baseCredits * boostMult);
+  const fragments = sb + (dReal * 3) + (dEcho * 2);
+  return { credits, fragments, unlockedCryoRunner: dReal > 0, realDurandalKills: dReal, echoDurandalKills: dEcho };
 }
 
 async function runRogueMigrations(db) {
@@ -1026,26 +1067,25 @@ async function handleApi(request, env, url) {
     let updatedEconomy = null;
     let worldFirstClaimed = false;
     const snapObj = (body.snapshot && typeof body.snapshot === 'object') ? body.snapshot : {};
-    const durDefeatedNow = (!!snapObj.durandalDefeated && round >= 180) || round >= 181;
+    const realDurKillsRun = Math.max(
+      Number(snapObj.realDurandalKillsRun || 0),
+      (!!snapObj.durandalDefeated && round >= 180) ? 1 : 0,
+      round >= 181 ? 1 : 0
+    );
+    const echoDurKillsRun = Math.max(0, Number(snapObj.echoDurandalKillsRun || 0));
+    const usedShopShieldFlag = !!snapObj.usedShopShield;
+    const durDefeatedNow = realDurKillsRun > 0;
 
-    // Registro imediato de Durandal + World First (//:DEICIDA), mesmo mid-run (antes de morrer!)
-    if (durDefeatedNow) {
-      try {
-        const uEcRow0 = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
-        const ec0 = sanitizeEconomy(uEcRow0 ? uEcRow0.economy_json : '{}');
-        let ecChanged = false;
-        if (!ec0.unlockedTitles.includes('CryoRunner')) {
-          ec0.unlockedTitles.push('CryoRunner');
-          ecChanged = true;
-        }
-        if (!ec0.equippedTitle) {
-          ec0.equippedTitle = 'CryoRunner';
-          ecChanged = true;
-        }
-        if (ec0.durandalKills < 1) {
-          ec0.durandalKills = 1;
-          ecChanged = true;
-        }
+    // Registro imediato de Durandal + World First (//:DEICIDA) + conquistas mid-run
+    try {
+      const uEcRow0 = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+      const ec0 = sanitizeEconomy(uEcRow0 ? uEcRow0.economy_json : '{}');
+      let ecChanged = applyTitleUnlocks(ec0, score, round, usedShopShieldFlag);
+
+      if (durDefeatedNow) {
+        if (!ec0.unlockedTitles.includes('CryoRunner')) { ec0.unlockedTitles.push('CryoRunner'); ecChanged = true; }
+        if (!ec0.equippedTitle) { ec0.equippedTitle = 'CryoRunner'; ecChanged = true; }
+        if (ec0.durandalKills < 1) { ec0.durandalKills = 1; ecChanged = true; }
         const wfRes0 = await env.DB.prepare(
           "INSERT OR IGNORE INTO world_first_claims (claim_key, title, user_id, nick, claimed_at, score, round) VALUES ('durandal_first_kill', '//:DEICIDA', ?, ?, ?, ?, ?)"
         ).bind(session.uid, String((userRow && userRow.nick) || session.nick || ''), now, score, round).run();
@@ -1056,13 +1096,13 @@ async function handleApi(request, env, url) {
           worldFirstBackfillDone = true;
           ecChanged = true;
         }
-        if (ecChanged) {
-          await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
-            .bind(JSON.stringify(ec0), now, session.uid).run();
-          updatedEconomy = ec0;
-        }
-      } catch (e) {}
-    }
+      }
+      if (ecChanged) {
+        await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
+          .bind(JSON.stringify(ec0), now, session.uid).run();
+        updatedEconomy = ec0;
+      }
+    } catch (e) {}
 
     if (finished === 1) {
       try {
@@ -1070,19 +1110,22 @@ async function handleApi(request, env, url) {
           .bind(tokenPayload.runId, session.uid).first();
         if (rrCheck && Number(rrCheck.rewarded || 0) === 0) {
           const sbDefeated = Number(snapObj.superBossesDefeated || 0);
-          const rw = calcBalancedRunRewards(score, round, sbDefeated, durDefeatedNow);
           const uEcRow = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
           const ec = sanitizeEconomy(uEcRow ? uEcRow.economy_json : '{}');
+          const boostLv = Number((ec.owned && ec.owned.upg_credit_boost) || 0);
+          const rw = calcBalancedRunRewards(score, round, sbDefeated, realDurKillsRun, echoDurKillsRun, boostLv);
           ec.credits += rw.credits;
           ec.fragments += rw.fragments;
-          if (rw.unlockedCryoRunner) {
-            ec.durandalKills = Math.max(1, ec.durandalKills + (ec.durandalKills > 0 ? 0 : 1));
-            if (!ec.unlockedTitles.includes('CryoRunner')) ec.unlockedTitles.push('CryoRunner');
-            if (!ec.equippedTitle) ec.equippedTitle = 'CryoRunner';
-            if (worldFirstClaimed) {
-              rw.claimedWorldFirst = true;
-              rw.worldFirstTitle = '//:DEICIDA';
-            }
+          if (realDurKillsRun > 0) {
+            ec.durandalKills = Math.max(ec.durandalKills, 0) + realDurKillsRun;
+          }
+          if (echoDurKillsRun > 0) {
+            ec.echoDurandalKills = Math.max(ec.echoDurandalKills, 0) + echoDurKillsRun;
+          }
+          applyTitleUnlocks(ec, score, round, usedShopShieldFlag);
+          if (worldFirstClaimed) {
+            rw.claimedWorldFirst = true;
+            rw.worldFirstTitle = '//:DEICIDA';
           }
           await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
             .bind(JSON.stringify(ec), now, session.uid).run();
@@ -1113,14 +1156,14 @@ async function handleApi(request, env, url) {
 
   // ==================== ROGUELIKE ECONOMY & SHOP (v4.0.0) ====================
   if (path === '/api/roguelike/economy' && request.method === 'GET') {
-    const session = await getSession(request, env);
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
     const r = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
     return jsonRes({ ok: true, economy: sanitizeEconomy(r ? r.economy_json : '{}') });
   }
 
   if (path === '/api/roguelike/shop/buy' && request.method === 'POST') {
-    const session = await getSession(request, env);
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
     let body = {};
     try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
@@ -1144,7 +1187,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === '/api/roguelike/shop/equip' && request.method === 'POST') {
-    const session = await getSession(request, env);
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
     let body = {};
     try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
@@ -1153,7 +1196,7 @@ async function handleApi(request, env, url) {
     if (typeof body.title === 'string') {
       if (body.title === '') {
         ec.equippedTitle = '';
-      } else if (['CryoRunner', '//:DEICIDA'].includes(body.title) && ec.unlockedTitles.includes(body.title)) {
+      } else if (['CryoRunner', '//:DEICIDA', 'ExterminadorIA', 'ArquitetoCaos', 'AlemAbismo', 'SangueFrio'].includes(body.title) && ec.unlockedTitles.includes(body.title)) {
         ec.equippedTitle = body.title;
       } else {
         return jsonRes({ error: 'Título bloqueado. Complete o requisito no Setor 30 para desbloquear.' }, 403);
@@ -1168,7 +1211,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === '/api/roguelike/shop/consume' && request.method === 'POST') {
-    const session = await getSession(request, env);
+    const session = await verifySession(getCookie(request, SESSION_COOKIE), secret);
     if (!session) return jsonRes({ error: 'Sessão expirada.' }, 401);
     let body = {};
     try { body = await request.json(); } catch (e) { return jsonRes({ error: 'JSON inválido.' }, 400); }
