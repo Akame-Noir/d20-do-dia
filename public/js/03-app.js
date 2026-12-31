@@ -647,6 +647,23 @@
         tone(55, 420, 0.75, 'sawtooth', 0.42, 0.34, 1800);
         tone(110, 28, 0.65, 'sine', 0.72, 0.92, 420);
         burst(0.55, 1400, 0.38, 0.92);
+      } else if (kind === 'phase3_void_awaken') {
+        // DESPERTAR FASE 3 (VULTO PRETO): colapso de realidade + sub-grave abissal + eco dissonante
+        tone(180, 24, 0.72, 'sawtooth', 0.48, 0, 520);
+        tone(42, 22, 1.35, 'sine', 0.85, 0.15, 220);
+        tone(620, 95, 0.95, 'sawtooth', 0.32, 0.25, 1600);
+        tone(655, 101, 0.95, 'square', 0.22, 0.28, 1800);
+        burst(0.90, 950, 0.42, 0.35);
+      } else if (kind === 'inquisition_beam') {
+        // FEIXE INQUISITORIAL (TYCHO F2): trava laser + disparo cortante
+        tone(920, 1440, 0.14, 'square', 0.22, 0, 3200);
+        tone(760, 110, 0.38, 'sawtooth', 0.40, 0.14, 2800);
+        burst(0.28, 2200, 0.34, 0.14);
+      } else if (kind === 'void_singularity') {
+        // SINGULARIDADE / ECLIPSE (W'RKNCACNTER): implosão gravitacional + rasgo espacial
+        tone(340, 32, 0.52, 'sine', 0.70, 0, 480);
+        tone(510, 68, 0.46, 'sawtooth', 0.34, 0.08, 1500);
+        burst(0.36, 700, 0.36, 0.18);
       }
     } catch (e) {}
   }
@@ -800,9 +817,95 @@
       if (s16 % 2 === 0 || (bgmDynamicState.wipeOverdrive && s16 % 4 === 3)) bgmPlayKick(152);
       if (s16 === 4 || s16 === 12 || (bgmDynamicState.wipeOverdrive && s16 === 14)) bgmPlayNoise(0.09, 1200, 0.23);
       bgmPlayNoise(0.018, 6800, bgmDynamicState.wipeOverdrive ? 0.13 : 0.075);
+    } else if (mode === 'tycho_p1') {
+      // TYCHO FASE 1: INQUISIÇÃO FRIA (132 BPM / 140 BPM Wipe — Industrial Preciso)
+      const roots = [39, 39, 38, 36]; // D#2, D#2, D2, C2
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.24 : 1.0;
+      if (s16 % 2 === 0) bgmPlayOsc(bgmMidiToFreq(r), 0.13, 'square', 0.24 * ov, 920, 4.5);
+      bgmPlayOsc(bgmMidiToFreq(r - 12), 0.16, 'sine', 0.20 * ov, 240, 1.0);
+      if (s16 === 0) bgmPlayPad([r + 12, r + 15, r + 19, r + 23], 1.1, 'triangle', 0.20, 1450);
+      const scanArp = [63, 66, 70, 69, 63, 66, 75, 70, 63, 66, 70, 69, 62, 65, 69, 66];
+      if (s16 % 2 === 1 || s16 % 4 === 0) bgmPlayOsc(bgmMidiToFreq(scanArp[s16]), 0.09, 'sawtooth', 0.12 * ov, 2200, 3.8, 5);
+      if (s16 % 4 === 0) bgmPlayKick(148);
+      if (s16 === 4 || s16 === 12) bgmPlayNoise(0.08, 2100, 0.19);
+      if (s16 % 2 === 1) bgmPlayNoise(0.02, 7400, 0.06);
+    } else if (mode === 'tycho_p2') {
+      // TYCHO FASE 2: SOBRECARGA INQUISITORIAL (152 BPM / 162 BPM Wipe — Agressivo & Metálico)
+      const roots = [39, 40, 38, 36]; // D#2, E2, D2, C2
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.32 : 1.08;
+      bgmPlayOsc(bgmMidiToFreq(r + (s16 % 2 === 1 ? 12 : 0)), 0.085, 'sawtooth', 0.27 * ov, 1650, 6.2);
+      bgmPlayOsc(bgmMidiToFreq(r - 12), 0.10, 'sine', 0.24 * ov, 230, 1.0);
+      if (s16 === 0 || s16 === 8) bgmPlayPad([r + 12, r + 13, r + 18, r + 24], 0.56, 'sawtooth', 0.23, 1750);
+      const rageLead = [63, 64, 69, 70, 75, 70, 69, 64, 63, 70, 71, 70, 69, 66, 64, 62];
+      bgmPlayOsc(bgmMidiToFreq(rageLead[s16]), 0.075, 'square', 0.14 * ov, 2700, 4.4, -8);
+      if (s16 % 2 === 0 || (bgmDynamicState.wipeOverdrive && s16 === 15)) bgmPlayKick(162);
+      if (s16 === 4 || s16 === 12 || s16 === 14) bgmPlayNoise(0.09, 1700, 0.22);
+      bgmPlayNoise(0.018, 7200, 0.085);
+    } else if (mode === 'wrkncacnter_p1') {
+      // W'RKNCACNTER FASE 1: HORIZONTE DE EVENTOS (118 BPM / 128 BPM Wipe — Sombrio & Cósmico)
+      const roots = [36, 37, 30, 35]; // C2, Db2, F#1 (trítono), B1
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.25 : 1.0;
+      if (s16 === 0 || s16 === 6 || s16 === 10) bgmPlayOsc(bgmMidiToFreq(r - 12), 0.42, 'sine', 0.34 * ov, 220, 1.2);
+      if (s16 % 2 === 0) bgmPlayOsc(bgmMidiToFreq(r), 0.20, 'sawtooth', 0.20 * ov, 520, 5.0, -11);
+      if (s16 === 0) bgmPlayPad([r + 12, r + 18, r + 19, r + 25], 1.45, 'triangle', 0.24, 1100);
+      const voidArp = [60, 66, 61, 55, 60, 67, 66, 61, 54, 60, 66, 72, 67, 66, 61, 54];
+      if (s16 % 2 === 0) bgmPlayOsc(bgmMidiToFreq(voidArp[s16]), 0.24, 'sine', 0.13 * ov, 3200, 1.5, 7);
+      if (s16 === 0 || s16 === 10) bgmPlayKick(110);
+      if (s16 === 8) bgmPlayNoise(0.14, 900, 0.14);
+    } else if (mode === 'wrkncacnter_p2') {
+      // W'RKNCACNTER FASE 2: FENDA DE ANTIMATÉRIA (144 BPM / 154 BPM Wipe — Caótico & Pesado)
+      const roots = [30, 31, 36, 29]; // F#1, G1, C2, F1
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.30 : 1.08;
+      bgmPlayOsc(bgmMidiToFreq(r), 0.11, 'sawtooth', 0.27 * ov, 1050, 6.0, -14);
+      bgmPlayOsc(bgmMidiToFreq(r - 12), 0.12, 'sine', 0.26 * ov, 210, 1.0);
+      if (s16 === 0 || s16 === 8) bgmPlayPad([r + 12, r + 13, r + 18, r + 25], 0.72, 'sawtooth', 0.25, 1400);
+      const chaosArp = [54, 55, 60, 66, 61, 60, 55, 54, 60, 66, 67, 66, 61, 55, 54, 48];
+      bgmPlayOsc(bgmMidiToFreq(chaosArp[s16]), 0.09, 'sawtooth', 0.15 * ov, 2400, 5.2, 13);
+      if (s16 % 4 === 0 || s16 === 6 || s16 === 14) bgmPlayKick(145);
+      if (s16 === 4 || s16 === 12) bgmPlayNoise(0.10, 1100, 0.22);
+      bgmPlayNoise(0.022, 5800, 0.08);
+    } else if (mode === 'wrkncacnter_p3') {
+      // W'RKNCACNTER FASE 3: VULTO PRETO // COLAPSO ABSOLUTO (170 BPM / 178 BPM Wipe — Apocalíptico)
+      const roots = [28, 29, 27, 28]; // E1, F1, D#1, E1 (sub-grave avassalador)
+      const r = roots[bar];
+      const ov = bgmDynamicState.wipeOverdrive ? 1.38 : 1.15;
+      bgmPlayOsc(bgmMidiToFreq(r + (s16 % 2 === 1 ? 6 : 0)), 0.08, 'sawtooth', 0.30 * ov, 1900, 7.2, -16);
+      bgmPlayOsc(bgmMidiToFreq(r), 0.09, 'sine', 0.28 * ov, 200, 1.0);
+      if (s16 === 0 || s16 === 6 || s16 === 12) {
+        bgmPlayPad([r + 12, r + 13, r + 18, r + 24, r + 30], 0.48, 'sawtooth', 0.28, 2100);
+      }
+      const eclipseRiff = [52, 53, 58, 64, 59, 58, 53, 52, 58, 64, 65, 64, 59, 58, 53, 46];
+      bgmPlayOsc(bgmMidiToFreq(eclipseRiff[s16]), 0.07, 'square', 0.16 * ov, 3100, 5.5, (s16 % 2 === 0 ? 15 : -15));
+      if (s16 % 2 === 0 || s16 === 15) bgmPlayKick(168);
+      if (s16 === 4 || s16 === 10 || s16 === 12 || s16 === 14) bgmPlayNoise(0.08, 1350, 0.25);
+      bgmPlayNoise(0.016, 7600, 0.11);
     }
   }
   function getDynamicBgmStepMs() {
+    if (bgmDynamicState.mode === 'wrkncacnter_p3') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 178 : 170;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
+    if (bgmDynamicState.mode === 'wrkncacnter_p2') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 154 : 144;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
+    if (bgmDynamicState.mode === 'wrkncacnter_p1') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 128 : 118;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
+    if (bgmDynamicState.mode === 'tycho_p2') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 162 : 152;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
+    if (bgmDynamicState.mode === 'tycho_p1') {
+      const bpm = bgmDynamicState.wipeOverdrive ? 140 : 132;
+      return Math.round((60 / bpm / 4) * 1000);
+    }
     if (bgmDynamicState.mode === 'durandal_p2') {
       const bpm = bgmDynamicState.wipeOverdrive ? 164 : 156;
       return Math.round((60 / bpm / 4) * 1000);
@@ -820,7 +923,8 @@
     const nextMode = opts.mode || 'ambient';
     const nextZone = opts.zone || bgmDynamicState.zone || 'perimeter';
     const nextWipe = Boolean(opts.wipeOverdrive);
-    const modeChanged = (nextMode !== bgmDynamicState.mode) || ((nextMode === 'durandal' || nextMode === 'durandal_p2') && nextWipe !== bgmDynamicState.wipeOverdrive);
+    const bossModes = ['durandal', 'durandal_p2', 'tycho_p1', 'tycho_p2', 'wrkncacnter_p1', 'wrkncacnter_p2', 'wrkncacnter_p3'];
+    const modeChanged = (nextMode !== bgmDynamicState.mode) || (bossModes.indexOf(nextMode) !== -1 && nextWipe !== bgmDynamicState.wipeOverdrive);
     bgmDynamicState.mode = nextMode;
     bgmDynamicState.zone = nextZone;
     bgmDynamicState.wipeOverdrive = nextWipe;
@@ -3299,10 +3403,22 @@
       if (data && data.claimed && data.winner && data.winner.nick) {
         const safeNick = String(data.winner.nick).replace(/[<>&"]/g, '');
         pill.classList.add('claimed');
-        pill.innerHTML = '👑 TÍTULO ÚNICO <b>//:DEICIDA</b> CONQUISTADO POR <b>@' + safeNick + '</b>';
+        pill.innerHTML = '👑 <b>@' + safeNick + '</b> <b>//:DEICIDA</b> derrotou Durandal e libertou a Entidade do VOID';
       } else {
         pill.classList.remove('claimed');
         pill.innerHTML = '👑 O primeiro jogador a derrotar Durandal conquista o título exclusivo e único <b>//:DEICIDA</b>';
+      }
+      const voidPill = document.getElementById('voidWorldFirstPill');
+      if (voidPill) {
+        const vwf = data && data.voidWorldFirst;
+        if (vwf && vwf.claimed && vwf.winner && vwf.winner.nick) {
+          const safeVNick = String(vwf.winner.nick).replace(/[<>&"]/g, '');
+          voidPill.classList.add('claimed');
+          voidPill.innerHTML = '🌑 TÍTULO ÚNICO <b>PRIMOGÊNITO DO VOID</b> CONQUISTADO POR <b>@' + safeVNick + '</b>';
+        } else {
+          voidPill.classList.remove('claimed');
+          voidPill.innerHTML = '🌑 O primeiro Runner a derrotar a Entidade do VOID conquista o título exclusivo e único <b>PRIMOGÊNITO DO VOID</b>';
+        }
       }
     } catch (e) {}
   }

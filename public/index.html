@@ -24,7 +24,7 @@
         <span class="brand-strip" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <span class="brand-title">PROTOCOLO D20</span>
-          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v4.6.0</span></span>
+          <span class="brand-sub">UESC // CICLO 12H · <span class="app-ver-tag">v5.0.0</span></span>
         </div>
       </div>
       <div class="topbar-right">
@@ -45,17 +45,19 @@
           <button type="button" class="mode-btn mode-btn-profile" data-mode="profile">Perfil</button>
         </div>
 
-        <div class="durandal-home-banner" id="durandalHomeBanner" role="status" aria-live="polite">
+        <div class="durandal-home-banner is-void-call" id="durandalHomeBanner" role="status" aria-live="polite">
           <div class="dhb-portrait" aria-hidden="true">
-            <img src="assets/durandal-boss.png" alt="Durandal" class="dhb-sprite" draggable="false" />
+            <img src="assets/wrkncacnter-boss.png" alt="Entidade do VOID" class="dhb-sprite" draggable="false" />
           </div>
           <div class="dhb-copy">
-            <div class="dhb-kicker">TRANSMISSÃO CRYO ARCHIVE // SETOR 30 · DESAFIO GLOBAL</div>
-            <div class="dhb-title">DURANDAL DESAFIA VOCÊ NO SETOR 30</div>
-            <div class="dhb-sub">Sobreviva até a Rodada 180 no Modo Roguelike para encarar a IA Rampante.</div>
+            <div class="dhb-kicker">TRANSMISSÃO ANÔMALA // THE VOID · CHAMADO GLOBAL</div>
+            <div class="dhb-title">O JOGADOR @Lulcas //:DEICIDA LIBERTOU A ENTIDADE DO VOID</div>
+            <div class="dhb-sub">Uma entidade sombria aguarda você na infinidade do VOID (Rodada 200+). Sobreviva no Modo Roguelike até a Rodada 360 para atender ao chamado.</div>
           </div>
-          <div class="dhb-wf-pill" id="durandalWorldFirstPill">👑 O primeiro jogador a derrotar Durandal conquista o título exclusivo e único <b>//:DEICIDA</b></div>
-          <button type="button" class="dhb-cta" id="durandalBannerGoBtn">ENFRENTAR</button>
+          <div class="dhb-wf-pill claimed" id="durandalWorldFirstPill">👑 <b>@Lulcas</b> <b>//:DEICIDA</b> derrotou Durandal e libertou a Entidade do VOID</div>
+          <div class="dhb-void-teaser">👁 CHAMADO DO VOID — A Entidade do VOID desafia os Runners nas profundezas do Setor 34+ (Rodada 200+)...</div>
+          <div class="dhb-void-wf-pill" id="voidWorldFirstPill">🌑 O primeiro Runner a derrotar a Entidade do VOID conquista o título exclusivo e único <b>PRIMOGÊNITO DO VOID</b></div>
+          <button type="button" class="dhb-cta" id="durandalBannerGoBtn">ATENDER CHAMADO</button>
         </div>
 
         <div class="roll-header" id="rollHeaderBlock">
@@ -88,6 +90,7 @@
           <div class="arena-hud-top">
             <span class="arena-status" id="arenaStatus">ARRASTE, SACUDA E SOLTE O D20</span>
             <span class="arena-bounces" id="arenaBounces"></span>
+            <span class="rogue-biome-badge" id="rogueSectorBiomeBadge" style="display:none;">SETOR 1 // PERIMETER</span>
             <span class="rogue-arena-dice-badge" id="rogueArenaDiceBadge"></span>
           </div>
           <div class="rogue-phantom-overlay" id="roguePhantomOverlay" aria-hidden="true"></div>
@@ -103,6 +106,7 @@
                 <div class="rco-hp-segs" id="rogueCompilerSegTicks"></div>
               </div>
               <span class="rco-hp-txt" id="rogueCompilerHpTxt">HP 1.000 / 1.000</span>
+              <div class="rco-armor-bar" id="rogueBossArmorBar" style="display:none;">🛡 DEFESA INVULNERÁVEL: <span id="rogueBossArmorTxt">0/0</span> — 0 DANO ATÉ QUEBRAR!</div>
             </div>
             <div class="rco-unit" id="rogueCompilerUnit">
               <svg class="rco-svg rco-compiler-svg" id="rogueCompilerSvg" viewBox="0 0 160 150" aria-hidden="true">
@@ -239,15 +243,34 @@
               <div class="rco-laser-banner">COLAPSO S'PHT // ANIQUILAÇÃO TOTAL</div>
             </div>
           </div>
+          <div class="rogue-quick-float" id="rogueQuickFloatBar" style="display:none;" aria-label="Ações rápidas do Roguelike">
+            <button type="button" class="rqf-pill rqf-d100" id="rqfD100Btn">⚡ D100</button>
+            <button type="button" class="rqf-pill rqf-parry" id="rqfParryBtn">🛡 PARRY</button>
+            <button type="button" class="rqf-pill rqf-blood" id="rqfBloodBtn">🩸 SANGUE</button>
+          </div>
           <!-- Vigia da UESC: Dado D20 Hostil lançado na arena e sumindo após revelar -->
           <div class="rogue-boss-die-layer" id="rogueBossDieLayer" aria-hidden="true"></div>
-          <!-- Durandal Wipe Final Cinematic Overlay (v4.6.0) -->
+          <!-- Durandal Wipe Final Cinematic Overlay (v5.0.0) -->
                     <div class="rampant-collapse-overlay" id="rampantCollapseOverlay" aria-hidden="true">
             <div class="rcx-slash rcx-s1"></div>
             <div class="rcx-slash rcx-s2"></div>
             <div class="rcx-ring rcx-r1"></div>
             <div class="rcx-ring rcx-r2"></div>
             <div class="rcx-banner">☄ COLAPSO RAMPANTE // IMPACTO SÍSMICO</div>
+          </div>
+          <div class="boss-attack-fx-layer" id="bossAttackFxLayer" aria-hidden="true"></div>
+          <div class="void-infinity-modal" id="voidInfinityModal" style="display:none;" role="dialog" aria-modal="true">
+            <div class="vim-card">
+              <div class="vim-kicker">👁 W'RKNCACNTER BANIDO · RECORDE GRAVADO NO PLACAR</div>
+              <h2 class="vim-title">SOMENTE OS DIGNOS CHEGAM À INFINIDADE</h2>
+              <p class="vim-desc">Sua rodada e pontuação foram registradas! Escolha encerrar a run com honra ou entrar na <b>BATALHA INFINITA</b>: os <b>limites (cap) de dados na mesa foram REMOVIDOS</b> e todos os chefes surgirão em <b>ordem aleatória</b> em puro caos crescente!</p>
+              <div class="vim-actions">
+                <button type="button" class="vim-btn vim-btn-inf" id="vimContinueInfBtn">♾ ENTRAR NA BATALHA INFINITA (SEM CAP DE DADOS)</button>
+                <button type="button" class="vim-btn vim-btn-end" id="vimEndRunBtn">🏁 ENCERRAR RUN COM HONRA</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:none">
           </div>
           <div class="durandal-wipe-overlay" id="durandalWipeOverlay" aria-hidden="true">
             <div class="dwo-beam-h"></div>

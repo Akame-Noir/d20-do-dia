@@ -4855,3 +4855,307 @@ body {
   margin-top: 5px; font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem; color: #c6ff00; font-weight: 700;
 }
+
+/* === v5.0.0: VOID TEASER, 6 BIOMAS DINÂMICOS DA ARENA, BOTÕES SUSPENSOS & ARAUTO DO VOID === */
+.dhb-void-teaser {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #e9d5ff;
+  background: linear-gradient(90deg, rgba(59, 7, 100, 0.85), rgba(15, 10, 26, 0.92));
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.25);
+}
+.rogue-biome-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: rgba(10, 14, 18, 0.88);
+  border: 1px solid rgba(198, 255, 0, 0.55);
+  color: #c6ff00;
+}
+.rogue-biome-badge[data-biome="marsh"]   { border-color: #f59e0b; color: #fde68a; }
+.rogue-biome-badge[data-biome="outpost"] { border-color: #ff2e55; color: #fda4af; }
+.rogue-biome-badge[data-biome="cryo"]    { border-color: #38bdf8; color: #bae6fd; }
+.rogue-biome-badge[data-biome="tycho"]   { border-color: #ff3b5c; color: #ffffff; background: rgba(45, 6, 14, 0.92); }
+.rogue-biome-badge[data-biome="void"]    { border-color: #c084fc; color: #e9d5ff; background: rgba(36, 8, 62, 0.92); box-shadow: 0 0 12px rgba(192,132,252,0.45); }
+
+#arenaWrap[data-biome="perimeter"] { border-color: rgba(198, 255, 0, 0.35); background: radial-gradient(circle at 50% 45%, rgba(198,255,0,0.06), #06080a 72%); }
+#arenaWrap[data-biome="marsh"]     { border-color: rgba(245, 158, 11, 0.45); background: radial-gradient(circle at 50% 45%, rgba(245,158,11,0.10), #0b0804 74%); }
+#arenaWrap[data-biome="outpost"]   { border-color: rgba(255, 46, 85, 0.48); background: radial-gradient(circle at 50% 45%, rgba(255,46,85,0.10), #0c0508 74%); }
+#arenaWrap[data-biome="cryo"]      { border-color: rgba(56, 189, 248, 0.52); background: radial-gradient(circle at 50% 45%, rgba(56,189,248,0.12), #050c14 74%); }
+#arenaWrap[data-biome="tycho"]     { border-color: rgba(255, 59, 92, 0.65); background: radial-gradient(circle at 50% 45%, rgba(255,59,92,0.14), #0a0406 72%); box-shadow: inset 0 0 28px rgba(255,59,92,0.15); }
+#arenaWrap[data-biome="void"]      { border-color: rgba(192, 132, 252, 0.72); background: radial-gradient(circle at 50% 45%, rgba(147,51,234,0.22), rgba(10,4,18,0.98) 72%); box-shadow: inset 0 0 36px rgba(168,85,247,0.25), 0 0 20px rgba(168,85,247,0.2); }
+
+.rogue-quick-float {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 9;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.rqf-pill {
+  pointer-events: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(9, 13, 18, 0.88);
+  color: #cbd5e1;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.rqf-pill:active { transform: scale(0.95); }
+.rqf-pill.is-ready { border-color: #c6ff00; color: #c6ff00; box-shadow: 0 0 10px rgba(198,255,0,0.28); }
+.rqf-pill.is-armed { background: #c6ff00; color: #050806; border-color: #c6ff00; box-shadow: 0 0 14px rgba(198,255,0,0.55); }
+.rqf-pill.rqf-blood.is-ready { border-color: #ff2e55; color: #fda4af; box-shadow: 0 0 10px rgba(255,46,85,0.35); }
+.title-badge-void {
+  display: inline-block; padding: 1px 6px; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; font-weight: 900; letter-spacing: 0.06em; vertical-align: middle;
+  color: #f5d0fe; background: linear-gradient(90deg, #3b0764, #7e22ce); border: 1px solid #c6ff00;
+  box-shadow: 0 0 10px rgba(168,85,247,0.5);
+}
+
+
+/* === v5.1.0 ANIMAÇÕES AVANÇADAS DE CHEFES (TYCHO F1/F2 · W'RKNCACNTER F1/F2/F3 VULTO PRETO) === */
+.rco-durandal-sprite {
+  animation: durandalFloatP1 3.2s ease-in-out infinite;
+  will-change: transform, filter;
+}
+@keyframes durandalFloatP1 {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.03); }
+}
+.rogue-compiler-overlay.is-durandal-p2 .rco-durandal-sprite {
+  animation: durandalRageP2 1.8s ease-in-out infinite;
+}
+@keyframes durandalRageP2 {
+  0%, 100% { transform: translateY(0) scale(1.02) rotate(0deg); filter: drop-shadow(0 0 22px rgba(255,46,85,0.9)) drop-shadow(0 0 12px rgba(198,255,0,0.55)); }
+  25% { transform: translateY(-9px) scale(1.06) rotate(-1.4deg); }
+  50% { transform: translateY(-4px) scale(1.08) rotate(1.4deg); filter: drop-shadow(0 0 32px rgba(255,46,85,1)) drop-shadow(0 0 18px rgba(255,123,0,0.8)); }
+  75% { transform: translateY(-8px) scale(1.04) rotate(-0.8deg); }
+}
+
+/* TYCHO FASE 1 & FASE 2 */
+.rogue-compiler-overlay.is-tycho .rco-hud {
+  color: #ffd6de; background: rgba(24, 6, 14, 0.92); border-color: rgba(255, 59, 92, 0.78);
+}
+.rogue-compiler-overlay.is-tycho .rco-hp-fill {
+  background: linear-gradient(90deg, #ff3b5c, #38bdf8);
+  box-shadow: 0 0 16px rgba(255, 59, 92, 0.75);
+}
+.rogue-compiler-overlay.is-tycho .rco-durandal-sprite {
+  width: 154px; height: 154px;
+  animation: tychoScanP1 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px rgba(255, 59, 92, 0.75)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.5));
+}
+@keyframes tychoScanP1 {
+  0%, 100% { transform: translateY(0) translateX(0) scale(1); }
+  25% { transform: translateY(-6px) translateX(-4px) scale(1.02); }
+  50% { transform: translateY(-9px) translateX(0) scale(1.04); }
+  75% { transform: translateY(-6px) translateX(4px) scale(1.02); }
+}
+.rogue-compiler-overlay.is-tycho-p2 .rco-hud {
+  border-color: #ff2e55; box-shadow: 0 0 24px rgba(255, 46, 85, 0.55);
+}
+.rogue-compiler-overlay.is-tycho-p2 .rco-hp-fill {
+  background: linear-gradient(90deg, #ff1e42, #ff7b00, #38bdf8);
+  box-shadow: 0 0 20px rgba(255, 46, 85, 0.95);
+}
+.rogue-compiler-overlay.is-tycho-p2 .rco-durandal-sprite {
+  width: 170px; height: 170px;
+  animation: tychoOverdriveP2 1.15s ease-in-out infinite;
+}
+@keyframes tychoOverdriveP2 {
+  0%, 100% { transform: translate(0, 0) scale(1.03); filter: drop-shadow(0 0 24px rgba(255,30,66,0.95)) drop-shadow(0 0 14px rgba(56,189,248,0.85)); }
+  20% { transform: translate(-2px, -8px) scale(1.07) rotate(-1.5deg); }
+  40% { transform: translate(3px, -5px) scale(1.09) rotate(1.5deg); filter: drop-shadow(0 0 36px rgba(255,30,66,1)) drop-shadow(0 0 22px rgba(56,189,248,1)) brightness(1.16); }
+  60% { transform: translate(-3px, -9px) scale(1.06) rotate(-1deg); }
+  80% { transform: translate(2px, -3px) scale(1.04) rotate(1deg); }
+}
+
+/* W'RKNCACNTER FASE 1, FASE 2 & FASE 3 (VULTO PRETO) */
+.rogue-compiler-overlay.is-void-entity .rco-hud {
+  color: #e9d5ff; background: rgba(16, 4, 28, 0.94); border-color: rgba(168, 85, 247, 0.8);
+}
+.rogue-compiler-overlay.is-void-entity .rco-hp-fill {
+  background: linear-gradient(90deg, #9333ea, #ec4899, #38bdf8);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.85);
+}
+.rogue-compiler-overlay.is-void-entity .rco-durandal-sprite {
+  width: 158px; height: 158px;
+  animation: voidOrbitP1 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgba(168, 85, 247, 0.85)) drop-shadow(0 0 12px rgba(236, 72, 153, 0.5));
+}
+@keyframes voidOrbitP1 {
+  0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+  50% { transform: translateY(-10px) rotate(2.5deg) scale(1.05); }
+}
+.rogue-compiler-overlay.is-void-p2 .rco-hp-fill {
+  background: linear-gradient(90deg, #a855f7, #ff2e55, #f97316);
+  box-shadow: 0 0 22px rgba(255, 46, 85, 0.95);
+}
+.rogue-compiler-overlay.is-void-p2 .rco-durandal-sprite {
+  width: 172px; height: 172px;
+  animation: voidStormP2 1.35s ease-in-out infinite;
+}
+@keyframes voidStormP2 {
+  0%, 100% { transform: translate(0, 0) scale(1.04) rotate(0deg); filter: drop-shadow(0 0 26px rgba(192,38,211,0.95)) drop-shadow(0 0 16px rgba(255,46,85,0.85)); }
+  25% { transform: translate(-3px, -10px) scale(1.09) rotate(-3deg); }
+  50% { transform: translate(3px, -5px) scale(1.11) rotate(3deg); filter: drop-shadow(0 0 40px rgba(255,46,85,1)) drop-shadow(0 0 26px rgba(168,85,247,1)) brightness(1.18); }
+  75% { transform: translate(-2px, -9px) scale(1.06) rotate(-2deg); }
+}
+
+/* FASE 3: VULTO PRETO ABISSAL */
+.rogue-compiler-overlay.is-void-p3 .rco-hud {
+  color: #ffe4e6; background: rgba(4, 2, 8, 0.97); border-color: #ff1e42;
+  box-shadow: 0 0 32px rgba(255, 30, 66, 0.65), inset 0 0 18px rgba(147, 51, 234, 0.35);
+}
+.rogue-compiler-overlay.is-void-p3 .rco-hp-fill {
+  background: linear-gradient(90deg, #111116, #7f1d1d, #ff1e42, #c026d3);
+  box-shadow: 0 0 24px rgba(255, 30, 66, 1);
+}
+.rogue-compiler-overlay.is-void-p3 .rco-durandal-sprite {
+  width: 184px; height: 184px;
+  animation: voidShadowP3 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes voidShadowP3 {
+  0%, 100% { transform: translate(0, 0) scale(1.05); filter: drop-shadow(0 0 28px rgba(0,0,0,1)) drop-shadow(0 0 18px rgba(255,30,66,0.95)) drop-shadow(0 0 36px rgba(147,51,234,0.75)); }
+  18% { transform: translate(-3px, -8px) scale(1.08) skewX(-2deg); }
+  36% { transform: translate(3px, -12px) scale(1.11) skewX(2deg); filter: drop-shadow(0 0 34px rgba(0,0,0,1)) drop-shadow(0 0 28px rgba(255,30,66,1)) drop-shadow(0 0 48px rgba(192,38,211,0.95)) contrast(1.22); }
+  54% { transform: translate(-2px, -6px) scale(1.06) skewX(0deg); }
+  72% { transform: translate(4px, -10px) scale(1.10) skewX(-2.5deg); }
+  88% { transform: translate(-2px, -4px) scale(1.07); }
+}
+.arena-wrap.void-shadow-p3-active {
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.95), inset 0 0 26px rgba(255, 30, 66, 0.45), 0 0 30px rgba(147, 51, 234, 0.45) !important;
+  border-color: #ff1e42 !important;
+}
+.rogue-compiler-overlay.phase3-void-awakening {
+  animation: voidP3EclipseBurst 1.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes voidP3EclipseBurst {
+  0% { filter: brightness(1); transform: scale(1); }
+  20% { filter: brightness(0.15) contrast(2.5) invert(1); transform: scale(1.14); }
+  45% { filter: brightness(2.8) saturate(3) hue-rotate(-30deg); transform: scale(0.95); }
+  70% { filter: brightness(0.35) contrast(2.2); transform: scale(1.08); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+
+/* === v5.2.0 PRIMOGÊNITO DO VOID, DEFESA INVULNERÁVEL, ANIMAÇÕES DE ATAQUES & MODAL INFINIDADE === */
+.dhb-void-wf-pill {
+  margin-top: 6px; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+  background: linear-gradient(90deg, rgba(16, 4, 28, 0.94), rgba(88, 28, 135, 0.45), rgba(159, 18, 57, 0.4));
+  border: 1px solid rgba(244, 63, 94, 0.65); color: #ffe4e6;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.3);
+}
+.dhb-void-wf-pill b { color: #f472b6; letter-spacing: 0.04em; }
+.title-badge-primogenito {
+  display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 900;
+  background: linear-gradient(90deg, #09030f, #7e22ce, #be123c); color: #fff;
+  border: 1px solid #f43f5e; box-shadow: 0 0 10px rgba(244, 63, 94, 0.65); letter-spacing: 0.06em;
+}
+.rco-armor-bar {
+  margin-top: 5px; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; text-align: center;
+  background: linear-gradient(90deg, rgba(14,165,233,0.22), rgba(168,85,247,0.3), rgba(244,63,94,0.22));
+  border: 1px solid #38bdf8; color: #e0f2fe; letter-spacing: 0.05em;
+  animation: armorPulse 1.4s ease-in-out infinite;
+}
+@keyframes armorPulse { 0%,100% { box-shadow: 0 0 8px rgba(56,189,248,0.45); } 50% { box-shadow: 0 0 18px rgba(168,85,247,0.85); } }
+.boss-attack-fx-layer {
+  position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0;
+  display: grid; place-items: center; overflow: hidden;
+}
+.boss-attack-fx-layer.active { opacity: 1; }
+.bafx-label {
+  position: relative; z-index: 3; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 900;
+  letter-spacing: 0.08em; background: rgba(6,8,14,0.88); border: 1px solid rgba(255,255,255,0.35); color: #fff;
+  animation: bafxPop 0.95s ease forwards;
+}
+@keyframes bafxPop { 0% { transform: scale(0.7); opacity: 0; } 20% { transform: scale(1.08); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(1.0); opacity: 0; } }
+.bafx-visual { position: absolute; inset: 0; pointer-events: none; }
+.boss-attack-fx-layer.fx-slash .bafx-visual {
+  background: linear-gradient(135deg, transparent 43%, rgba(56,189,248,0.95) 49%, #fff 50%, rgba(255,46,85,0.95) 51%, transparent 57%);
+  animation: fxSlashAnim 0.65s ease-out forwards;
+}
+@keyframes fxSlashAnim { 0% { transform: translate(-60%, -60%) scale(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(40%, 40%) scale(1.4); opacity: 0; } }
+.boss-attack-fx-layer.fx-beam .bafx-visual {
+  background: linear-gradient(90deg, transparent 22%, rgba(255,30,66,0.92) 32%, #fff 36%, rgba(56,189,248,0.92) 40%, transparent 48%, transparent 52%, rgba(56,189,248,0.92) 60%, #fff 64%, rgba(255,30,66,0.92) 68%, transparent 78%);
+  animation: fxBeamAnim 0.85s ease-out forwards;
+}
+@keyframes fxBeamAnim { 0% { transform: scaleX(0.15); opacity: 0; } 25% { transform: scaleX(1.1); opacity: 1; } 100% { transform: scaleX(0.4); opacity: 0; } }
+.boss-attack-fx-layer.fx-singularity .bafx-visual {
+  background: radial-gradient(circle, #000 12%, rgba(168,85,247,0.95) 26%, rgba(236,72,153,0.55) 44%, transparent 66%);
+  animation: fxSingAnim 0.95s ease-in-out forwards;
+}
+@keyframes fxSingAnim { 0% { transform: scale(2.1) rotate(0deg); opacity: 0; } 40% { transform: scale(0.85) rotate(140deg); opacity: 1; } 100% { transform: scale(0.2) rotate(320deg); opacity: 0; } }
+.boss-attack-fx-layer.fx-eclipse .bafx-visual {
+  background: radial-gradient(circle, #000 22%, #ff1e42 26%, rgba(147,51,234,0.85) 36%, rgba(0,0,0,0.92) 65%);
+  animation: fxEclipseAnim 1.05s ease-out forwards;
+}
+@keyframes fxEclipseAnim { 0% { transform: scale(0.5); opacity: 0; } 30% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+.boss-attack-fx-layer.fx-shield-dome .bafx-visual { background: radial-gradient(circle, transparent 35%, rgba(56,189,248,0.55) 52%, transparent 64%); animation: fxEclipseAnim 0.85s ease-out forwards; }
+.boss-attack-fx-layer.fx-lockon .bafx-visual { background: radial-gradient(circle at 35% 50%, transparent 10%, rgba(255,46,85,0.85) 13%, transparent 16%), radial-gradient(circle at 65% 50%, transparent 10%, rgba(255,46,85,0.85) 13%, transparent 16%); animation: fxEclipseAnim 0.8s ease-out forwards; }
+.boss-attack-fx-layer.fx-parry-ring .bafx-visual { background: radial-gradient(circle, transparent 28%, rgba(198,255,0,0.9) 34%, transparent 42%); animation: fxEclipseAnim 0.75s ease-out forwards; }
+.boss-attack-fx-layer.fx-wipe-charge .bafx-visual { background: radial-gradient(circle, rgba(255,46,85,0.9) 5%, rgba(245,158,11,0.5) 28%, transparent 58%); animation: fxSingAnim 0.9s ease-out forwards; }
+.boss-attack-fx-layer.fx-armor-block .bafx-visual { background: radial-gradient(circle, rgba(56,189,248,0.45) 18%, rgba(168,85,247,0.45) 38%, transparent 60%); animation: fxEclipseAnim 0.75s ease-out forwards; }
+.boss-attack-fx-layer.fx-armor-break .bafx-visual { background: radial-gradient(circle, #fff 10%, rgba(250,204,21,0.95) 28%, rgba(255,46,85,0.7) 52%, transparent 72%); animation: fxEclipseAnim 0.95s ease-out forwards; }
+.void-infinity-modal {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(4, 2, 10, 0.92);
+  display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(6px);
+}
+.vim-card {
+  max-width: 440px; width: 100%; border-radius: 16px; padding: 20px; text-align: center;
+  background: linear-gradient(180deg, #160726 0%, #07040d 100%);
+  border: 2px solid #a855f7; box-shadow: 0 0 42px rgba(168, 85, 247, 0.55);
+}
+.vim-kicker { font-size: 11px; font-weight: 800; color: #f472b6; letter-spacing: 0.08em; }
+.vim-title { font-size: 20px; font-weight: 900; color: #fff; margin: 8px 0; letter-spacing: 0.04em; }
+.vim-desc { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px; }
+.vim-actions { display: grid; gap: 10px; }
+.vim-btn { padding: 12px 14px; border-radius: 10px; font-size: 12px; font-weight: 900; cursor: pointer; letter-spacing: 0.04em; border: 1px solid rgba(255,255,255,0.2); }
+.vim-btn-inf { background: linear-gradient(90deg, #9333ea, #ec4899, #ff2e55); color: #fff; box-shadow: 0 0 18px rgba(236,72,153,0.55); }
+.vim-btn-end { background: #18202c; color: #e2e8f0; }
+
+.title-badge-infinito {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em;
+  color: #fffbeb;
+  background: linear-gradient(90deg, #4c1d95, #be185d, #d97706);
+  border: 1px solid #fde047;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.45), 0 0 8px rgba(190, 24, 93, 0.45);
+}
+
+
+/* === BANNER HOME: CHAMADO DO VOID (LIBERTADO POR @Lulcas //:DEICIDA) === */
+.durandal-home-banner.is-void-call {
+  border-color: rgba(168, 85, 247, 0.72);
+  background: linear-gradient(135deg, rgba(22, 6, 38, 0.96) 0%, rgba(10, 5, 18, 0.98) 60%, rgba(32, 6, 20, 0.96) 100%);
+  box-shadow: 0 0 26px rgba(168, 85, 247, 0.24), inset 0 0 20px rgba(255, 30, 66, 0.12);
+}
+.durandal-home-banner.is-void-call .dhb-kicker { color: #c084fc; }
+.durandal-home-banner.is-void-call .dhb-sprite {
+  filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.85)) drop-shadow(0 0 8px rgba(255, 46, 85, 0.55));
+}
+.durandal-home-banner.is-void-call .dhb-cta {
+  background: linear-gradient(90deg, #9333ea, #ff2e55);
+  color: #ffffff;
+  border-color: rgba(233, 213, 255, 0.55);
+}

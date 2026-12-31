@@ -115,6 +115,26 @@
     { face: 'P4', id: 'd100_crit_collapse', name: 'COLAPSO CRÍTICO', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: QUALQUER D20 ≥ 15 = ×2.5 & +1 VIDA · +1.5x BASE', icon: 'boom', desc: 'Sobrecarga crítica: +1.5x base imediato. Em toda rodada, se qualquer D20 da mesa cair 15 ou mais (ou D100 ≥ 75), multiplica a rodada por ×2.5 e cura +1 Vida.' },
     { face: 'P5', id: 'd100_infinite_engine', name: 'MOTOR INFINITO', rarity: 'PRISMÁTICA', cat: 'MULT', d100Only: true, summary: 'EXCLUSIVA D100: MULT ATUAL ×1.45 · +2 REROLLS · ×2 EM CHEFES', icon: 'trend', desc: 'Escala exponencial: multiplica seu multiplicador base atual por ×1.45 na hora, dá +2 Rerolls e dobra (×2.0) toda pontuação contra Sentinelas, Vigias e Compiladores.' },
     { face: 'P6', id: 'd100_immortal', name: 'PROTOCOLO IMORTAL', rarity: 'PRISMÁTICA', cat: 'VIDA', d100Only: true, summary: 'EXCLUSIVA D100: +6 VIDAS · +2 REVIVES (+5 VIDAS/+2 ESC) · IMUNE A CONTRA-ATAQUE', icon: 'heart', desc: 'Sobrevivência suprema: +6 Vidas, +6 no limite seguro de sobrecarga, +2 cargas de Revive turbinado (+5 Vidas & +2 Escudos) e anula 100% dos contra-ataques de Chefes.' },
+    { face: 21, id: 'binary_echo', name: 'ECO BINÁRIO', rarity: 'RARA', cat: 'DADOS', icon: 'twinDice',
+      effect: 'DADOS IGUAIS = ×2 SOMA', desc: 'Se dois ou mais dados caírem no mesmo número, dobra a soma da rodada!' },
+    { face: 22, id: 'singularity_pact', name: 'PACTO DA SINGULARIDADE', rarity: 'AMALDIÇOADA', cat: 'VOID', icon: 'chaos',
+      effect: '+3.0x PERM · +1 FACE WIPE', desc: 'Poder extremo do VOID: +3.0x multiplicador permanente, mas a Zona de Wipe cresce +1 face.' },
+    { face: 23, id: 'code_vampirism', name: 'VAMPIRISMO DE CÓDIGO', rarity: 'ÉPICA', cat: 'VIDA', icon: 'heart',
+      effect: 'CRÍTICO (19-20) = +1 VIDA', desc: 'Cada rolagem crítica natural (19 ou 20) recupera +1 Vida automaticamente.' },
+    { face: 24, id: 'reactive_shield', name: 'ESCUDO REATIVO', rarity: 'RARA', cat: 'ESCUDO', icon: 'shield',
+      effect: 'BLOCK WIPE → +80% DANO BOSS', desc: 'Quando um escudo bloqueia um Wipe, seu próximo ataque em chefes causa +80% de dano!' },
+    { face: 25, id: 'temporal_rift', name: 'FENDA TEMPORAL', rarity: 'ÉPICA', cat: 'VOID', icon: 'mirror',
+      effect: '20% REPETIR SOMA DA ROLAGEM', desc: '20% de chance por rodada de ecoar a rolagem inteira somando o resultado duas vezes!' },
+    { face: 26, id: 'controlled_overload', name: 'SOBRECARGA CONTROLADA', rarity: 'RARA', cat: 'VIDA', icon: 'battery',
+      effect: '+5 LIMITE SEGURO DE VIDAS', desc: 'Eleva o limite seguro de vidas sem dreno de sobrecarga em +5 (ex: 10 → 15 vidas).' },
+    { face: 27, id: 'tycho_fragment', name: 'FRAGMENTO DE TYCHO', rarity: 'LENDÁRIA', cat: 'CAOS', icon: 'target',
+      effect: 'IGNORA DEFESA & PARRY DE CHEFES', desc: 'Seus golpes atravessam Defesa (-50%) e anulam reflexão do Parry Orbital de qualquer chefe.' },
+    { face: 28, id: 'mirror_protocol', name: 'PROTOCOLO ESPELHO', rarity: 'ÉPICA', cat: 'DADOS', icon: 'swarmDice',
+      effect: 'COPIA MAIOR DADO SECUNDÁRIO', desc: 'Duplica automaticamente o maior dado secundário lançado na rodada e soma ao total.' },
+    { face: 29, id: 'gravity_anchor', name: 'ÂNCORA GRAVITACIONAL', rarity: 'RARA', cat: 'VOID', icon: 'shield',
+      effect: 'IMUNE A TRAVA & ROUBO DE MULT', desc: 'Impede que Tycho ou W\'rkncacnter travem seus dados ou roubem seu multiplicador.' },
+    { face: 30, id: 'controlled_collapse', name: 'COLAPSO CONTROLADO', rarity: 'LENDÁRIA', cat: 'CAOS', icon: 'boom',
+      effect: 'D100 REDUZ -1 WIPE DO CHEFE', desc: 'Usar D100 contra um chefe também descarrega -1 carga de Wipe Final dele.' },
     { face: 'P7', id: 'd100_singularity_forge', name: 'FORJA DE SINGULARIDADE', rarity: 'PRISMÁTICA', cat: 'DADOS', d100Only: true, summary: 'EXCLUSIVA D100: +1 D20 + 1 D12 + 2 D6 · CALIBRAGEM +4 · +1.0x', icon: 'quantum', desc: 'Arsenal completo: lança +1 D20, +1 D12 e +2 D6 extras em toda rodada, aplica +4 de calibragem fixa em todos os D20 (máx 20) e +1.0x permanente.' },
     { face: 'P8', id: 'd100_orbital_exec', name: 'EXECUÇÃO ORBITAL', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: +2.0x · +1 ESCUDO · +60% DANO & IGNORA TRAVAS DO BOSS', icon: 'target', desc: 'Arma anti-Compilador: +2.0x permanente, +1 Escudo, +60% de dano contra Chefes e ignora totalmente a Barreira do Turno 1 e as Travas de Segmento do Compilador!' }
   ];
@@ -256,11 +276,13 @@
   };
 
   function getMarathonZone(sectorNum) {
-    const s = Math.max(1, Math.min(30, Number(sectorNum) || 1));
-    for (let i = 0; i < MARATHON_ZONES.length; i++) {
-      if (s >= MARATHON_ZONES[i].min && s <= MARATHON_ZONES[i].max) return MARATHON_ZONES[i];
-    }
-    return MARATHON_ZONES[3];
+    const s = Math.max(1, Number(sectorNum || 1));
+    if (s <= 6)  return { id: 'perimeter', name: 'PERIMETER', color: '#c6ff00' };
+    if (s <= 15) return { id: 'marsh',     name: 'DIRE MARSH', color: '#f59e0b' };
+    if (s <= 24) return { id: 'outpost',   name: 'OUTPOST ORBITAL', color: '#ff2e55' };
+    if (s <= 30) return { id: 'cryo',      name: 'CRYO ARCHIVE', color: '#38bdf8' };
+    if (s <= 33) return { id: 'tycho',     name: 'NÚCLEO TYCHO', color: '#ff3b5c' };
+    return { id: 'void', name: 'THE VOID', color: '#c084fc' };
   }
 
   function getLifeOverloadInfo(livesCount) {
@@ -326,10 +348,10 @@
 
   function getSectorInfo(nextRoundNum) {
     const r = typeof nextRoundNum === 'number' ? nextRoundNum : (run.round + 1);
-    const sector = Math.min(30, Math.floor((r - 1) / SECTOR_ROUNDS) + 1);
+    const sector = Math.max(1, Math.floor((r - 1) / SECTOR_ROUNDS) + 1);
     const zone = getMarathonZone(sector);
     const sectorReduction = getSectorReduction();
-    const baseSectorCost = 1 + Math.floor((sector - 1) / 3);
+    const baseSectorCost = 1 + Math.floor((Math.min(30, sector) - 1) / 3);
     const effectiveSectorCost = Math.max(1, baseSectorCost - sectorReduction);
     const titanExtra = countCard('titan_overload');
     const rollCost = effectiveSectorCost + titanExtra;
@@ -337,7 +359,8 @@
     const excessDrain = overload.drain;
     const totalCost = rollCost + excessDrain;
     const baseWipe = sector >= 5 ? 3 : sector >= 3 ? 2 : 1;
-    const wipeMaxFace = Math.min(6, baseWipe + overload.wipeAdd);
+    const pactWipeAdd = countCard('singularity_pact');
+    const wipeMaxFace = Math.min(7, baseWipe + overload.wipeAdd + pactWipeAdd);
     const sectorPointMult = Number((1 + (sector - 1) * 0.25).toFixed(2));
     return {
       sector: sector,
@@ -366,14 +389,23 @@
   }
 
   function getTotalDicePerRoll() {
+    const infUncapped = !!(run && run.infinityChaosMode);
     const hasD100Dice = countCard('d100_dice_storm') > 0 || countCard('d100_singularity_forge') > 0;
+    const rawD20 = countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code') + countCard('d100_dice_storm') * 2 + countCard('d100_singularity_forge');
+    const rawD12 = countCard('phantom_d12') + countCard('d100_dice_storm') + countCard('d100_singularity_forge');
+    const rawD6 = countCard('mida_d6') * 2 + countCard('singularity') + countCard('d100_singularity_forge') * 2;
+    if (infUncapped) {
+      return { d20: 1 + rawD20, d12: rawD12, d6: rawD6, uncapped: true };
+    }
     const capD20 = hasD100Dice ? 7 : 5;
     const capD12 = hasD100Dice ? 3 : 2;
     const capD6 = hasD100Dice ? 6 : 4;
-    const extraD20 = Math.min(capD20, countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code') + countCard('d100_dice_storm') * 2 + countCard('d100_singularity_forge'));
-    const extraD12 = Math.min(capD12, countCard('phantom_d12') + countCard('d100_dice_storm') + countCard('d100_singularity_forge'));
-    const extraD6 = Math.min(capD6, countCard('mida_d6') * 2 + countCard('singularity') + countCard('d100_singularity_forge') * 2);
-    return { d20: 1 + extraD20, d12: extraD12, d6: extraD6 };
+    return {
+      d20: 1 + Math.min(capD20, rawD20),
+      d12: Math.min(capD12, rawD12),
+      d6: Math.min(capD6, rawD6),
+      uncapped: false
+    };
   }
 
   function formatDiceSummary(d) {
@@ -610,15 +642,71 @@
     }, 3450);
   }
 
+  function triggerBossAttackFx(fxKind, customLabel) {
+    const layer = document.getElementById('bossAttackFxLayer');
+    if (!layer) return;
+    layer.className = 'boss-attack-fx-layer active fx-' + (fxKind || 'slash');
+    layer.innerHTML = '<div class="bafx-visual"></div>' + (customLabel ? ('<div class="bafx-label">' + customLabel + '</div>') : '');
+    clearTimeout(layer._fxTimer);
+    layer._fxTimer = setTimeout(function () {
+      layer.className = 'boss-attack-fx-layer';
+      layer.innerHTML = '';
+    }, 1050);
+  }
+
+  function openVoidInfinityChoiceModal() {
+    const modal = document.getElementById('voidInfinityModal');
+    if (!modal) return;
+    run.awaitingInfinityChoice = true;
+    modal.style.display = 'flex';
+    const btnInf = document.getElementById('vimContinueInfBtn');
+    const btnEnd = document.getElementById('vimEndRunBtn');
+    if (btnInf && !btnInf._bound) {
+      btnInf._bound = true;
+      btnInf.addEventListener('click', function () {
+        modal.style.display = 'none';
+        run.awaitingInfinityChoice = false;
+        run.infinityChaosMode = true;
+        run.infinityChaosLevel = (run.infinityChaosLevel || 0) + 1;
+        run.lives += 10;
+        addShields(2);
+        if (bridge && bridge.showToast) bridge.showToast('♾ BATALHA INFINITA ATIVA! CAP DE DADOS REMOVIDO — PURO CAOS DE CHEFES!');
+        saveRun();
+        render();
+      });
+    }
+    if (btnEnd && !btnEnd._bound) {
+      btnEnd._bound = true;
+      btnEnd.addEventListener('click', function () {
+        modal.style.display = 'none';
+        run.awaitingInfinityChoice = false;
+        run.status = 'victory_durandal';
+        if (bridge && bridge.showToast) bridge.showToast('🏁 RUN ENCERRADA COM HONRA! RECORDE SALVO NO TOP 10!');
+        saveRun();
+        render();
+      });
+    }
+  }
+
   function pickSuperBossIntent(boss) {
     if (!boss) return 'attack';
-    const wipeNeeded = (boss.isDurandal && boss.phase === 2) ? 2 : 3;
+    const ph = boss.phase || 1;
+    const wipeNeeded = boss.wipeMax || ((boss.isDurandal && ph >= 2) ? 2 : 3);
     if ((boss.wipeCharge || 0) >= wipeNeeded) return 'wipe_final';
-    const pool = (boss.isDurandal && boss.phase === 2)
-      ? ['rampant_collapse', 'wipe_charge', 'dual_d20', 'parry_orbital', 'wipe_charge', 'rampant_collapse', 'wipe_charge', 'attack']
-      : (boss.isDurandal
-        ? ['dual_d20', 'wipe_charge', 'parry_orbital', 'defend', 'wipe_charge', 'attack']
-        : ['attack', 'defend', 'dual_d20', 'parry_orbital', 'wipe_charge']);
+    let pool;
+    if (boss.isVoidEntity && ph === 3) {
+      pool = ['omni_eclipse', 'rampant_collapse', 'inquisition_beam', 'void_singularity', 'parry_orbital', 'wipe_charge', 'omni_eclipse'];
+    } else if (boss.isVoidEntity && ph === 2) {
+      pool = ['void_singularity', 'rampant_collapse', 'dual_d20', 'parry_orbital', 'wipe_charge', 'void_singularity'];
+    } else if (boss.isTycho && ph === 2) {
+      pool = ['inquisition_beam', 'rampant_collapse', 'dual_d20', 'parry_orbital', 'wipe_charge', 'inquisition_beam'];
+    } else if (boss.isDurandal && ph >= 2) {
+      pool = ['rampant_collapse', 'wipe_charge', 'dual_d20', 'parry_orbital', 'wipe_charge', 'rampant_collapse', 'wipe_charge', 'attack'];
+    } else if (boss.isDurandal) {
+      pool = ['dual_d20', 'wipe_charge', 'parry_orbital', 'defend', 'wipe_charge', 'attack'];
+    } else {
+      pool = ['attack', 'defend', 'dual_d20', 'parry_orbital', 'wipe_charge'];
+    }
     let chosen = pool[Math.floor(Math.random() * pool.length)];
     if (chosen === boss.lastIntent) {
       chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
@@ -629,8 +717,11 @@
 
   function formatSuperBossIntent(intent, isDurandal) {
     if (intent === 'wipe_final') return isDurandal ? '☠ WIPE FINAL: "ESCAPE WILL MAKE ME GOD" (PARRY+ESCUDO OU D100!)' : '☠ WIPE FINAL PRONTO! QUEBRE COM D100 OU PARRY+ESCUDO!';
+    if (intent === 'omni_eclipse') return '🌑 ECLIPSE ONIPOTENTE (VULTO PRETO) — DUPLO D20 + PARRY REFLETIDO (-8 VIDAS, -1 ESCUDO & +1 WIPE)!';
+    if (intent === 'inquisition_beam') return '⚡ FEIXE INQUISITORIAL (TYCHO F2) — LASER LETAL (-6 VIDAS & -1 ESCUDO SE PERDER O DUELO)!';
+    if (intent === 'void_singularity') return '🕳 SINGULARIDADE ABISSAL (VOID F2/F3) — DUPLO D20 CÓSMICO (-7 VIDAS & +1 WIPE)!';
     if (intent === 'wipe_charge') return '⚡ CARREGANDO WIPE FINAL (+1 CARGA) — CAUSE DANO ALTO PARA INTERROMPER!';
-    if (intent === 'rampant_collapse') return '☄ COLAPSO RAMPANTE (FASE 2) — DUPLO D20 LETAL (-7 VIDAS & -1 ESCUDO SE PERDER)!';
+    if (intent === 'rampant_collapse') return '☄ COLAPSO RAMPANTE (FASE 2+) — DUPLO D20 LETAL (-7 VIDAS & -1 ESCUDO SE PERDER)!';
     if (intent === 'dual_d20') return '🎲🎲 DUPLO D20 HOSTIL — 2 DADOS VERMELHOS SIMULTÂNEOS NA ARENA!';
     if (intent === 'parry_orbital') return '🛡 PARRY ORBITAL — REFLETE DANO SE VOCÊ NÃO USAR PARRY OU REROLL!';
     if (intent === 'defend') return '🧱 BARREIRA RAMPANTE — REDUZ 50% DO DANO (QUEBRE COM CRÍTICO 18+ OU D100)!';
@@ -661,10 +752,14 @@
       blendedDps = Math.round(estTurnDmg * 0.60 + clampedRecent * 0.40);
     }
 
-    // Alvo de turnos adaptativo à build no spawn (Super Chefes S3~3.7t -> S27~5.3t; Durandal S30 ~6.8t)
-    const targetTurns = isDurandal ? 6.8 : (3.5 + (nextSec / 30) * 2.0);
-    const minFloor = isDurandal ? 12000 : Math.max(1200, nextSec * 360);
-    return Math.max(minFloor, Math.round(blendedDps * targetTurns));
+    // Escalonamento progressivo adaptativo à build + progressão da rodada (nenhum chefe morre rápido demais)
+    const chaosBoost = run.infinityChaosMode ? (1.0 + Math.max(0, nextRound - 360) * 0.008) : 1.0;
+    const roundScale = nextRound > 180 ? (1.0 + (nextRound - 180) * 0.0028) : 1.0;
+    const targetTurns = isDurandal
+      ? (6.8 + Math.min(3.5, Math.max(0, nextSec - 30) * 0.12))
+      : (4.0 + (nextSec / 30) * 2.4);
+    const minFloor = isDurandal ? Math.round(14000 * roundScale) : Math.max(1600, nextSec * 440);
+    return Math.max(minFloor, Math.round(blendedDps * targetTurns * roundScale * chaosBoost));
   }
 
   function prepareNextEncounter() {
@@ -675,36 +770,57 @@
     }
     const nextRoundPre = run.round + 1;
     const nextSec = Math.floor((nextRoundPre - 1) / SECTOR_ROUNDS) + 1;
-    const isDurandalOmegaRound = (nextRoundPre === 300) && (!run.boss);
-    const isEchoRound = (nextRoundPre >= 200 && nextRoundPre % 6 === 0 && nextRoundPre !== 300) && (!run.boss);
-    const isSuperBossRound = ((nextRoundPre % (SECTOR_ROUNDS * 3) === 0) && nextSec <= 30 && (!run.boss)) || isDurandalOmegaRound || isEchoRound;
+    const isChaosRandomBoss = !!(run.infinityChaosMode && !run.boss && (nextRoundPre % 4 === 0));
+    let chaosPick = '';
+    if (isChaosRandomBoss) {
+      const chaosPool = ['void', 'tycho', 'omega', 'durandal', 'echo', 'super'];
+      chaosPick = chaosPool[Math.floor(Math.random() * chaosPool.length)];
+    }
+    const isTychoRound = ((nextRoundPre === 198) || chaosPick === 'tycho') && (!run.boss);
+    const isVoidEntityRound = (((nextRoundPre >= 360 && nextRoundPre % 60 === 0) && !run.infinityChaosMode) || chaosPick === 'void') && (!run.boss);
+    const isDurandalOmegaRound = ((nextRoundPre === 300) || chaosPick === 'omega') && (!run.boss);
+    const isEchoRound = (((nextRoundPre >= 200 && nextRoundPre % 10 === 0 && nextRoundPre !== 300 && !isVoidEntityRound) && !run.infinityChaosMode) || chaosPick === 'echo') && (!run.boss);
+    const isChaosDurandal = (chaosPick === 'durandal') && (!run.boss);
+    const isSuperBossRound = ((nextRoundPre % (SECTOR_ROUNDS * 3) === 0) && nextSec <= 30 && (!run.boss)) || isTychoRound || isDurandalOmegaRound || isEchoRound || isVoidEntityRound || isChaosDurandal || (chaosPick === 'super' && !run.boss);
     if (isSuperBossRound) {
       const isEcho = isEchoRound;
       const isOmega = isDurandalOmegaRound;
-      const isDurandal = (nextSec === 30) || isOmega || isEcho;
+      const isTycho = isTychoRound;
+      const isVoidEntity = isVoidEntityRound;
+      const isDurandal = (nextSec === 30) || isOmega || isEcho || isTycho || isVoidEntity || isChaosDurandal;
       const baseHp = calcSuperBossHp(nextRoundPre, Math.min(30, nextSec), isDurandal);
-      const hp = isEcho ? Math.round(baseHp * 0.56) : (isOmega ? Math.round(baseHp * 1.18) : baseHp);
+      const hp = isEcho ? Math.round(baseHp * 0.56) : (isTycho ? Math.round(baseHp * 0.92) : (isVoidEntity ? Math.round(baseHp * 1.35) : (isOmega ? Math.round(baseHp * 1.18) : baseHp)));
       const sb = {
         kind: 'superboss',
         isDurandal: isDurandal,
         isEchoDurandal: isEcho,
         isDurandalOmega: isOmega,
+        isTycho: isTycho,
+        isVoidEntity: isVoidEntity,
         sector: nextSec,
-        name: isEcho ? 'ECO DE DURANDAL' : (isOmega ? 'DURANDAL // ÔMEGA RAMPANTE' : (SUPER_BOSS_NAMES[nextSec] || ('SUPER CHEFE SETOR ' + nextSec))),
-        badge: isEcho
-          ? ('ANOMALIA DE CÓDIGO // RODADA ' + nextRoundPre + ' · ECO')
-          : (isOmega
-              ? '☠ PROTOCOLO ABISMO // RODADA 300 · DURANDAL ÔMEGA'
-              : (isDurandal ? 'CHEFE FINAL // SETOR 30 · CRYO ARCHIVE' : ('SUPER CHEFE // SETOR ' + nextSec + ' · ' + getMarathonZone(Math.min(30, nextSec)).name))),
-        rule: isEcho
-          ? 'CÓPIA DE CÓDIGO VERDE · 1 FASE ÁGIL · DROP: +120 ₵ & +2 ◈ FRAGMENTOS · NÃO CONTA PARA EXTERMINADOR DE IA!'
-          : (isOmega
-              ? 'VERSÃO ULTRA AGRESSIVA (2 FASES) · +100% HP NA FASE 2 · COLAPSO -9 VIDAS · CONTA PARA EXTERMINADOR DE IA!'
-              : (isDurandal
-                  ? 'SEM LIMITE DE TURNOS · 2 FASES · VITÓRIA DESBLOQUEIA CRYO RUNNER & LIBERA O MODO INFINITO!'
-                  : 'SEM LIMITE DE TURNOS · DROP: +45 ₵ & +1 FRAGMENTO!')),
+        name: isVoidEntity ? "W'RKNCACNTER // ENTIDADE DO VOID" : (isTycho ? 'TYCHO // IA INQUISIDORA' : (isEcho ? 'ECO DE DURANDAL' : (isOmega ? 'DURANDAL // ÔMEGA RAMPANTE' : (SUPER_BOSS_NAMES[nextSec] || ('SUPER CHEFE SETOR ' + nextSec))))),
+        badge: isVoidEntity
+          ? ('👁 ENTIDADE CÓSMICA // THE VOID · RODADA ' + nextRoundPre)
+          : (isTycho
+              ? '⚔ IA INQUISIDORA // SETOR 33 · NÚCLEO TYCHO'
+              : (isEcho
+                  ? ('ANOMALIA DE CÓDIGO // RODADA ' + nextRoundPre + ' · ECO')
+                  : (isOmega
+                      ? '☠ PROTOCOLO ABISMO // RODADA 300 · DURANDAL ÔMEGA'
+                      : (isDurandal ? 'CHEFE FINAL // SETOR 30 · CRYO ARCHIVE' : ('SUPER CHEFE // SETOR ' + nextSec + ' · ' + getMarathonZone(nextSec).name))))),
+        rule: isVoidEntity
+          ? '3 FASES CÓSMICAS (F3: VULTO PRETO COM TODAS AS HABILIDADES DO JOGO!) · DROP: +1.000 ₵, +8 ◈ & [ARAUTO DO VOID]!'
+          : (isTycho
+              ? '2 FASES (F2: SOBRECARGA LETAL) · SENTENÇA DE INQUISIÇÃO · DROP: +250 ₵ & +3 ◈ · ABRE O PORTAL DO VOID!'
+              : (isEcho
+                  ? 'CÓPIA DE CÓDIGO VERDE · 1 FASE ÁGIL · DROP: +120 ₵ & +2 ◈ · NÃO CONTA PARA EXTERMINADOR DE IA!'
+                  : (isOmega
+                      ? 'VERSÃO ULTRA AGRESSIVA (2 FASES) · +100% HP NA FASE 2 · CONTA PARA EXTERMINADOR DE IA!'
+                      : (isDurandal
+                          ? '2 FASES · VITÓRIA DESBLOQUEIA CRYO RUNNER & LIBERA O NÚCLEO TYCHO / THE VOID!'
+                          : 'SEM LIMITE DE TURNOS · DROP: +45 ₵ & +1 FRAGMENTO!')))),
         phase: 1,
-        wipeMax: (isDurandal || isEcho || isOmega) ? 2 : 3,
+        wipeMax: (isDurandal || isEcho || isOmega || isVoidEntity) ? 2 : 3,
         hp: hp,
         maxHp: hp,
         wipeCharge: 0,
@@ -712,6 +828,9 @@
         lastIntent: '',
         parryArmed: false,
         rerollArmed: false,
+        armorShield: isVoidEntity ? 2 : (isTycho ? 2 : (isOmega ? 2 : 0)),
+        armorShieldMax: isVoidEntity ? 2 : (isTycho ? 2 : (isOmega ? 2 : 0)),
+        armorLabel: isVoidEntity ? 'VÉU DO HORIZONTE' : (isTycho ? 'FIREWALL INQUISITORIAL' : (isOmega ? 'ÉGIDE RAMPANTE' : '')),
         bossRerollsLeft: isOmega ? 3 : (isDurandal ? 2 : 1),
         noTurnLimit: true
       };
@@ -852,6 +971,13 @@
     if (bridge && bridge.setDynamicBgm) {
       if (!isRogue) {
         bridge.setDynamicBgm({ mode: 'ambient' });
+      } else if (activeBoss && activeBoss.hp > 0 && activeBoss.isVoidEntity) {
+        const ph = activeBoss.phase || 1;
+        const vMode = ph >= 3 ? 'wrkncacnter_p3' : (ph === 2 ? 'wrkncacnter_p2' : 'wrkncacnter_p1');
+        bridge.setDynamicBgm({ mode: vMode, wipeOverdrive: (activeBoss.wipeCharge || 0) >= (ph >= 2 ? 1 : 2) });
+      } else if (activeBoss && activeBoss.hp > 0 && activeBoss.isTycho) {
+        const ph = activeBoss.phase || 1;
+        bridge.setDynamicBgm({ mode: ph >= 2 ? 'tycho_p2' : 'tycho_p1', wipeOverdrive: (activeBoss.wipeCharge || 0) >= (ph >= 2 ? 1 : 2) });
       } else if (activeBoss && activeBoss.hp > 0 && activeBoss.isDurandal) {
         const isP2 = (activeBoss.phase === 2);
         bridge.setDynamicBgm({ mode: isP2 ? 'durandal_p2' : 'durandal', wipeOverdrive: (activeBoss.wipeCharge || 0) >= (isP2 ? 1 : 2) });
@@ -868,6 +994,42 @@
       arena.classList.toggle('boss-sentinel', !!(activeBoss && activeBoss.kind === 'sentinel'));
       arena.classList.toggle('boss-vigia', !!(activeBoss && activeBoss.kind === 'vigia'));
       arena.classList.toggle('boss-compiler', !!(activeBoss && (activeBoss.kind === 'compiler' || activeBoss.kind === 'superboss')));
+      const curSecInfo = getSectorInfo(Math.max(1, run.round || 1));
+      if (isRogue) {
+        arena.setAttribute('data-biome', curSecInfo.zone.id);
+      } else {
+        arena.removeAttribute('data-biome');
+      }
+      const biomeBadge = document.getElementById('rogueSectorBiomeBadge');
+      if (biomeBadge) {
+        biomeBadge.style.display = isRogue ? 'inline-flex' : 'none';
+        biomeBadge.textContent = 'SETOR ' + curSecInfo.sector + ' // ' + curSecInfo.zone.name;
+        biomeBadge.setAttribute('data-biome', curSecInfo.zone.id);
+      }
+      const floatBar = document.getElementById('rogueQuickFloatBar');
+      if (floatBar) {
+        const showFloat = isRogue && run.status === 'active';
+        floatBar.style.display = showFloat ? 'flex' : 'none';
+        const d100F = document.getElementById('rqfD100Btn');
+        const parryF = document.getElementById('rqfParryBtn');
+        const bloodF = document.getElementById('rqfBloodBtn');
+        if (d100F) {
+          const canD100 = (run.d100Charge || 0) > 0;
+          d100F.classList.toggle('is-ready', canD100);
+          d100F.classList.toggle('is-armed', !!run.d100Armed);
+          d100F.textContent = run.d100Armed ? '⚡ D100 ARMADO' : ('⚡ D100 (' + (run.d100Charge || 0) + ')');
+        }
+        if (parryF) {
+          const hasBoss = !!(activeBoss && activeBoss.hp > 0);
+          parryF.style.display = hasBoss ? 'inline-flex' : 'none';
+          parryF.classList.toggle('is-armed', !!(activeBoss && activeBoss.parryArmed));
+          parryF.textContent = (activeBoss && activeBoss.parryArmed) ? '🛡 PARRY OK' : '🛡 PARRY';
+        }
+        if (bloodF) {
+          bloodF.classList.toggle('is-ready', run.lives > 10);
+          bloodF.textContent = '🩸 SANGUE (' + run.lives + 'V)';
+        }
+      }
     }
     if (compOverlay) {
       const isSuper = !!(activeBoss && activeBoss.kind === 'superboss');
@@ -878,11 +1040,28 @@
       compOverlay.classList.toggle('is-superboss', isSuper);
       compOverlay.classList.toggle('is-durandal', isDur);
       const isEchoD = !!(isDur && activeBoss.isEchoDurandal);
-      compOverlay.classList.toggle('is-durandal-p2', isDurP2);
+      const isTychoB = !!(isDur && activeBoss.isTycho);
+      const isVoidB = !!(isDur && activeBoss.isVoidEntity);
+      const bossPh = activeBoss ? (activeBoss.phase || 1) : 1;
+      compOverlay.classList.toggle('is-durandal-p2', isDurP2 && !isTychoB && !isVoidB);
       compOverlay.classList.toggle('is-durandal-echo', isEchoD);
       compOverlay.classList.toggle('is-durandal-omega', !!(isDur && activeBoss.isDurandalOmega));
+      compOverlay.classList.toggle('is-tycho', isTychoB);
+      compOverlay.classList.toggle('is-tycho-p2', isTychoB && bossPh >= 2);
+      compOverlay.classList.toggle('is-void-entity', isVoidB);
+      compOverlay.classList.toggle('is-void-p2', isVoidB && bossPh === 2);
+      compOverlay.classList.toggle('is-void-p3', isVoidB && bossPh >= 3);
+      if (arena) arena.classList.toggle('void-shadow-p3-active', isVoidB && bossPh >= 3);
       const durImg = document.getElementById('rogueDurandalSpriteImg');
-      if (durImg) durImg.src = isDurP2 ? 'assets/durandal-phase2.png' : 'assets/durandal-boss.png';
+      if (durImg) {
+        if (isVoidB) {
+          durImg.src = bossPh >= 3 ? 'assets/wrkncacnter-phase3.png' : (bossPh === 2 ? 'assets/wrkncacnter-phase2.png' : 'assets/wrkncacnter-boss.png');
+        } else if (isTychoB) {
+          durImg.src = bossPh >= 2 ? 'assets/tycho-phase2.png' : 'assets/tycho-boss.png';
+        } else {
+          durImg.src = isDurP2 ? 'assets/durandal-phase2.png' : 'assets/durandal-boss.png';
+        }
+      }
       const compUnitEl = document.getElementById('rogueCompilerUnit');
       const compSvgEl = document.getElementById('rogueCompilerSvg');
       const superSvgEl = document.getElementById('rogueSuperBossSvg');
@@ -903,9 +1082,13 @@
         const segEl = document.getElementById('rogueCompilerSegTicks');
         const pct = Math.max(0, Math.min(100, Math.round((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100)));
         if (tagEl) {
-          tagEl.textContent = isDur
-            ? (isEchoD ? '🟢 ECO DE DURANDAL // CÓDIGO VERDE' : (activeBoss.isDurandalOmega ? (isDurP2 ? '☠ FASE 2 // DURANDAL ÔMEGA' : '☠ DURANDAL // ÔMEGA RAMPANTE') : (isDurP2 ? '☠ FASE 2 // DURANDAL: ASCENSÃO RAMPANTE' : 'CHEFE FINAL // DURANDAL · CRYO ARCHIVE')))
-            : (isSuper ? ('SUPER CHEFE // SETOR ' + (activeBoss.sector || '') + ' · ' + (activeBoss.name || '')) : (activeBoss.stageTag || ('ESTÁGIO ' + stNum + ' // COMPILADOR DA UESC')));
+          tagEl.textContent = isVoidB
+            ? (bossPh >= 3 ? '🌑 FASE 3 // VULTO PRETO · ENTIDADE ABSOLUTA' : (bossPh === 2 ? "👁 FASE 2 // W'RKNCACNTER: FENDA DE ANTIMATÉRIA" : "👁 FASE 1 // W'RKNCACNTER · ENTIDADE DO VOID"))
+            : (isTychoB
+                ? (bossPh >= 2 ? '⚔ FASE 2 // TYCHO: SOBRECARGA INQUISITORIAL' : '⚔ FASE 1 // TYCHO · IA INQUISIDORA')
+                : (isDur
+                    ? (isEchoD ? '🟢 ECO DE DURANDAL // CÓDIGO VERDE' : (activeBoss.isDurandalOmega ? (isDurP2 ? '☠ FASE 2 // DURANDAL ÔMEGA' : '☠ DURANDAL // ÔMEGA RAMPANTE') : (isDurP2 ? '☠ FASE 2 // DURANDAL: ASCENSÃO RAMPANTE' : 'CHEFE FINAL // DURANDAL · CRYO ARCHIVE')))
+                    : (isSuper ? ('SUPER CHEFE // SETOR ' + (activeBoss.sector || '') + ' · ' + (activeBoss.name || '')) : (activeBoss.stageTag || ('ESTÁGIO ' + stNum + ' // COMPILADOR DA UESC')))));
         }
         if (turnEl) {
           if (isSuper) {
@@ -917,6 +1100,15 @@
         }
         if (fillEl) fillEl.style.width = pct + '%';
         if (txtEl) txtEl.textContent = 'HP ' + Math.max(0, activeBoss.hp).toLocaleString('pt-BR') + ' / ' + activeBoss.maxHp.toLocaleString('pt-BR');
+        const armBar = document.getElementById('rogueBossArmorBar');
+        const armTxt = document.getElementById('rogueBossArmorTxt');
+        if (armBar) {
+          const hasArm = (activeBoss.armorShield || 0) > 0;
+          armBar.style.display = hasArm ? 'block' : 'none';
+          if (hasArm && armTxt) {
+            armTxt.textContent = (activeBoss.armorLabel || 'DEFESA') + ' ' + activeBoss.armorShield + '/' + (activeBoss.armorShieldMax || activeBoss.armorShield);
+          }
+        }
         if (segEl) {
           const segs = Math.max(1, Number(activeBoss.segments || 2));
           const broken = Number(activeBoss.segmentsBroken || 0);
@@ -1662,11 +1854,94 @@
     if (!Array.isArray(run.recentScores)) run.recentScores = [];
     run.recentScores.push(pointsGained);
     if (run.recentScores.length > 5) run.recentScores.shift();
+    // v5.0.0 Novas Cartas: Eco Binário, Protocolo Espelho, Fenda Temporal & Vampirismo de Código
+    if (countCard('mirror_protocol') > 0 && diceList.length > 1) {
+      let maxSec = 0;
+      for (let mi = 1; mi < diceList.length; mi++) if (diceList[mi].value > maxSec) maxSec = diceList[mi].value;
+      if (maxSec > 0) {
+        pointsGained += Math.round(maxSec * totalMult * sec.sectorPointMult);
+        events.push({ icon: 'swarmDice', text: 'PROTOCOLO ESPELHO: COPIOU MAIOR DADO SECUNDÁRIO (+' + maxSec + ')!', kind: 'buff' });
+      }
+    }
+    if (countCard('binary_echo') > 0 && diceList.length >= 2) {
+      const seenVals = {};
+      let dupFound = false;
+      for (let bi = 0; bi < diceList.length; bi++) {
+        if (seenVals[diceList[bi].value]) { dupFound = true; break; }
+        seenVals[diceList[bi].value] = true;
+      }
+      if (dupFound) {
+        pointsGained = Math.round(pointsGained * 2);
+        events.push({ icon: 'twinDice', text: 'ECO BINÁRIO: DADOS IGUAIS DETECTADOS — PONTOS DOBRADOS (×2)!', kind: 'good' });
+      }
+    }
+    if (countCard('temporal_rift') > 0 && Math.random() < 0.20) {
+      pointsGained = Math.round(pointsGained * 2);
+      events.push({ icon: 'mirror', text: 'FENDA TEMPORAL: ROLAGEM ECOADA DUAS VEZES (×2)!', kind: 'chaos' });
+    }
+    if (countCard('code_vampirism') > 0 && (mainVal === 19 || mainVal === 20)) {
+      run.lives += 1;
+      events.push({ icon: 'heart', text: 'VAMPIRISMO DE CÓDIGO: CRÍTICO RECUPEROU +1 VIDA!', kind: 'save' });
+    }
     if (pointsGained > (run.maxSingleRoll || 0)) run.maxSingleRoll = pointsGained;
 
     if (activeBoss && activeBoss.kind === 'superboss') {
       const intent = activeBoss.intent || 'attack';
       let dmg = Math.round(pointsGained * bossDmgScale);
+      const hasTychoFrag = countCard('tycho_fragment') > 0;
+      const hasGravAnchor = countCard('gravity_anchor') > 0;
+      if (run.reactiveBossBoost) {
+        dmg = Math.round(dmg * 1.8);
+        run.reactiveBossBoost = false;
+        events.push({ icon: 'shield', text: 'ESCUDO REATIVO DISPARADO: +80% DE DANO NO CHEFE!', kind: 'good' });
+      }
+      if (d100Active && countCard('controlled_collapse') > 0 && (activeBoss.wipeCharge || 0) > 0) {
+        activeBoss.wipeCharge = Math.max(0, (activeBoss.wipeCharge || 0) - 1);
+        events.push({ icon: 'boom', text: 'COLAPSO CONTROLADO: D100 REDUZIU -1 CARGA DE WIPE DO CHEFE!', kind: 'save' });
+      }
+      const bossPhaseNow = activeBoss.phase || 1;
+      if (activeBoss.isVoidEntity) {
+        const horizonActive = (bossPhaseNow >= 2) || (run.round % 2 === 0);
+        if (horizonActive) {
+          if (mainVal >= 2 && mainVal <= 6) {
+            dmg = Math.round(dmg * (bossPhaseNow >= 3 ? 2.0 : (bossPhaseNow === 2 ? 1.8 : 2.0)));
+            events.push({ icon: 'chaos', text: '👁 HORIZONTE DE EVENTOS: FACE BAIXA (' + mainVal + ') INVERTIDA EM CRÍTICO!', kind: 'good' });
+          } else if (mainVal >= 15 && !d100Active) {
+            const pen = bossPhaseNow === 2 ? 0.60 : 0.65;
+            dmg = Math.round(dmg * pen);
+            events.push({ icon: 'chaos', text: '👁 HORIZONTE DE EVENTOS: FACE ALTA DISTORCIDA (-' + Math.round((1 - pen) * 100) + '% DANO)!', kind: 'danger' });
+          }
+        }
+        // Fase 2+: Dreno Cósmico se não usar Parry
+        if (bossPhaseNow >= 2 && !activeBoss.parryArmed && !d100Active) {
+          const drainV = bossPhaseNow >= 3 ? 3 : 2;
+          run.lives = Math.max(0, run.lives - drainV);
+          events.push({ icon: 'chaos', text: (bossPhaseNow >= 3 ? '🌑 VULTO PRETO (DRENO ABISSAL): -' : '👁 DRENO CÓSMICO (F2): -') + drainV + ' VIDAS!', kind: 'danger' });
+        }
+        // Fase 3 (Vulto Preto): também aplica Sentença de Inquisição (Tycho) + Barreira do Turno 1 (Compilador)
+        if (bossPhaseNow >= 3) {
+          if (activeBoss.t1ShieldActive) {
+            activeBoss.t1ShieldActive = false;
+            if (!d100Active && !hasOrbitalExec) {
+              dmg = Math.round(dmg * 0.50);
+              events.push({ icon: 'shield', text: '🌑 VULTO PRETO // BARREIRA DO TURNO 1: -50% DANO RECEBIDO!', kind: 'danger' });
+            }
+          }
+          if ((run.round % 2 === 0) && !hasGravAnchor) {
+            dmg = Math.round(dmg * 0.75);
+            events.push({ icon: 'chaos', text: '🌑 VULTO PRETO // SENTENÇA DE INQUISIÇÃO: -25% DANO!', kind: 'danger' });
+          }
+        }
+      }
+      if (activeBoss.isTycho && (run.round % 2 === 0) && !hasGravAnchor) {
+        const tychoMult = bossPhaseNow >= 2 ? 0.70 : 0.80;
+        dmg = Math.round(dmg * tychoMult);
+        events.push({ icon: 'chaos', text: '⚔ SENTENÇA DE INQUISIÇÃO (TYCHO F' + bossPhaseNow + '): -' + Math.round((1 - tychoMult) * 100) + '% DANO!', kind: 'danger' });
+        if (bossPhaseNow >= 2) {
+          if (run.shields > 0) { run.shields = Math.max(0, run.shields - 1); events.push({ icon: 'chaos', text: '⚔ SOBRECARGA DE TYCHO: -1 ESCUDO CORROÍDO!', kind: 'danger' }); }
+          else { run.lives = Math.max(0, run.lives - 2); events.push({ icon: 'chaos', text: '⚔ SOBRECARGA DE TYCHO: -2 VIDAS DRENADAS!', kind: 'danger' }); }
+        }
+      }
       const isHighCrit = highCritCount > 0 || d100Active;
       const usedParry = !!activeBoss.parryArmed;
       const usedReroll = !!activeBoss.rerollArmed;
@@ -1674,16 +1949,18 @@
       activeBoss.rerollArmed = false;
 
       if (intent === 'defend') {
+        triggerBossAttackFx('shield-dome', '🧱 BARREIRA RAMPANTE');
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('defend');
-        if (isHighCrit || hasOrbitalExec) {
+        if (isHighCrit || hasOrbitalExec || hasTychoFrag) {
           events.push({ icon: 'target', text: 'BARREIRA RAMPANTE QUEBRADA POR CRÍTICO/D100!', kind: 'good' });
         } else {
           dmg = Math.round(dmg * 0.5);
           events.push({ icon: 'shield', text: activeBoss.name + ' DEFENDEU: -50% DE DANO RECEBIDO!', kind: 'chaos' });
         }
       } else if (intent === 'parry_orbital') {
+        triggerBossAttackFx('parry-ring', '🛡 PARRY ORBITAL');
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('parry_orbital');
-        if (usedParry || usedReroll || d100Active) {
+        if (usedParry || usedReroll || d100Active || hasTychoFrag) {
           dmg = Math.round(dmg * 1.4);
           events.push({ icon: 'shield', text: 'CONTRA-PARRY PERFEITO! +40% DANO NO CHEFE!', kind: 'good' });
         } else if (!hasContainmentKey || activeBoss.isDurandal) {
@@ -1694,6 +1971,7 @@
           events.push({ icon: 'chaos', text: (pierced ? 'PARRY ORBITAL PERFUROU CHAVE DE CONTENÇÃO: -' : 'PARRY ORBITAL DO CHEFE REFLETIU -') + refDmg + ' VIDAS!', kind: 'danger' });
         }
       } else if (intent === 'dual_d20') {
+        triggerBossAttackFx('lockon', '🎯 DUPLO D20 HOSTIL');
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('dual_d20');
         const er1 = Math.floor(Math.random() * 20) + 1;
         const er2 = Math.floor(Math.random() * 20) + 1;
@@ -1717,6 +1995,54 @@
           }
           events.push({ icon: 'chaos', text: 'DUPLO D20 HOSTIL [' + er1 + ' & ' + er2 + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'VENCEU: -') + dLoss + ' VIDAS' + extraWipeTxt + '!', kind: 'danger' });
         }
+      } else if (intent === 'inquisition_beam') {
+        triggerBossAttackFx('beam', '⚡ FEIXE INQUISITORIAL');
+        if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('inquisition_beam');
+        const er = Math.floor(Math.random() * 20) + 1;
+        const wonBeam = mainVal >= er || d100Active || usedParry;
+        if (bridge && bridge.spawnEnemyDie3D) bridge.spawnEnemyDie3D('durandal', er, { playerWon: wonBeam });
+        if (wonBeam) {
+          dmg = Math.round(dmg * 1.25);
+          events.push({ icon: 'target', text: '⚡ FEIXE INQUISITORIAL [' + er + '] DEFLETIDO! +25% DANO!', kind: 'good' });
+        } else {
+          run.lives = Math.max(0, run.lives - 6);
+          if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
+          events.push({ icon: 'chaos', text: '⚡ FEIXE INQUISITORIAL [' + er + '] ATINGIU: -6 VIDAS & -1 ESCUDO!', kind: 'danger' });
+        }
+      } else if (intent === 'void_singularity') {
+        triggerBossAttackFx('singularity', '🕳 SINGULARIDADE ABISSAL');
+        if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('void_singularity');
+        const er1 = Math.floor(Math.random() * 20) + 1;
+        const er2 = Math.floor(Math.random() * 20) + 1;
+        const wonSing = mainVal >= Math.max(er1, er2) || d100Active || usedParry;
+        if (bridge && bridge.spawnDualEnemyDice3D) bridge.spawnDualEnemyDice3D('durandal', er1, er2, { playerWon: wonSing });
+        if (wonSing) {
+          dmg = Math.round(dmg * 1.25);
+          events.push({ icon: 'target', text: '🕳 SINGULARIDADE ABISSAL [' + er1 + ' & ' + er2 + '] RESISTIDA! +25% DANO!', kind: 'good' });
+        } else {
+          run.lives = Math.max(0, run.lives - 7);
+          const wMax = activeBoss.wipeMax || 2;
+          activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
+          events.push({ icon: 'chaos', text: '🕳 SINGULARIDADE ABISSAL [' + er1 + ' & ' + er2 + '] SUGOU -7 VIDAS & +1 WIPE (' + activeBoss.wipeCharge + '/' + wMax + ')!', kind: 'danger' });
+        }
+      } else if (intent === 'omni_eclipse') {
+        triggerBossAttackFx('eclipse', '🌑 ECLIPSE ONIPOTENTE');
+        if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('void_singularity');
+        triggerRampantCollapseOverlay();
+        const er1 = Math.floor(Math.random() * 20) + 1;
+        const er2 = Math.floor(Math.random() * 20) + 1;
+        const wonOmni = mainVal >= Math.max(er1, er2) || d100Active || (usedParry && usedReroll);
+        if (bridge && bridge.spawnDualEnemyDice3D) bridge.spawnDualEnemyDice3D('durandal', er1, er2, { playerWon: wonOmni });
+        if (wonOmni) {
+          dmg = Math.round(dmg * 1.20);
+          events.push({ icon: 'target', text: '🌑 ECLIPSE ONIPOTENTE [' + er1 + ' & ' + er2 + '] BLOQUEADO! CONTRA-ATAQUE +20%!', kind: 'good' });
+        } else {
+          run.lives = Math.max(0, run.lives - 8);
+          if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
+          const wMax = activeBoss.wipeMax || 2;
+          activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
+          events.push({ icon: 'chaos', text: '🌑 ECLIPSE ONIPOTENTE [' + er1 + ' & ' + er2 + '] DEVASTOU: -8 VIDAS, -1 ESCUDO & +1 WIPE (' + activeBoss.wipeCharge + '/' + wMax + ')!', kind: 'danger' });
+        }
       } else if (intent === 'rampant_collapse') {
         triggerRampantCollapseOverlay();
         const er1 = Math.floor(Math.random() * 20) + 1;
@@ -1737,6 +2063,7 @@
           events.push({ icon: 'chaos', text: '☄ COLAPSO RAMPANTE [' + er1 + ' & ' + er2 + '] ' + (hasContainmentKey ? 'DESTRUIU A CHAVE DE CONTENÇÃO: ' : 'ACERTOU: ') + '-7 VIDAS, -1 ESCUDO & +1 WIPE (' + activeBoss.wipeCharge + '/' + wMax + ')!', kind: 'danger' });
         }
       } else if (intent === 'wipe_charge') {
+        triggerBossAttackFx('wipe-charge', '⚡ SOBRECARGA DE WIPE');
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('wipe_charge');
         const canBreakWipe = activeBoss.isDurandal ? (mainVal === 20 || d100Active) : (isHighCrit || dmg >= Math.round(activeBoss.maxHp * 0.28));
         if (canBreakWipe) {
@@ -1764,6 +2091,7 @@
           events.push({ icon: 'chaos', text: '☠ WIPE FINAL: "ESCAPE WILL MAKE ME GOD" — SHELL ANIQUILADO!', kind: 'danger' });
         }
       } else {
+        triggerBossAttackFx('slash', '⚔ CORTE ENERGÉTICO');
         if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('attack');
         const er = Math.floor(Math.random() * 20) + 1;
         const wonAtk = mainVal >= er || d100Active || usedParry;
@@ -1780,28 +2108,122 @@
       }
 
       if (!compilerAnnihilated) {
-        // Limitador anti-1-hit adaptativo (garante mínimo de rodadas mesmo com build/D100 extremo)
-        const capPct = activeBoss.isDurandal
-          ? (d100Active ? 0.42 : 0.32)
-          : ((d100Active || hasOrbitalExec) ? 0.48 : 0.38);
+        // Limitador anti-1-hit adaptativo (Vulto Preto F3 tem blindagem suprema de 20%/28% por turno)
+        const isVoidP3 = !!(activeBoss.isVoidEntity && (activeBoss.phase || 1) >= 3);
+        const capPct = isVoidP3
+          ? (d100Active ? 0.28 : 0.20)
+          : (activeBoss.isDurandal
+              ? (d100Active ? 0.42 : 0.32)
+              : ((d100Active || hasOrbitalExec) ? 0.48 : 0.38));
         const turnDmgCap = Math.max(1, Math.round(activeBoss.maxHp * capPct));
         if (dmg > turnDmgCap) {
           dmg = turnDmgCap;
-          events.push({ icon: 'shield', text: '🛡 BLINDAGEM DE FASE: DANO LIMITADO A ' + Math.round(capPct * 100) + '% DO HP NESTE TURNO!', kind: 'buff' });
+          events.push({ icon: 'shield', text: (isVoidP3 ? '🌑 BLINDAGEM ABISSAL (VULTO PRETO): DANO LIMITADO A ' : '🛡 BLINDAGEM DE FASE: DANO LIMITADO A ') + Math.round(capPct * 100) + '% DO HP NESTE TURNO!', kind: 'buff' });
         }
-        activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
-        events.push({ icon: 'boom', text: 'DANO EM ' + activeBoss.name + ': -' + dmg.toLocaleString('pt-BR') + ' HP!', kind: 'good' });
+        if ((activeBoss.armorShield || 0) > 0) {
+          let breakAmt = 0;
+          if (d100Active) {
+            breakAmt = activeBoss.isVoidEntity ? 2 : activeBoss.armorShield;
+          } else if (activeBoss.isVoidEntity && ((mainVal >= 2 && mainVal <= 6) || mainVal >= 19)) {
+            breakAmt = 1;
+          } else if (activeBoss.isTycho && (mainVal >= 17 || usedParry || hasGravAnchor)) {
+            breakAmt = 1;
+          } else if (activeBoss.isDurandalOmega && (mainVal >= 18 || usedParry)) {
+            breakAmt = 1;
+          }
+          if (breakAmt > 0) {
+            activeBoss.armorShield = Math.max(0, activeBoss.armorShield - breakAmt);
+            if (activeBoss.armorShield <= 0) {
+              triggerBossAttackFx('armor-break', '💥 DEFESA QUEBRADA!');
+              events.push({ icon: 'target', text: '💥 ' + (activeBoss.armorLabel || 'DEFESA') + ' QUEBRADA! ' + activeBoss.name + ' AGORA ESTÁ VULNERÁVEL!', kind: 'good' });
+            } else {
+              triggerBossAttackFx('armor-block', '🛡 DEFESA ' + activeBoss.armorShield + '/' + (activeBoss.armorShieldMax || activeBoss.armorShield));
+              events.push({ icon: 'shield', text: '🛡 ' + (activeBoss.armorLabel || 'DEFESA') + ' RACHADA (-' + breakAmt + '): RESTAM ' + activeBoss.armorShield + ' CARGAS — 0 DANO DE HP!', kind: 'buff' });
+            }
+          } else {
+            triggerBossAttackFx('armor-block', '🛡 IMUNE (0 DANO!)');
+            events.push({ icon: 'shield', text: '🛡 IMUNE (' + (activeBoss.armorLabel || 'DEFESA') + ' ' + activeBoss.armorShield + '/' + (activeBoss.armorShieldMax || activeBoss.armorShield) + '): 0 DANO! QUEBRE COM CRÍTICO/PARRY/D100!', kind: 'danger' });
+          }
+        } else {
+          activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+          events.push({ icon: 'boom', text: 'DANO EM ' + activeBoss.name + ': -' + dmg.toLocaleString('pt-BR') + ' HP!', kind: 'good' });
+        }
+        // Fase 3 Vulto Preto: Regeneração Abissal (+6% HP) se não houver Crítico 18+ ou D100
+        if (isVoidP3 && activeBoss.hp > 0 && !isHighCrit && !d100Active) {
+          const regen = Math.max(1, Math.round(activeBoss.maxHp * 0.06));
+          activeBoss.hp = Math.min(activeBoss.maxHp, activeBoss.hp + regen);
+          events.push({ icon: 'chaos', text: '🌑 VULTO PRETO REGENEROU +' + regen.toLocaleString('pt-BR') + ' HP (+6% — USE CRÍTICO 18+ OU D100 PARA IMPEDIR)!', kind: 'danger' });
+        }
         if (activeBoss.hp <= 0) {
-          if (activeBoss.isDurandal && !activeBoss.isEchoDurandal && (activeBoss.phase || 1) === 1) {
+          const curPh = activeBoss.phase || 1;
+          if (activeBoss.isVoidEntity && curPh === 1) {
+            activeBoss.phase = 2;
+            activeBoss.maxHp = Math.round(activeBoss.maxHp * 1.55);
+            activeBoss.hp = activeBoss.maxHp;
+            activeBoss.wipeCharge = 1;
+            activeBoss.wipeMax = 2;
+            activeBoss.name = "W'RKNCACNTER // FENDA DE ANTIMATÉRIA";
+            activeBoss.badge = '👁 FASE 2/3 // FENDA DE ANTIMATÉRIA · THE VOID';
+            activeBoss.rule = 'FASE 2 DESPERTA (+55% HP) · HORIZONTE ATIVO TODO TURNO + DRENO CÓSMICO (-2V) + SINGULARIDADE ABISSAL!';
+            activeBoss.armorShield = 3; activeBoss.armorShieldMax = 3; activeBoss.intent = 'void_singularity';
+            run.lives += 10;
+            addShields(1);
+            events.push({ icon: 'heart', text: "💚 FASE 1 DE W'RKNCACNTER SUPERADA: +10 VIDAS & +1 ESCUDO!", kind: 'save' });
+            events.push({ icon: 'chaos', text: "👁 W'RKNCACNTER RASGOU A FASE 2 (FENDA DE ANTIMATÉRIA): TRILHA & ATAQUES AMPLIFICADOS!", kind: 'danger' });
+            if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('phase2_awaken');
+            if (bridge && bridge.showToast) bridge.showToast("👁 W'RKNCACNTER FASE 2/3: FENDA DE ANTIMATÉRIA!");
+            const compOv = document.getElementById('rogueCompilerOverlay');
+            if (compOv) { compOv.classList.remove('phase2-awakening'); void compOv.offsetWidth; compOv.classList.add('phase2-awakening'); setTimeout(function () { compOv.classList.remove('phase2-awakening'); }, 1500); }
+            syncArenaBossVisuals();
+          } else if (activeBoss.isVoidEntity && curPh === 2) {
+            activeBoss.phase = 3;
+            activeBoss.maxHp = Math.round(activeBoss.maxHp * 1.95);
+            activeBoss.hp = activeBoss.maxHp;
+            activeBoss.wipeCharge = 1;
+            activeBoss.wipeMax = 2;
+            activeBoss.t1ShieldActive = true; activeBoss.armorShield = 4; activeBoss.armorShieldMax = 4;
+            activeBoss.name = "W'RKNCACNTER // VULTO PRETO";
+            activeBoss.badge = '🌑 FASE FINAL 3/3 // VULTO PRETO · COLAPSO ABSOLUTO';
+            activeBoss.rule = 'TODAS AS HABILIDADES DO JOGO ATIVAS: CAP 20%/TURNO · REGEN +6% · INQUISIÇÃO · HORIZONTE · ECLIPSE (-8V/-1ESC/+1WIPE)!';
+            activeBoss.intent = 'omni_eclipse';
+            run.lives += 12;
+            addShields(2);
+            events.push({ icon: 'heart', text: '💚 FASE 2 SUPERADA: +12 VIDAS & +2 ESCUDOS PARA ENFRENTAR O VULTO PRETO!', kind: 'save' });
+            events.push({ icon: 'chaos', text: '🌑 FASE 3 DESPERTA — O VULTO PRETO ASSUMIU TODAS AS HABILIDADES DO JOGO! BOA SORTE, RUNNER!', kind: 'danger' });
+            if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('phase3_void_awaken');
+            if (bridge && bridge.showToast) bridge.showToast('🌑 FASE 3/3: VULTO PRETO DESPERTOU COM TODAS AS HABILIDADES!');
+            const compOv = document.getElementById('rogueCompilerOverlay');
+            if (compOv) { compOv.classList.remove('phase3-void-awakening'); void compOv.offsetWidth; compOv.classList.add('phase3-void-awakening'); setTimeout(function () { compOv.classList.remove('phase3-void-awakening'); }, 1800); }
+            syncArenaBossVisuals();
+          } else if (activeBoss.isTycho && curPh === 1) {
+            activeBoss.phase = 2;
+            activeBoss.maxHp = Math.round(activeBoss.maxHp * 1.65);
+            activeBoss.hp = activeBoss.maxHp;
+            activeBoss.wipeCharge = 1;
+            activeBoss.wipeMax = 2;
+            activeBoss.name = 'TYCHO // INQUISIDOR EM SOBRECARGA';
+            activeBoss.badge = '⚔ FASE 2/2 // TYCHO · SOBRECARGA INQUISITORIAL';
+            activeBoss.rule = 'FASE 2 DESPERTA (+65% HP) · SENTENÇA -30% + CORROSÃO DE ESCUDO + FEIXE INQUISITORIAL (-6V/-1ESC)!';
+            activeBoss.armorShield = 3; activeBoss.armorShieldMax = 3; activeBoss.intent = 'inquisition_beam';
+            run.lives += 8;
+            addShields(1);
+            events.push({ icon: 'heart', text: '💚 FASE 1 DE TYCHO QUEBRADA: +8 VIDAS & +1 ESCUDO!', kind: 'save' });
+            events.push({ icon: 'chaos', text: '🔥 TYCHO ENTROU EM SOBRECARGA (FASE 2): LÂMINAS DE PLASMA & FEIXE INQUISITORIAL ATIVOS!', kind: 'danger' });
+            if (bridge && bridge.playDurandalSfx) bridge.playDurandalSfx('phase2_awaken');
+            if (bridge && bridge.showToast) bridge.showToast('🔥 TYCHO FASE 2/2: SOBRECARGA INQUISITORIAL!');
+            const compOv = document.getElementById('rogueCompilerOverlay');
+            if (compOv) { compOv.classList.remove('phase2-awakening'); void compOv.offsetWidth; compOv.classList.add('phase2-awakening'); setTimeout(function () { compOv.classList.remove('phase2-awakening'); }, 1500); }
+            syncArenaBossVisuals();
+          } else if (activeBoss.isDurandal && !activeBoss.isEchoDurandal && !activeBoss.isTycho && !activeBoss.isVoidEntity && curPh === 1) {
             activeBoss.phase = 2;
             activeBoss.maxHp = Math.round(activeBoss.maxHp * (activeBoss.isDurandalOmega ? 2.0 : 1.85));
             activeBoss.hp = activeBoss.maxHp;
             activeBoss.wipeCharge = 1;
             activeBoss.wipeMax = 2;
-            activeBoss.name = 'DURANDAL // ASCENSÃO RAMPANTE';
+            activeBoss.name = activeBoss.isDurandalOmega ? 'DURANDAL ÔMEGA // FASE 2' : 'DURANDAL // ASCENSÃO RAMPANTE';
             activeBoss.badge = 'CHEFE FINAL // FASE 2 · ASCENSÃO RAMPANTE';
-            activeBoss.rule = 'FASE 2 DESPERTA (+45% HP) · COLAPSO RAMPANTE (-7V), ATAQUES AMPLIFICADOS E WIPE EM 2 CARGAS (0/2→2/2)!';
-            activeBoss.intent = 'rampant_collapse';
+            activeBoss.rule = 'FASE 2 DESPERTA (+85% HP) · COLAPSO RAMPANTE (-7V), ATAQUES AMPLIFICADOS E WIPE EM 2 CARGAS (0/2→2/2)!';
+            if (activeBoss.isDurandalOmega) { activeBoss.armorShield = 2; activeBoss.armorShieldMax = 2; } activeBoss.intent = 'rampant_collapse';
             run.lives += 10;
             addShields(1);
             events.push({ icon: 'heart', text: '💚 FASE 1 DE DURANDAL DERROTADA: +10 VIDAS & +1 ESCUDO RESTAURADOS!', kind: 'save' });
@@ -1825,7 +2247,24 @@
           run.boss = null;
           if (bridge && bridge.playBossWin) bridge.playBossWin();
           if (wasDurandal) {
-            if (activeBoss.isEchoDurandal) {
+            if (activeBoss.isVoidEntity) {
+              run.voidEntityKillsRun = (run.voidEntityKillsRun || 0) + 1;
+              economyState.voidEntityKills = (economyState.voidEntityKills || 0) + 1;
+              if (economyState.unlockedTitles.indexOf('ArautoVoid') === -1) economyState.unlockedTitles.push('ArautoVoid');
+              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 50 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
+              saveEconomyLocal();
+              events.push({ icon: 'crown', text: '👁 W\'RKNCACNTER BANIDO! +1.000 ₵ · +8 ◈ · TÍTULO [ARAUTO DO VOID] DESBLOQUEADO!', kind: 'good' });
+              if (bridge && bridge.showToast) bridge.showToast('👁 ENTIDADE DO VOID DERROTADA! TÍTULO ARAUTO DO VOID!');
+              const tcVoid = Object.values(run.cards || {}).reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+              submitScoreIfRecord(Math.max(1, run.score || 1), Math.max(360, run.round || 360), tcVoid, false, true);
+            } else if (activeBoss.isTycho) {
+              run.tychoKillsRun = (run.tychoKillsRun || 0) + 1;
+              economyState.tychoKills = (economyState.tychoKills || 0) + 1;
+              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 50 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
+              saveEconomyLocal();
+              events.push({ icon: 'crown', text: '⚔ TYCHO DESTRUÍDO! +250 ₵ · +3 ◈ · PORTAL PARA THE VOID ABERTO!', kind: 'good' });
+              if (bridge && bridge.showToast) bridge.showToast('⚔ TYCHO DERROTADO! BEM-VINDO AO VOID (200+)!');
+            } else if (activeBoss.isEchoDurandal) {
               run.echoDurandalKillsRun = (run.echoDurandalKillsRun || 0) + 1;
               events.push({ icon: 'crown', text: '🟢 ECO DE DURANDAL DISSOLVIDO! +120 ₵ CRÉDITOS · +2 ◈ FRAGMENTOS · +D100!', kind: 'good' });
               if (bridge && bridge.showToast) bridge.showToast('🟢 ECO DE DURANDAL ELIMINADO! +120 ₵ & +2 ◈!');
@@ -2193,6 +2632,8 @@
     } else if (cardId === 'd100_immortal') {
       run.lives += 6;
       run.emergencyCharges += 2;
+    } else if (cardId === 'singularity_pact') {
+      run.mult = Number((run.mult + 3.0).toFixed(2));
     } else if (cardId === 'd100_singularity_forge') {
       run.mult = Number((run.mult + 1.0).toFixed(2));
     } else if (cardId === 'd100_orbital_exec') {
@@ -2535,6 +2976,8 @@
       durandalDefeated: !!run.durandalDefeated,
       realDurandalKillsRun: Number(run.realDurandalKillsRun || 0),
       echoDurandalKillsRun: Number(run.echoDurandalKillsRun || 0),
+      tychoKillsRun: Number(run.tychoKillsRun || 0),
+      voidEntityKillsRun: Number(run.voidEntityKillsRun || 0),
       usedShopShield: !!run.usedShopShield,
       maxSingleRoll: Number(run.maxSingleRoll || 0),
       cards: cardsClean,
@@ -2632,7 +3075,10 @@
         renderShopUI();
         renderProfileUI(false);
       }
-      if (res.data.worldFirstClaimed || (res.data.rewards && res.data.rewards.claimedWorldFirst)) {
+      if (res.data.voidWorldFirstClaimed) {
+        if (bridge && bridge.showToast) bridge.showToast('🌑 WORLD FIRST! VOCÊ CONQUISTOU O TÍTULO ÚNICO PRIMOGÊNITO DO VOID!');
+        if (bridge && bridge.refreshWorldFirstBanner) bridge.refreshWorldFirstBanner();
+      } else if (res.data.worldFirstClaimed || (res.data.rewards && res.data.rewards.claimedWorldFirst)) {
         if (bridge && bridge.showToast) bridge.showToast('👑 WORLD FIRST! VOCÊ CONQUISTOU O TÍTULO ÚNICO //:DEICIDA!');
         if (bridge && bridge.refreshWorldFirstBanner) bridge.refreshWorldFirstBanner();
       } else if (res.data.rewards && res.data.rewards.credits > 0 && bridge && bridge.showToast) {
@@ -2709,7 +3155,7 @@
     { id: 'cons_d100_ready',   cat: 'CONSUMÍVEL',  name: 'RECARGA D100 FULL',   desc: 'Começa a próxima run com 1 D100 já carregado.',       credits: 1100, fragments: 1, maxOwn: 3 }
   ];
 
-  let economyState = { credits: 0, fragments: 0, owned: {}, unlockedTitles: [], equippedTitle: '', equippedSkin: '', durandalKills: 0, echoDurandalKills: 0, maxRunScore: 0, maxRunRound: 0 };
+  let economyState = { credits: 0, fragments: 0, owned: {}, unlockedTitles: [], equippedTitle: '', equippedSkin: '', durandalKills: 0, echoDurandalKills: 0, tychoKills: 0, voidEntityKills: 0, maxRunScore: 0, maxRunRound: 0 };
 
   function loadEconomyLocal() {
     try {
@@ -2730,6 +3176,9 @@
       economyState.unlockedTitles.push('CryoRunner');
     }
     economyState.durandalKills = (economyState.durandalKills || 0) + 1;
+    if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 50 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) {
+      economyState.unlockedTitles.push('InfinitoMaisUm');
+    }
     saveEconomyLocal();
     renderShopUI();
   }
@@ -2832,6 +3281,33 @@
       rarity: 'ÉPICO · DESAFIO TÁTICO',
       desc: 'Chegue ao Setor 25 (Rodada 150) sem comprar escudo na loja.',
       progress: function (ec) { return (ec.unlockedTitles || []).indexOf('SangueFrio') !== -1 ? 'Concluído!' : 'Melhor rodada: ' + (ec.maxRunRound || 0) + ' / 150'; }
+    },
+    {
+      id: 'ArautoVoid',
+      label: 'ARAUTO DO VOID',
+      badgeHtml: '<span class="title-badge-void">ARAUTO DO VOID</span>',
+      rarity: 'MÍTICO · ENTIDADE DO VOID (ROD. 360+)',
+      desc: 'Derrote W\'rkncacnter, a Entidade Sombria que habita a infinidade do VOID.',
+      progress: function (ec) { return 'Entidades do VOID derrotadas: ' + (ec.voidEntityKills || 0) + ' / 1'; }
+    },
+    {
+      id: 'PrimogenitoVoid',
+      label: 'PRIMOGÊNITO DO VOID',
+      badgeHtml: '<span class="title-badge-primogenito">PRIMOGÊNITO DO VOID</span>',
+      rarity: 'WORLD FIRST · ÚNICO NO SERVIDOR (1 JOGADOR)',
+      desc: "Conquistado exclusivamente pelo primeiro Runner do servidor a derrotar W'rkncacnter no VOID.",
+      progress: function (ec) { return (ec.unlockedTitles || []).indexOf('PrimogenitoVoid') !== -1 ? 'Conquistado! (World First)' : 'Vaga única no servidor!'; }
+    },
+    {
+      id: 'InfinitoMaisUm',
+      label: 'INFINITO +1',
+      badgeHtml: '<span class="title-badge-infinito">INFINITO +1</span>',
+      rarity: 'LENDA DO INFINITO · 50 CHEFES SUPREMOS',
+      desc: "Ouse entrar no infinito e derrote 50 chefes supremos (Durandal, Tycho ou W'rkncacnter).",
+      progress: function (ec) {
+        const tot = (ec.durandalKills || 0) + (ec.tychoKills || 0) + (ec.voidEntityKills || 0);
+        return 'Chefes supremos (Durandal/Tycho/VOID): ' + Math.min(50, tot) + ' / 50';
+      }
     }
   ];
 
@@ -2919,7 +3395,8 @@
     grid.innerHTML = ALL_TITLES_CATALOG.map(function (t) {
       const has = unlocked.indexOf(t.id) !== -1;
       const isEq = has && equipped === t.id;
-      const cls = 'profile-title-card' + (has ? ' is-unlocked' : ' is-locked') + (isEq ? ' is-equipped' : '') + (t.isWorldFirst ? ' is-worldfirst' : '');
+      const isVoidWfCard = (t.id === 'PrimogenitoVoid');
+      const cls = 'profile-title-card' + (has ? ' is-unlocked' : ' is-locked') + (isEq ? ' is-equipped' : '') + ((t.isWorldFirst || isVoidWfCard) ? ' is-worldfirst' : '');
       let statusTxt = isEq ? '★ EQUIPADO' : (has ? '✓ DESBLOQUEADO' : '🔒 BLOQUEADO');
       let wfNote = '';
       if (t.isWorldFirst) {
@@ -2929,6 +3406,15 @@
           if (!has) statusTxt = '🔒 CONQUISTADO POR @' + safeW;
         } else {
           wfNote = '<div class="ptc-wf-holder">⚡ Vaga única aberta — o 1º jogador a derrotar Durandal leva este título!</div>';
+        }
+      } else if (isVoidWfCard) {
+        const vwf = wf && wf.voidWorldFirst;
+        if (vwf && vwf.claimed && vwf.winner && vwf.winner.nick) {
+          const safeVW = String(vwf.winner.nick).replace(/[<>&"]/g, '');
+          wfNote = '<div class="ptc-wf-holder">🌑 Conquistado permanentemente por <b>@' + safeVW + '</b></div>';
+          if (!has) statusTxt = '🔒 CONQUISTADO POR @' + safeVW;
+        } else {
+          wfNote = '<div class="ptc-wf-holder">👁 Vaga única aberta — o 1º jogador a derrotar o W\'rkncacnter (Fase 3) leva este título!</div>';
         }
       }
       const btnHtml = has
@@ -3122,6 +3608,9 @@
     if (titleId === 'ArquitetoCaos') return '<span class="title-badge-chaos">ARQUITETO DO CAOS</span>';
     if (titleId === 'AlemAbismo') return '<span class="title-badge-abyss">ALÉM DO ABISMO</span>';
     if (titleId === 'SangueFrio') return '<span class="title-badge-cold">SANGUE FRIO</span>';
+    if (titleId === 'ArautoVoid') return '<span class="title-badge-void">ARAUTO DO VOID</span>';
+    if (titleId === 'PrimogenitoVoid') return '<span class="title-badge-primogenito">PRIMOGÊNITO DO VOID</span>';
+    if (titleId === 'InfinitoMaisUm') return '<span class="title-badge-infinito">INFINITO +1</span>';
     return '';
   }
 
@@ -3629,6 +4118,29 @@
         render();
       });
     }
+    const rqfD100 = document.getElementById('rqfD100Btn');
+    const rqfParry = document.getElementById('rqfParryBtn');
+    const rqfBlood = document.getElementById('rqfBloodBtn');
+    if (rqfD100) rqfD100.addEventListener('click', function () {
+      if (run.status !== 'active' || (run.d100Charge || 0) <= 0) {
+        if (bridge && bridge.showToast) bridge.showToast('Sem carga de D100! Derrote chefes para carregar.');
+        return;
+      }
+      run.d100Armed = !run.d100Armed;
+      saveRun(); render();
+      if (run.d100Armed && bridge && bridge.transformToD100) bridge.transformToD100();
+    });
+    if (rqfParry) rqfParry.addEventListener('click', function () {
+      if (run.boss && run.boss.hp > 0) {
+        run.boss.parryArmed = !run.boss.parryArmed;
+        if (bridge && bridge.showToast) bridge.showToast(run.boss.parryArmed ? '🛡 PARRY ARMADO PARA ESTE TURNO!' : 'Parry desarmado.');
+        saveRun(); render();
+      }
+    });
+    if (rqfBlood) rqfBlood.addEventListener('click', function () {
+      const bt = document.getElementById('rogueBloodTerminal');
+      if (bt) bt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
     const d100ActBtn = document.getElementById('d100ActivateBtn');
     if (d100ActBtn) {
       d100ActBtn.addEventListener('click', function () {

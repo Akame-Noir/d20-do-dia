@@ -1,4 +1,4 @@
-const CACHE_NAME = 'd20-uesc-v4.6.0';
+const CACHE_NAME = 'd20-uesc-v5.2.2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -9,7 +9,12 @@ const PRECACHE_URLS = [
   '/js/03-app.js',
   '/js/04-roguelike.js',
   '/assets/durandal-boss.png',
-  '/assets/durandal-phase2.png'
+  '/assets/durandal-phase2.png',
+  '/assets/tycho-boss.png',
+  '/assets/tycho-phase2.png',
+  '/assets/wrkncacnter-boss.png',
+  '/assets/wrkncacnter-phase2.png',
+  '/assets/wrkncacnter-phase3.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -171,7 +171,7 @@ function sanitizeEconomy(raw) {
     const qty = Math.max(0, Math.min(SHOP_CATALOG[k].maxOwn, Math.floor(Number(owned[k] || 0))));
     if (qty > 0) cleanOwned[k] = qty;
   }
-  const ALLOWED_TITLES = ['CryoRunner', '//:DEICIDA', 'ExterminadorIA', 'ArquitetoCaos', 'AlemAbismo', 'SangueFrio'];
+  const ALLOWED_TITLES = ['CryoRunner', '//:DEICIDA', 'ExterminadorIA', 'ArquitetoCaos', 'AlemAbismo', 'SangueFrio', 'ArautoVoid', 'PrimogenitoVoid', 'InfinitoMaisUm'];
   const unlockedTitles = Array.isArray(obj.unlockedTitles)
     ? obj.unlockedTitles.filter((t) => ALLOWED_TITLES.includes(t))
     : [];
@@ -188,6 +188,8 @@ function sanitizeEconomy(raw) {
     equippedSkin,
     durandalKills: Math.max(0, Math.floor(Number(obj.durandalKills || 0))),
     echoDurandalKills: Math.max(0, Math.floor(Number(obj.echoDurandalKills || 0))),
+    tychoKills: Math.max(0, Math.floor(Number(obj.tychoKills || 0))),
+    voidEntityKills: Math.max(0, Math.floor(Number(obj.voidEntityKills || 0))),
     maxRunScore: Math.max(0, Math.floor(Number(obj.maxRunScore || 0))),
     maxRunRound: Math.max(0, Math.floor(Number(obj.maxRunRound || 0)))
   };
@@ -213,10 +215,17 @@ function applyTitleUnlocks(ec, score, round, usedShopShield) {
   if (round >= 150 && usedShopShield === false && !ec.unlockedTitles.includes('SangueFrio')) {
     ec.unlockedTitles.push('SangueFrio'); changed = true;
   }
+  if ((ec.voidEntityKills || 0) >= 1 && !ec.unlockedTitles.includes('ArautoVoid')) {
+    ec.unlockedTitles.push('ArautoVoid'); changed = true;
+  }
+  const supremeBossKills = (ec.durandalKills || 0) + (ec.tychoKills || 0) + (ec.voidEntityKills || 0);
+  if (supremeBossKills >= 50 && !ec.unlockedTitles.includes('InfinitoMaisUm')) {
+    ec.unlockedTitles.push('InfinitoMaisUm'); changed = true;
+  }
   return changed;
 }
 
-function calcBalancedRunRewards(score, round, superBosses, realDurandalKills, echoDurandalKills, creditBoostLv) {
+function calcBalancedRunRewards(score, round, superBosses, realDurandalKills, echoDurandalKills, creditBoostLv, tychoKillsRun, voidKillsRun) {
   const sector = Math.max(1, Math.floor(Math.max(0, round - 1) / 6) + 1);
   const sb = Math.max(0, Math.min(40, Math.floor(Number(superBosses || 0))));
   const dReal = Math.max(0, Math.min(10, Math.floor(Number(realDurandalKills || 0))));
@@ -229,10 +238,12 @@ function calcBalancedRunRewards(score, round, superBosses, realDurandalKills, ec
   else if (score >= 5000000) scoreBonus = 95;
   else if (score >= 500000) scoreBonus = 55;
   else if (score >= 50000) scoreBonus = 25;
-  const baseCredits = (round > 0 ? sector * 20 : 0) + (sb * 45) + scoreBonus + (dReal * 400) + (dEcho * 120);
+  const tK = Math.max(0, Math.min(10, Math.floor(Number(tychoKillsRun || 0))));
+  const vK = Math.max(0, Math.min(10, Math.floor(Number(voidKillsRun || 0))));
+  const baseCredits = (round > 0 ? sector * 20 : 0) + (sb * 45) + scoreBonus + (dReal * 400) + (dEcho * 120) + (tK * 250) + (vK * 1000);
   const boostMult = 1 + (Math.max(0, Math.min(3, Math.floor(Number(creditBoostLv || 0)))) * 0.20);
   const credits = Math.round(baseCredits * boostMult);
-  const fragments = sb + (dReal * 3) + (dEcho * 2);
+  const fragments = sb + (dReal * 3) + (dEcho * 2) + (tK * 3) + (vK * 8);
   return { credits, fragments, unlockedCryoRunner: dReal > 0, realDurandalKills: dReal, echoDurandalKills: dEcho };
 }
 
@@ -898,6 +909,9 @@ async function handleApi(request, env, url) {
     const row = await env.DB.prepare(
       "SELECT claim_key, title, nick, claimed_at, score, round FROM world_first_claims WHERE claim_key = 'durandal_first_kill' LIMIT 1"
     ).first();
+    const voidRow = await env.DB.prepare(
+      "SELECT claim_key, title, nick, claimed_at, score, round FROM world_first_claims WHERE claim_key = 'void_entity_first_kill' LIMIT 1"
+    ).first();
     return jsonRes({
       ok: true,
       claimKey: 'durandal_first_kill',
@@ -908,7 +922,18 @@ async function handleApi(request, env, url) {
         claimedAt: Number(row.claimed_at || 0),
         score: Number(row.score || 0),
         round: Number(row.round || 0)
-      } : null
+      } : null,
+      voidWorldFirst: {
+        claimKey: 'void_entity_first_kill',
+        title: 'PrimogenitoVoid',
+        claimed: !!voidRow,
+        winner: voidRow ? {
+          nick: voidRow.nick,
+          claimedAt: Number(voidRow.claimed_at || 0),
+          score: Number(voidRow.score || 0),
+          round: Number(voidRow.round || 0)
+        } : null
+      }
     });
   }
 
@@ -1066,6 +1091,7 @@ async function handleApi(request, env, url) {
     let rewardsPaid = null;
     let updatedEconomy = null;
     let worldFirstClaimed = false;
+    let voidWorldFirstClaimed = false;
     const snapObj = (body.snapshot && typeof body.snapshot === 'object') ? body.snapshot : {};
     const realDurKillsRun = Math.max(
       Number(snapObj.realDurandalKillsRun || 0),
@@ -1073,6 +1099,8 @@ async function handleApi(request, env, url) {
       round >= 181 ? 1 : 0
     );
     const echoDurKillsRun = Math.max(0, Number(snapObj.echoDurandalKillsRun || 0));
+    const tychoKillsRun = Math.max(0, Number(snapObj.tychoKillsRun || 0));
+    const voidKillsRun = Math.max(0, Number(snapObj.voidEntityKillsRun || 0));
     const usedShopShieldFlag = !!snapObj.usedShopShield;
     const durDefeatedNow = realDurKillsRun > 0;
 
@@ -1082,6 +1110,19 @@ async function handleApi(request, env, url) {
       const ec0 = sanitizeEconomy(uEcRow0 ? uEcRow0.economy_json : '{}');
       let ecChanged = applyTitleUnlocks(ec0, score, round, usedShopShieldFlag);
 
+      if (voidKillsRun > 0) {
+        if ((ec0.voidEntityKills || 0) < voidKillsRun) { ec0.voidEntityKills = Math.max(ec0.voidEntityKills || 0, voidKillsRun); }
+        applyTitleUnlocks(ec0, score, round, usedShopShieldFlag);
+        const wfVoid = await env.DB.prepare(
+          "INSERT OR IGNORE INTO world_first_claims (claim_key, title, user_id, nick, claimed_at, score, round) VALUES ('void_entity_first_kill', 'PrimogenitoVoid', ?, ?, ?, ?, ?)"
+        ).bind(session.uid, String((userRow && userRow.nick) || session.nick || ''), now, score, round).run();
+        if (wfVoid && wfVoid.meta && Number(wfVoid.meta.changes || 0) === 1) {
+          if (!ec0.unlockedTitles.includes('PrimogenitoVoid')) ec0.unlockedTitles.push('PrimogenitoVoid');
+          ec0.equippedTitle = 'PrimogenitoVoid';
+          voidWorldFirstClaimed = true;
+        }
+        ecChanged = true;
+      }
       if (durDefeatedNow) {
         if (!ec0.unlockedTitles.includes('CryoRunner')) { ec0.unlockedTitles.push('CryoRunner'); ecChanged = true; }
         if (!ec0.equippedTitle) { ec0.equippedTitle = 'CryoRunner'; ecChanged = true; }
@@ -1113,15 +1154,15 @@ async function handleApi(request, env, url) {
           const uEcRow = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
           const ec = sanitizeEconomy(uEcRow ? uEcRow.economy_json : '{}');
           const boostLv = Number((ec.owned && ec.owned.upg_credit_boost) || 0);
-          const rw = calcBalancedRunRewards(score, round, sbDefeated, realDurKillsRun, echoDurKillsRun, boostLv);
+          const rw = calcBalancedRunRewards(score, round, sbDefeated, realDurKillsRun, echoDurKillsRun, boostLv, tychoKillsRun, voidKillsRun);
           ec.credits += rw.credits;
           ec.fragments += rw.fragments;
           if (realDurKillsRun > 0) {
             ec.durandalKills = Math.max(ec.durandalKills, 0) + realDurKillsRun;
           }
-          if (echoDurKillsRun > 0) {
-            ec.echoDurandalKills = Math.max(ec.echoDurandalKills, 0) + echoDurKillsRun;
-          }
+          if (echoDurKillsRun > 0) { ec.echoDurandalKills = Math.max(ec.echoDurandalKills, 0) + echoDurKillsRun; }
+          if (tychoKillsRun > 0) { ec.tychoKills = Math.max(ec.tychoKills || 0, 0) + tychoKillsRun; }
+          if (voidKillsRun > 0) { ec.voidEntityKills = Math.max(ec.voidEntityKills || 0, 0) + voidKillsRun; }
           applyTitleUnlocks(ec, score, round, usedShopShieldFlag);
           if (worldFirstClaimed) {
             rw.claimedWorldFirst = true;
@@ -1147,6 +1188,7 @@ async function handleApi(request, env, url) {
       rewards: rewardsPaid,
       economy: updatedEconomy,
       worldFirstClaimed,
+      voidWorldFirstClaimed,
       leaderboard,
       seasonId: meta.seasonId,
       resetEpoch: meta.resetEpoch,
@@ -1196,7 +1238,7 @@ async function handleApi(request, env, url) {
     if (typeof body.title === 'string') {
       if (body.title === '') {
         ec.equippedTitle = '';
-      } else if (['CryoRunner', '//:DEICIDA', 'ExterminadorIA', 'ArquitetoCaos', 'AlemAbismo', 'SangueFrio'].includes(body.title) && ec.unlockedTitles.includes(body.title)) {
+      } else if (['CryoRunner', '//:DEICIDA', 'ExterminadorIA', 'ArquitetoCaos', 'AlemAbismo', 'SangueFrio', 'ArautoVoid', 'PrimogenitoVoid', 'InfinitoMaisUm'].includes(body.title) && ec.unlockedTitles.includes(body.title)) {
         ec.equippedTitle = body.title;
       } else {
         return jsonRes({ error: 'Título bloqueado. Complete o requisito no Setor 30 para desbloquear.' }, 403);

@@ -1,4 +1,27 @@
+## v5.2.1
+- **Ecos de Durandal a cada 10 rodadas:** Intervalo de aparição dos Ecos no VOID (200+) ajustado de a cada 6 para a cada 10 rodadas, dando mais respiro estratégico na caça ao W'rkncacnter.
+- **Novo Título `INFINITO +1`:** Desbloqueado ao derrotar **50 chefes supremos** (Durandal verdadeiro, Tycho ou W'rkncacnter), exibido no Perfil e no Top 10 com badge prismática dourada/violeta.
+- **Correção de Equipar Títulos (Worker):** Garantido suporte completo a `PrimogenitoVoid` e `InfinitoMaisUm` na rota `/api/roguelike/shop/equip`.
+
+## v5.2.0
+- **World First `[PRIMOGÊNITO DO VOID]`:** Título exclusivo no servidor (`void_entity_first_kill` no D1) para o 1º Runner a derrotar W'rkncacnter, exibido logo abaixo do aviso do VOID no menu.
+- **Defesa Invulnerável (0 Dano até Quebrar):** **Tycho** (`Firewall Inquisitorial`), **Durandal Ômega R300** (`Égide Rampante`) e **W'rkncacnter** (`Véu do Horizonte`) bloqueiam 100% do dano de HP até a armadura ser quebrada com Críticos, Parry, Faces Invertidas ou D100.
+- **Animações Únicas de Ataques & Reequilíbrio:** Cada ataque de chefe agora dispara um efeito cinematográfico próprio na arena; HP escala progressivamente com a build e a rodada.
+- **Pós-W'rkncacnter — Batalha Infinita & Dados Sem Cap:** Salva a run e abre escolha entre **Encerrar com Honra** ou **Batalha Infinita** (remove 100% do cap de dados na mesa + chefes em ordem aleatória em puro caos crescente).
+
+## v5.1.0
+- **Músicas Temas Dinâmicas por Fase:** Trilha Web Audio API exclusiva para **Tycho** (Fase 1 `132 BPM` · Fase 2 `152 BPM`) e **W'rkncacnter** (Fase 1 `118 BPM` · Fase 2 `144 BPM` · Fase 3 Vulto Preto `170 BPM` apocalíptico), mudando em tempo real a cada transformação.
+- **Tycho // IA Inquisidora (2 Fases):** Fase 2 (*Sobrecarga Inquisitorial*) com nova sprite agressiva (`tycho-phase2.png`), +65% HP, Sentença de Inquisição `-30%`, corrosão de escudo e ataque exclusivo **Feixe Inquisitorial**.
+- **W'rkncacnter // Entidade do VOID (3 Fases + Vulto Preto):** Fase 2 (*Fenda de Antimatéria*, `wrkncacnter-phase2.png`) com Horizonte permanente, Dreno Cósmico e Singularidade Abissal; Fase 3 (**Vulto Preto**, `wrkncacnter-phase3.png`) reunindo **todas as habilidades do jogo** (cap de dano 20%/turno, Barreira Turno 1, Regeneração +6%, Sentença de Inquisição, Horizonte de Eventos, Dreno Abissal e **Eclipse Onipotente**).
+- **Animações Avançadas de Sprites:** Levitação, varredura, sobrecarga, tempestade cósmica e efeito glitch/eclipse abissal para o Vulto Preto.
+
 ## v4.3.0 (2026-12-30)
+
+## v5.0.0
+- **2 Novos Bosses de Marathon + Artes Oficiais:** **TYCHO // IA INQUISIDORA** (Setor 33 / Rodada 198, Sentença de Inquisição, abre o VOID) e **W'RKNCACNTER // ENTIDADE DO VOID** (Rodada 360+, 2 Fases, Horizonte de Eventos invertido, desbloqueia **`ARAUTO DO VOID`**).
+- **6 Biomas com Arena Dinâmica:** `PERIMETER`, `DIRE MARSH`, `OUTPOST ORBITAL`, `CRYO ARCHIVE`, `NÚCLEO TYCHO` e **`THE VOID`**, exibindo `SETOR XX // NOME DA ÁREA` no topo e transformando cores, bordas e aura da arena.
+- **10 Novas Cartas:** Eco Binário, Pacto da Singularidade, Vampirismo de Código, Escudo Reativo, Fenda Temporal, Sobrecarga Controlada, Fragmento de Tycho, Protocolo Espelho, Âncora Gravitacional e Colapso Controlado.
+- **Nova UX Mobile + Aviso do VOID no Menu:** Botões suspensos rápidos (`⚡ D100`, `🛡 PARRY`, `🩸 SANGUE`) na base da arena e transmissão sombria no menu alertando sobre a entidade que aguarda na infinidade do VOID.
 
 ## v4.6.0
 - **Fix crítico de Créditos e Loja:** Corrigido `getSession is not defined` nas 4 rotas de economia do `worker.js` e o erro `res.economy` em `equipTitle` (`04-roguelike.js`).
