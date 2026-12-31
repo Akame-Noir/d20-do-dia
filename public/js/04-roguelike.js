@@ -1042,22 +1042,25 @@
         floatBar.style.display = showFloat ? 'flex' : 'none';
         const d100F = document.getElementById('rqfD100Btn');
         const parryF = document.getElementById('rqfParryBtn');
-        const bloodF = document.getElementById('rqfBloodBtn');
         if (d100F) {
           const canD100 = (run.d100Charge || 0) > 0;
-          d100F.classList.toggle('is-ready', canD100);
+          d100F.classList.toggle('is-ready', canD100 && !run.d100Armed);
           d100F.classList.toggle('is-armed', !!run.d100Armed);
-          d100F.textContent = run.d100Armed ? '⚡ D100 ARMADO' : ('⚡ D100 (' + (run.d100Charge || 0) + ')');
+          d100F.classList.toggle('is-empty', !canD100 && !run.d100Armed);
+          d100F.textContent = run.d100Armed ? '⚡ D100 ARMADO ✓' : ('⚡ D100 (' + (run.d100Charge || 0) + ')');
         }
         if (parryF) {
-          const hasBoss = !!(activeBoss && activeBoss.hp > 0);
+          const hasBoss = !!(activeBoss && activeBoss.hp > 0 && (activeBoss.kind === 'compiler' || activeBoss.kind === 'superboss'));
+          const shCount = Number(run.shields || 0);
+          const compilerLastTurn = !!(activeBoss && activeBoss.kind === 'compiler' && activeBoss.turnsLeft <= 1);
+          const canParry = hasBoss && !compilerLastTurn && (shCount > 0 || !!activeBoss.parryArmed);
           parryF.style.display = hasBoss ? 'inline-flex' : 'none';
+          parryF.classList.toggle('is-ready', canParry && !(activeBoss && activeBoss.parryArmed));
           parryF.classList.toggle('is-armed', !!(activeBoss && activeBoss.parryArmed));
-          parryF.textContent = (activeBoss && activeBoss.parryArmed) ? '🛡 PARRY OK' : '🛡 PARRY';
-        }
-        if (bloodF) {
-          bloodF.classList.toggle('is-ready', run.lives > 10);
-          bloodF.textContent = '🩸 SANGUE (' + run.lives + 'V)';
+          parryF.classList.toggle('is-empty', !canParry);
+          parryF.textContent = (activeBoss && activeBoss.parryArmed)
+            ? '🛡 PARRY ARMADO ✓'
+            : (compilerLastTurn ? '🛡 PARRY (INDISP.)' : ('🛡 PARRY (' + shCount + ' ESC)'));
         }
       }
     }
@@ -4260,22 +4263,44 @@
       });
     });
 
+    function toggleBossParry() {
+      if (!run.boss || run.boss.hp <= 0 || (run.boss.kind !== 'compiler' && run.boss.kind !== 'superboss')) {
+        if (bridge && bridge.showToast) bridge.showToast('Nenhum chefe ativo para usar Parry.');
+        return;
+      }
+      if (run.boss.kind === 'compiler' && run.boss.turnsLeft <= 1) {
+        if (bridge && bridge.showToast) bridge.showToast('Parry indisponível no último turno do Compilador.');
+        return;
+      }
+      if (!run.boss.parryArmed && (run.shields || 0) < 1) {
+        if (bridge && bridge.showToast) bridge.showToast('🛡 Sem escudo disponível para armar Parry!');
+        return;
+      }
+      run.boss.parryArmed = !run.boss.parryArmed;
+      if (bridge && bridge.playStatic) bridge.playStatic();
+      saveRun();
+      render();
+      if (bridge && bridge.showToast) {
+        bridge.showToast(run.boss.parryArmed
+          ? (run.boss.kind === 'compiler'
+              ? '🛡 Parry armado! Vai anular o contra-ataque e refletir 15% do HP!'
+              : '🛡 PARRY ARMADO! Vai defender o ataque do chefe neste turno!')
+          : 'Parry desarmado.');
+      }
+    }
+
     const parryBtn = document.getElementById('rogueBossParryBtn');
     if (parryBtn) {
-      parryBtn.addEventListener('click', function () {
-        if (!run.boss || run.boss.kind !== 'compiler' || run.boss.turnsLeft <= 1 || run.shields < 1) return;
-        run.boss.parryArmed = !run.boss.parryArmed;
-        saveRun();
-        render();
-        if (bridge && bridge.showToast) {
-          bridge.showToast(run.boss.parryArmed ? '🛡 Parry armado! Vai anular o contra-ataque e refletir 15% do HP!' : 'Parry desarmado.');
-        }
+      parryBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleBossParry();
       });
     }
     const bossRerollBtn = document.getElementById('rogueBossRerollBtn');
     if (bossRerollBtn) {
-      bossRerollBtn.addEventListener('click', function () {
-        if (!run.boss || run.boss.kind !== 'compiler') return;
+      bossRerollBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!run.boss || (run.boss.kind !== 'compiler' && run.boss.kind !== 'superboss')) return;
         if (run.boss.rerollArmed) {
           run.boss.rerollArmed = false;
           run.boss.bossRerollsLeft = (run.boss.bossRerollsLeft || 0) + 1;
@@ -4288,28 +4313,37 @@
         render();
       });
     }
+
+    // Impede que toques/cliques na barra flutuante disparem o drag/rolagem do canvas 3D da arena
+    const rqfBar = document.getElementById('rogueQuickFloatBar');
+    if (rqfBar) {
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(function (evName) {
+        rqfBar.addEventListener(evName, function (e) { e.stopPropagation(); }, { passive: true });
+      });
+    }
     const rqfD100 = document.getElementById('rqfD100Btn');
     const rqfParry = document.getElementById('rqfParryBtn');
-    const rqfBlood = document.getElementById('rqfBloodBtn');
-    if (rqfD100) rqfD100.addEventListener('click', function () {
-      if (run.status !== 'active' || (run.d100Charge || 0) <= 0) {
+    if (rqfD100) rqfD100.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (run.status !== 'active' || ((run.d100Charge || 0) <= 0 && !run.d100Armed)) {
         if (bridge && bridge.showToast) bridge.showToast('Sem carga de D100! Derrote chefes para carregar.');
         return;
       }
       run.d100Armed = !run.d100Armed;
+      if (bridge && bridge.playStatic) bridge.playStatic();
       saveRun(); render();
-      if (run.d100Armed && bridge && bridge.transformToD100) bridge.transformToD100();
-    });
-    if (rqfParry) rqfParry.addEventListener('click', function () {
-      if (run.boss && run.boss.hp > 0) {
-        run.boss.parryArmed = !run.boss.parryArmed;
-        if (bridge && bridge.showToast) bridge.showToast(run.boss.parryArmed ? '🛡 PARRY ARMADO PARA ESTE TURNO!' : 'Parry desarmado.');
-        saveRun(); render();
+      if (run.d100Armed) {
+        if (bridge && bridge.transformToD100) bridge.transformToD100();
+        if (bridge && bridge.showToast) bridge.showToast('⚡ D100 ARMADO! Jogue agora — Imune a Wipe & 0 Custo de Vida!');
+      } else {
+        if (bridge && bridge.showToast) bridge.showToast('D100 desarmado.');
       }
     });
-    if (rqfBlood) rqfBlood.addEventListener('click', function () {
-      const bt = document.getElementById('rogueBloodTerminal');
-      if (bt) bt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (rqfParry) rqfParry.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleBossParry();
     });
     const d100ActBtn = document.getElementById('d100ActivateBtn');
     if (d100ActBtn) {

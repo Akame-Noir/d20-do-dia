@@ -411,13 +411,15 @@ body {
 .arena-hud-top {
   position: absolute;
   top: 8px;
-  left: 18px;
+  left: 12px;
   right: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
   pointer-events: none;
-  z-index: 3;
+  z-index: 12;
 }
 
 .arena-status {
@@ -2990,7 +2992,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 28px 10px 8px;
+  padding: 42px 10px 8px;
   opacity: 0;
   transform: translateY(-105%);
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
@@ -4873,14 +4875,26 @@ body {
 .rogue-biome-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 2px 7px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 900;
-  letter-spacing: 0.08em;
-  background: rgba(10, 14, 18, 0.88);
+  letter-spacing: 0.06em;
+  background: rgba(10, 14, 18, 0.92);
   border: 1px solid rgba(198, 255, 0, 0.55);
   color: #c6ff00;
+}
+.arena-hud-top .arena-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arena-hud-top .rogue-arena-dice-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .rogue-biome-badge[data-biome="marsh"]   { border-color: #f59e0b; color: #fde68a; }
 .rogue-biome-badge[data-biome="outpost"] { border-color: #ff2e55; color: #fda4af; }
@@ -4897,34 +4911,55 @@ body {
 
 .rogue-quick-float {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 9;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 25;
   display: flex;
   justify-content: center;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
   pointer-events: none;
 }
 .rqf-pill {
   pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  padding: 5px 10px;
+  padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(9, 13, 18, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(9, 13, 18, 0.92);
   color: #cbd5e1;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
+.rqf-pill:hover { border-color: rgba(255, 255, 255, 0.5); }
 .rqf-pill:active { transform: scale(0.95); }
-.rqf-pill.is-ready { border-color: #c6ff00; color: #c6ff00; box-shadow: 0 0 10px rgba(198,255,0,0.28); }
-.rqf-pill.is-armed { background: #c6ff00; color: #050806; border-color: #c6ff00; box-shadow: 0 0 14px rgba(198,255,0,0.55); }
-.rqf-pill.rqf-blood.is-ready { border-color: #ff2e55; color: #fda4af; box-shadow: 0 0 10px rgba(255,46,85,0.35); }
+.rqf-pill.is-empty { opacity: 0.52; }
+.rqf-pill.is-ready { border-color: #c6ff00; color: #c6ff00; box-shadow: 0 0 12px rgba(198,255,0,0.32); }
+.rqf-pill.rqf-parry.is-ready {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  background: rgba(8, 28, 44, 0.94);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.42);
+}
+.rqf-pill.is-armed {
+  background: #c6ff00;
+  color: #050806;
+  border-color: #c6ff00;
+  box-shadow: 0 0 16px rgba(198,255,0,0.65);
+}
+.rqf-pill.rqf-parry.is-armed {
+  background: linear-gradient(90deg, #38bdf8, #c6ff00);
+  color: #041018;
+  border-color: #7dd3fc;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+}
 .title-badge-void {
   display: inline-block; padding: 1px 6px; font-family: 'JetBrains Mono', monospace;
   font-size: 0.65rem; font-weight: 900; letter-spacing: 0.06em; vertical-align: middle;
