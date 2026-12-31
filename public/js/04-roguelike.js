@@ -144,7 +144,7 @@
       emergencyCharges: 0,
       cards: {},
       totalCards: 0,
-      status: 'active',   // 'active' | 'draft' | 'dead_one' | 'dead_lives'
+      status: 'active',   // 'active' | 'draft' | 'dead_one' | 'dead_lives' | 'dead_boss' | 'victory_durandal'
       pendingDraft: null,
       pendingFace: null,
       pendingDraftMode: 'normal', // 'normal' | 'blood_capsule' | 'sector_bonus' | 'boss_relic'
@@ -827,7 +827,7 @@
     const arena = document.getElementById('arenaWrap');
     const compOverlay = document.getElementById('rogueCompilerOverlay');
     const isRogue = !bridge || !bridge.isRogueMode || bridge.isRogueMode();
-    const activeBoss = (isRogue && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss') ? run.boss : null;
+    const activeBoss = (isRogue && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss' && run.status !== 'victory_durandal') ? run.boss : null;
     if (bridge && bridge.setDynamicBgm) {
       if (!isRogue) {
         bridge.setDynamicBgm({ mode: 'ambient' });
@@ -1632,6 +1632,7 @@
 
     let compilerAttacked = false;
     let compilerAnnihilated = false;
+    let durandalJustDefeated = false;
 
     // Atualiza histórico de poder real da run para escalar futuros Compiladores
     if (!Array.isArray(run.recentScores)) run.recentScores = [];
@@ -1732,6 +1733,9 @@
           activeBoss.wipeCharge = 0;
           compilerAnnihilated = true;
           run.lives = 0;
+          run.emergencyCharges = 0;
+          run.killedBy = 'COMPILADOR';
+          run.killedBy = activeBoss.isDurandal ? 'DURANDAL' : (activeBoss.name || 'SUPER CHEFE');
           triggerDurandalWipeOverlay(false);
           events.push({ icon: 'chaos', text: '☠ WIPE FINAL: "ESCAPE WILL MAKE ME GOD" — SHELL ANIQUILADO!', kind: 'danger' });
         }
@@ -1798,9 +1802,10 @@
           if (bridge && bridge.playBossWin) bridge.playBossWin();
           if (wasDurandal) {
             run.durandalDefeated = true;
+            durandalJustDefeated = true;
             unlockCryoRunnerTitleLocally();
-            events.push({ icon: 'crown', text: '🏆 DURANDAL DERROTADO NO CRYO ARCHIVE! TÍTULO [CRYO RUNNER] DESBLOQUEADO!', kind: 'good' });
-            if (bridge && bridge.showToast) bridge.showToast('🏆 VOCÊ DERROTOU DURANDAL! TÍTULO CRYO RUNNER DESBLOQUEADO!');
+            events.push({ icon: 'crown', text: '🏆 DURANDAL DERROTADO NO CRYO ARCHIVE! RUN CONCLUÍDA & TÍTULO [CRYO RUNNER] DESBLOQUEADO!', kind: 'good' });
+            if (bridge && bridge.showToast) bridge.showToast('🏆 DURANDAL DERROTADO! PROTOCOLO CONCLUÍDO!');
           } else {
             events.push({ icon: 'crown', text: 'SUPER CHEFE DESTRUÍDO! +D100 CARREGADO & RELÍQUIA!', kind: 'good' });
           }
@@ -2007,7 +2012,7 @@
     run.score += pointsGained;
     if (run.score > run.bestScore) run.bestScore = run.score;
     if (run.round > run.bestRound) run.bestRound = run.round;
-    submitScoreIfRecord(run.score, run.round, run.totalCards);
+    if (!durandalJustDefeated && run.lives > 0) submitScoreIfRecord(run.score, run.round, run.totalCards);
 
     // 8. Check 0 Lives -> Último Suspiro or Game Over
     if (run.lives <= 0) {
@@ -2021,6 +2026,7 @@
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
       } else {
         run.lives = 0;
+        if (!run.killedBy && activeBoss && activeBoss.isDurandal) run.killedBy = 'DURANDAL';
         run.status = compilerAnnihilated ? 'dead_boss' : 'dead_lives';
         if (compilerAnnihilated) run.boss = null;
         run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
@@ -2032,6 +2038,20 @@
         if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('fail');
         return;
       }
+    }
+
+    // 8.5. Check Durandal Defeated -> Run Completed in Victory!
+    if (durandalJustDefeated) {
+      run.status = 'victory_durandal';
+      run.boss = null;
+      run.pendingDraft = null;
+      run.lastLog = { diceList: diceList, baseSum: baseSum, totalMult: totalMult, pointsGained: pointsGained, events: events };
+      recordPlayHistory(diceList, totalMult, pointsGained, events, 'victory_durandal');
+      submitScoreIfRecord(run.score, run.round, run.totalCards, true, true);
+      saveRun();
+      render();
+      if (bridge && bridge.triggerGlitch) bridge.triggerGlitch('crit');
+      return;
     }
 
     // 9. Open 3-Card Draft
@@ -2452,7 +2472,7 @@
 
   function recordPlayHistory(diceList, totalMult, pointsGained, events, statusTag) {
     if (!Array.isArray(run.recentHistory)) run.recentHistory = [];
-    const secNum = Math.max(1, Math.floor(Math.max(0, (run.round || 1) - 1) / 12) + 1);
+    const secNum = Math.max(1, Math.floor(Math.max(0, (run.round || 1) - 1) / 6) + 1);
     const diceStr = (Array.isArray(diceList) ? diceList : []).slice(0, 18).map(function (d) {
       return (d.label || 'D20') + ':' + d.value;
     }).join(', ');
@@ -2497,19 +2517,11 @@
     };
   }
 
-  async function submitScoreIfRecord(score, round, totalCards, isRunEnd) {
+  async function submitScoreIfRecord(score, round, totalCards, isRunEnd, forceSubmit) {
     const sc = Math.floor(Number(score) || 0);
     const rd = Math.max(1, Math.floor(Number(round) || 1));
     const cd = Math.max(0, Math.floor(Number(totalCards) || 0));
     if (sc <= 0) {
-      if (res.data.economy) {
-        economyState = Object.assign(economyState, res.data.economy);
-        saveEconomyLocal();
-        renderShopUI();
-      }
-      if (res.data.rewards && res.data.rewards.credits > 0 && bridge && bridge.showToast) {
-        bridge.showToast('+' + res.data.rewards.credits + ' ₵ CRÉDITOS' + (res.data.rewards.fragments > 0 ? (' · +' + res.data.rewards.fragments + ' ◈ FRAGMENTOS!') : '!'));
-      }
       if (isRunEnd) {
         lastRunSyncText = 'RUN ENCERRADA COM 0 PTS (NÃO ENTRA NO TOP 10)';
         lastRunSyncErr = false;
@@ -2517,7 +2529,7 @@
       }
       return;
     }
-    if (!isRunEnd && sc <= lastSubmittedScore) return;
+    if (!isRunEnd && !forceSubmit && sc <= lastSubmittedScore) return;
 
     if (!bridge || !bridge.apiRequest || bridge.isPreview()) {
       lastSubmittedScore = Math.max(lastSubmittedScore, sc);
@@ -2589,6 +2601,18 @@
       lbLastError = '';
       lbLastSyncTime = fmtNowClock();
       lastSubmittedScore = Math.max(lastSubmittedScore, sc);
+      if (res.data.economy) {
+        economyState = Object.assign(economyState, res.data.economy);
+        saveEconomyLocal();
+        renderShopUI();
+        renderProfileUI(false);
+      }
+      if (res.data.worldFirstClaimed || (res.data.rewards && res.data.rewards.claimedWorldFirst)) {
+        if (bridge && bridge.showToast) bridge.showToast('👑 WORLD FIRST! VOCÊ CONQUISTOU O TÍTULO ÚNICO //:DEICIDA!');
+        if (bridge && bridge.refreshWorldFirstBanner) bridge.refreshWorldFirstBanner();
+      } else if (res.data.rewards && res.data.rewards.credits > 0 && bridge && bridge.showToast) {
+        bridge.showToast('+' + res.data.rewards.credits + ' ₵ CRÉDITOS' + (res.data.rewards.fragments > 0 ? (' · +' + res.data.rewards.fragments + ' ◈ FRAGMENTOS!') : '!'));
+      }
       if (Array.isArray(res.data.leaderboard)) {
         leaderboardCache = res.data.leaderboard;
         renderLeaderboard();
@@ -3239,7 +3263,7 @@
 
     // Boss & Invasion Tactical Banner + Arena Overlays
     const bossBanner = document.getElementById('rogueBossBanner');
-    const showBossBanner = !!(run.boss && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss');
+    const showBossBanner = !!(run.boss && run.status !== 'dead_one' && run.status !== 'dead_lives' && run.status !== 'dead_boss' && run.status !== 'victory_durandal');
     if (bossBanner) {
       bossBanner.style.display = showBossBanner ? 'block' : 'none';
       if (showBossBanner) {
@@ -3343,12 +3367,20 @@
     }
     syncArenaBossVisuals();
 
-    if (run.status === 'dead_one' || run.status === 'dead_lives' || run.status === 'dead_boss') {
+    if (run.status === 'victory_durandal' || run.status === 'dead_one' || run.status === 'dead_lives' || run.status === 'dead_boss') {
       rollBtn.style.display = 'none';
       draftReopenBtn.style.display = 'none';
       gameOverBox.style.display = 'block';
-      document.getElementById('rogueGoTitle').textContent =
-        run.status === 'dead_boss' ? 'ANIQUILADO PELO COMPILADOR // SHELL DESTRUÍDO' : run.status === 'dead_one' ? 'ZONA DE WIPE // RUN ENCERRADA' : 'VIDAS ESGOTADAS // SHELL PERDIDO';
+      const isVictory = run.status === 'victory_durandal';
+      gameOverBox.classList.toggle('is-victory', isVictory);
+      const killerLbl = run.killedBy === 'DURANDAL' ? 'DURANDAL' : (run.killedBy || 'COMPILADOR');
+      document.getElementById('rogueGoTitle').textContent = isVictory
+        ? '🏆 PROTOCOLO CONCLUÍDO // DURANDAL DERROTADO!'
+        : (run.status === 'dead_boss'
+            ? ('☠ ANIQUILADO POR ' + killerLbl + ' // RUN ENCERRADA')
+            : (run.status === 'dead_one'
+                ? 'ZONA DE WIPE // RUN ENCERRADA'
+                : (run.killedBy === 'DURANDAL' ? '☠ DERROTADO POR DURANDAL // RUN ENCERRADA' : 'VIDAS ESGOTADAS // SHELL PERDIDO')));
       document.getElementById('rogueGoMeta').textContent =
         'SETOR ' + getSectorInfo(run.round).sector + ' · RODADA ' + run.round + ' · ' + run.score.toLocaleString('pt-BR') + ' PTS · RECORDE ' + run.bestScore.toLocaleString('pt-BR');
       renderGameOverSync();

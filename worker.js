@@ -215,6 +215,82 @@ async function runRogueMigrations(db) {
   }
 }
 
+let worldFirstBackfillDone = false;
+async function ensureWorldFirstBackfill(db) {
+  if (worldFirstBackfillDone) return;
+  try {
+    const existing = await db.prepare(
+      "SELECT claim_key, user_id, nick FROM world_first_claims WHERE claim_key = 'durandal_first_kill' LIMIT 1"
+    ).first();
+    if (!existing) {
+      const firstFinisher = await db.prepare(
+        `SELECT id, nick, rogue_best_score, rogue_best_round, rogue_updated_at, COALESCE(economy_json, '{}') AS economy_json
+         FROM users
+         WHERE rogue_best_round >= 181 AND COALESCE(banned, 0) = 0
+         ORDER BY rogue_updated_at ASC, rogue_best_score DESC
+         LIMIT 1`
+      ).first();
+      if (firstFinisher) {
+        const claimedAt = Number(firstFinisher.rogue_updated_at || Date.now());
+        const ins = await db.prepare(
+          "INSERT OR IGNORE INTO world_first_claims (claim_key, title, user_id, nick, claimed_at, score, round) VALUES ('durandal_first_kill', '//:DEICIDA', ?, ?, ?, ?, ?)"
+        ).bind(
+          firstFinisher.id,
+          String(firstFinisher.nick || ''),
+          claimedAt,
+          Number(firstFinisher.rogue_best_score || 0),
+          Number(firstFinisher.rogue_best_round || 181)
+        ).run();
+        const ec = sanitizeEconomy(firstFinisher.economy_json);
+        if (!ec.unlockedTitles.includes('CryoRunner')) ec.unlockedTitles.push('CryoRunner');
+        if (!ec.unlockedTitles.includes('//:DEICIDA')) ec.unlockedTitles.push('//:DEICIDA');
+        if (!ec.equippedTitle) ec.equippedTitle = '//:DEICIDA';
+        if (ec.durandalKills < 1) ec.durandalKills = 1;
+        await db.prepare('UPDATE users SET economy_json = ? WHERE id = ?')
+          .bind(JSON.stringify(ec), firstFinisher.id).run();
+        if (ins && ins.meta && Number(ins.meta.changes || 0) === 1) {
+          worldFirstBackfillDone = true;
+        }
+      }
+    } else {
+      // Ensure the recorded winner has //:DEICIDA + CryoRunner unlocked in economy_json
+      const winUser = await db.prepare("SELECT id, COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ? LIMIT 1")
+        .bind(existing.user_id).first();
+      if (winUser) {
+        const ec = sanitizeEconomy(winUser.economy_json);
+        let changed = false;
+        if (!ec.unlockedTitles.includes('CryoRunner')) { ec.unlockedTitles.push('CryoRunner'); changed = true; }
+        if (!ec.unlockedTitles.includes('//:DEICIDA')) { ec.unlockedTitles.push('//:DEICIDA'); changed = true; }
+        if (ec.durandalKills < 1) { ec.durandalKills = 1; changed = true; }
+        if (changed) {
+          if (!ec.equippedTitle) ec.equippedTitle = '//:DEICIDA';
+          await db.prepare('UPDATE users SET economy_json = ? WHERE id = ?')
+            .bind(JSON.stringify(ec), winUser.id).run();
+        }
+      }
+      worldFirstBackfillDone = true;
+    }
+    // Also ensure any other runner who passed round 180 has CryoRunner unlocked
+    const otherFinishers = await db.prepare(
+      `SELECT id, COALESCE(economy_json, '{}') AS economy_json
+       FROM users
+       WHERE rogue_best_round >= 181 AND COALESCE(banned, 0) = 0
+       LIMIT 50`
+    ).all();
+    for (const u of (otherFinishers.results || [])) {
+      const ec = sanitizeEconomy(u.economy_json);
+      if (!ec.unlockedTitles.includes('CryoRunner')) {
+        ec.unlockedTitles.push('CryoRunner');
+        if (!ec.equippedTitle) ec.equippedTitle = 'CryoRunner';
+        if (ec.durandalKills < 1) ec.durandalKills = 1;
+        await db.prepare('UPDATE users SET economy_json = ? WHERE id = ?')
+          .bind(JSON.stringify(ec), u.id).run();
+      }
+    }
+  } catch (e) {}
+}
+
+
 async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch([
@@ -254,6 +330,7 @@ async function ensureSchema(db) {
   ]);
   // Safe migrations for existing databases (v1.7.0 - v2.1.0)
   await runRogueMigrations(db);
+  await ensureWorldFirstBackfill(db);
   // One-time v3.0.0 Season 2 Automatic Global Reset (wipes all old scores & browsers cleanly!)
   try {
     const mig = await db.prepare('SELECT value FROM app_meta WHERE key = ?').bind('rogue_v3_shield_reset').first();
@@ -776,6 +853,7 @@ async function handleApi(request, env, url) {
   // GET /api/world-first — Exclusive World First Durandal Title (//:DEICIDA)
   if (path === '/api/world-first' && request.method === 'GET') {
     await runRogueMigrations(env.DB);
+    await ensureWorldFirstBackfill(env.DB);
     const row = await env.DB.prepare(
       "SELECT claim_key, title, nick, claimed_at, score, round FROM world_first_claims WHERE claim_key = 'durandal_first_kill' LIMIT 1"
     ).first();
@@ -795,6 +873,7 @@ async function handleApi(request, env, url) {
 
   // GET /api/roguelike/leaderboard — Server-Authoritative Top 10 + Season Meta
   if (path === '/api/roguelike/leaderboard' && request.method === 'GET') {
+    await ensureWorldFirstBackfill(env.DB);
     const leaderboard = await queryRogueLeaderboard();
     const meta = await getRogueSeasonMeta();
     let me = null;
@@ -945,34 +1024,65 @@ async function handleApi(request, env, url) {
 
     let rewardsPaid = null;
     let updatedEconomy = null;
+    let worldFirstClaimed = false;
+    const snapObj = (body.snapshot && typeof body.snapshot === 'object') ? body.snapshot : {};
+    const durDefeatedNow = (!!snapObj.durandalDefeated && round >= 180) || round >= 181;
+
+    // Registro imediato de Durandal + World First (//:DEICIDA), mesmo mid-run (antes de morrer!)
+    if (durDefeatedNow) {
+      try {
+        const uEcRow0 = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
+        const ec0 = sanitizeEconomy(uEcRow0 ? uEcRow0.economy_json : '{}');
+        let ecChanged = false;
+        if (!ec0.unlockedTitles.includes('CryoRunner')) {
+          ec0.unlockedTitles.push('CryoRunner');
+          ecChanged = true;
+        }
+        if (!ec0.equippedTitle) {
+          ec0.equippedTitle = 'CryoRunner';
+          ecChanged = true;
+        }
+        if (ec0.durandalKills < 1) {
+          ec0.durandalKills = 1;
+          ecChanged = true;
+        }
+        const wfRes0 = await env.DB.prepare(
+          "INSERT OR IGNORE INTO world_first_claims (claim_key, title, user_id, nick, claimed_at, score, round) VALUES ('durandal_first_kill', '//:DEICIDA', ?, ?, ?, ?, ?)"
+        ).bind(session.uid, String((userRow && userRow.nick) || session.nick || ''), now, score, round).run();
+        if (wfRes0 && wfRes0.meta && Number(wfRes0.meta.changes || 0) === 1) {
+          if (!ec0.unlockedTitles.includes('//:DEICIDA')) ec0.unlockedTitles.push('//:DEICIDA');
+          ec0.equippedTitle = '//:DEICIDA';
+          worldFirstClaimed = true;
+          worldFirstBackfillDone = true;
+          ecChanged = true;
+        }
+        if (ecChanged) {
+          await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
+            .bind(JSON.stringify(ec0), now, session.uid).run();
+          updatedEconomy = ec0;
+        }
+      } catch (e) {}
+    }
+
     if (finished === 1) {
       try {
         const rrCheck = await env.DB.prepare('SELECT COALESCE(rewarded, 0) AS rewarded FROM rogue_runs WHERE run_id = ? AND user_id = ?')
           .bind(tokenPayload.runId, session.uid).first();
         if (rrCheck && Number(rrCheck.rewarded || 0) === 0) {
-          const snapObj = (body.snapshot && typeof body.snapshot === 'object') ? body.snapshot : {};
           const sbDefeated = Number(snapObj.superBossesDefeated || 0);
-          const durDefeated = !!snapObj.durandalDefeated;
-          const rw = calcBalancedRunRewards(score, round, sbDefeated, durDefeated);
+          const rw = calcBalancedRunRewards(score, round, sbDefeated, durDefeatedNow);
           const uEcRow = await env.DB.prepare("SELECT COALESCE(economy_json, '{}') AS economy_json FROM users WHERE id = ?").bind(session.uid).first();
           const ec = sanitizeEconomy(uEcRow ? uEcRow.economy_json : '{}');
           ec.credits += rw.credits;
           ec.fragments += rw.fragments;
           if (rw.unlockedCryoRunner) {
-            ec.durandalKills += 1;
+            ec.durandalKills = Math.max(1, ec.durandalKills + (ec.durandalKills > 0 ? 0 : 1));
             if (!ec.unlockedTitles.includes('CryoRunner')) ec.unlockedTitles.push('CryoRunner');
-            // Trava atômica World First (PRIMARY KEY claim_key): estritamente 1 único dono no servidor inteiro
-            try {
-              const wfRes = await env.DB.prepare(
-                "INSERT OR IGNORE INTO world_first_claims (claim_key, title, user_id, nick, claimed_at, score, round) VALUES ('durandal_first_kill', '//:DEICIDA', ?, ?, ?, ?, ?)"
-              ).bind(session.uid, String((userRow && userRow.nick) || session.nick || ''), now, score, round).run();
-              if (wfRes && wfRes.meta && Number(wfRes.meta.changes || 0) === 1) {
-                if (!ec.unlockedTitles.includes('//:DEICIDA')) ec.unlockedTitles.push('//:DEICIDA');
-                ec.equippedTitle = '//:DEICIDA';
-                rw.claimedWorldFirst = true;
-                rw.worldFirstTitle = '//:DEICIDA';
-              }
-            } catch (e) {}
+            if (!ec.equippedTitle) ec.equippedTitle = 'CryoRunner';
+            if (worldFirstClaimed) {
+              rw.claimedWorldFirst = true;
+              rw.worldFirstTitle = '//:DEICIDA';
+            }
           }
           await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
             .bind(JSON.stringify(ec), now, session.uid).run();
@@ -993,6 +1103,7 @@ async function handleApi(request, env, url) {
       bestCards: isNewRecord ? cards : Number(userRow.rogue_best_cards || 0),
       rewards: rewardsPaid,
       economy: updatedEconomy,
+      worldFirstClaimed,
       leaderboard,
       seasonId: meta.seasonId,
       resetEpoch: meta.resetEpoch,

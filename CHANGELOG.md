@@ -1,5 +1,14 @@
 ## v4.3.0 (2026-12-30)
 
+## v4.5.3
+- **Vitória definitiva ao derrotar Durandal:** Matar Durandal no Setor 30 agora encerra a run imediatamente em vitória (`victory_durandal`) para qualquer jogador, exibindo o card dourado/lima de Protocolo Concluído e sincronizando score, créditos, fragmentos e títulos no D1.
+- **Morte garantida contra Durandal:** `WIPE FINAL` do Durandal agora ignora cargas de Revive (`emergencyCharges = 0`), impede dano póstumo no mesmo turno e encerra a run imediatamente (`dead_boss`), assim como zerar vidas nos demais ataques do Durandal (`dead_lives`).
+
+## v4.5.2
+- **Fix definitivo do World First (`//:DEICIDA`) e `CryoRunner`:** Registro atômico no D1 agora dispara no exato instante em que Durandal cai (mesmo mid-run, sem depender de morrer depois) e sincroniza imediatamente o banner da Home, o Perfil e o Top 10.
+- **Retroativo automático para quem já derrotou Durandal:** Migração segura em `worker.js` credita automaticamente o 1º jogador com `rogue_best_round >= 181` (`@Lulcas`) em `world_first_claims`, desbloqueando e equipando `//:DEICIDA` + `CryoRunner` assim que o deploy subir.
+- **Títulos visíveis no Top 10:** Layout flex-wrap em `.rlb-nick` garante que `//:DEICIDA` e `CRYO RUNNER` nunca sejam cortados ao lado do `@nick` no placar mobile.
+
 ## v4.5.1
 - **Sprites exclusivas por chefe:** Super Chefes agora usam a nova sprite dourada/carmesim com lâminas de energia do Laboratório, enquanto o Compilador mantém suas 3 skins oficiais S'pht (Estágios 1, 2 e 3 Apex).
 - **Fix de aninhamento do Durandal:** `#rogueDurandalUnit` movido para irmão direto de `#rogueCompilerUnit`, garantindo exibição, hit-shake e pop-up de dano limpos em todos os chefes.
