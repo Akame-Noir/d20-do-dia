@@ -1,3 +1,13 @@
+## v5.3.0
+- **14 Novas Cartas para Todos os Modos (78 cartas no total):** 6 novas cartas de draft/VOID (`Recoil Quântico`, `Quebrador de Égide`, `Surto Abissal`, `Overdrive Neon`, `Escudo Cronal`, `Catalisador de Caos`), 4 novas Relíquias de Chefe (`Núcleo Inquisitorial`, `Coração do VOID`, `Protocolo Ômega`, `Manto do Vulto`) e 4 novas Prismáticas D100/Infinito (`Quebrador do Infinito`, `Motor do Eclipse`, `Bastião Eterno`, `Cataclismo do VOID`).
+- **Escalada Real dos Chefes no Modo Infinito (`∞ CAOS NV. X`):** Cada chefe derrotado no Infinito eleva exponencialmente o HP, soma +1 carga extra de Armadura Invulnerável a cada 3 níveis, aumenta o dano dos golpes (`+1V` a cada 2 níveis), ativa Regeneração do Infinito (`+2%` a `+8%` HP sem Crítico 18+/D100) e aperta gradualmente o teto de dano por turno.
+- **Título `INFINITO +1` Atualizado para 100 Chefes Supremos:** Requisito atualizado de 50 para **100 chefes supremos** (Durandal verdadeiro, Tycho ou W'rkncacnter) no Cloudflare Worker, no Perfil e na descrição da skin `D20 INFINITO +1`.
+
+## v5.2.4
+- **Aviso de Notificação Restrito a Diário e Livre:** Banner do VOID/Durandal agora força ocultação (`.is-hidden`) ao entrar nas abas Roguelike e Perfil.
+- **Skins de Dados Centralizadas no Perfil:** Movidas todas as skins do D20 (Codex + Loja de Créditos) e adicionadas 4 skins exclusivas desbloqueadas por Títulos (`//:DEICIDA`, `CRYO RUNNER`, `ARAUTO/PRIMOGÊNITO DO VOID`, `INFINITO +1`) diretamente na aba **Perfil** com renderização 3D própria.
+- **Loja de Créditos Recalibrada (2×):** Todos os 16 itens da loja tiveram o custo em Créditos UESC dobrado no front-end e no Cloudflare Worker.
+
 ## v5.2.1
 - **Ecos de Durandal a cada 10 rodadas:** Intervalo de aparição dos Ecos no VOID (200+) ajustado de a cada 6 para a cada 10 rodadas, dando mais respiro estratégico na caça ao W'rkncacnter.
 - **Novo Título `INFINITO +1`:** Desbloqueado ao derrotar **50 chefes supremos** (Durandal verdadeiro, Tycho ou W'rkncacnter), exibido no Perfil e no Top 10 com badge prismática dourada/violeta.

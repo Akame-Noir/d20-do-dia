@@ -141,22 +141,22 @@ function getServerSlotInfo(nowMs) {
 
 
 const SHOP_CATALOG = {
-  skin_durandal:    { id: 'skin_durandal',    cat: 'skin',       skinKey: 'durandal',     credits: 2200, fragments: 4, maxOwn: 1 },
-  skin_cryo:        { id: 'skin_cryo',        cat: 'skin',       skinKey: 'cryo_archive', credits: 2800, fragments: 6, maxOwn: 1 },
-  skin_neon_abyss:  { id: 'skin_neon_abyss',  cat: 'skin',       skinKey: 'neon_abyss',   credits: 2400, fragments: 2, maxOwn: 1 },
-  skin_gold_deicida:{ id: 'skin_gold_deicida',cat: 'skin',       skinKey: 'gold_deicida', credits: 4500, fragments: 7, maxOwn: 1 },
-  upg_reroll:       { id: 'upg_reroll',       cat: 'upgrade',    credits: 1200, fragments: 0, maxOwn: 2 },
-  upg_shield:       { id: 'upg_shield',       cat: 'upgrade',    credits: 1800, fragments: 2, maxOwn: 1 },
-  upg_blood_disc:   { id: 'upg_blood_disc',   cat: 'upgrade',    credits: 2000, fragments: 2, maxOwn: 1 },
-  upg_extra_lives:  { id: 'upg_extra_lives',  cat: 'upgrade',    credits: 1800, fragments: 1, maxOwn: 3 },
-  upg_credit_boost: { id: 'upg_credit_boost', cat: 'upgrade',    credits: 2200, fragments: 1, maxOwn: 3 },
-  upg_parry_slot:   { id: 'upg_parry_slot',   cat: 'upgrade',    credits: 2600, fragments: 3, maxOwn: 1 },
-  upg_relic_bag:    { id: 'upg_relic_bag',    cat: 'upgrade',    credits: 3400, fragments: 4, maxOwn: 1 },
-  cons_anti_wipe:   { id: 'cons_anti_wipe',   cat: 'consumable', credits: 650,  fragments: 0, maxOwn: 3 },
-  cons_d100_half:   { id: 'cons_d100_half',   cat: 'consumable', credits: 1000, fragments: 1, maxOwn: 3 },
-  cons_revive_cart: { id: 'cons_revive_cart', cat: 'consumable', credits: 1000, fragments: 0, maxOwn: 3 },
-  cons_containment: { id: 'cons_containment', cat: 'consumable', credits: 1450, fragments: 2, maxOwn: 2 },
-  cons_d100_ready:  { id: 'cons_d100_ready',  cat: 'consumable', credits: 1100, fragments: 1, maxOwn: 3 }
+  skin_durandal:    { id: 'skin_durandal',    cat: 'skin',       skinKey: 'durandal',     credits: 4400, fragments: 4, maxOwn: 1 },
+  skin_cryo:        { id: 'skin_cryo',        cat: 'skin',       skinKey: 'cryo_archive', credits: 5600, fragments: 6, maxOwn: 1 },
+  skin_neon_abyss:  { id: 'skin_neon_abyss',  cat: 'skin',       skinKey: 'neon_abyss',   credits: 4800, fragments: 2, maxOwn: 1 },
+  skin_gold_deicida:{ id: 'skin_gold_deicida',cat: 'skin',       skinKey: 'gold_deicida', credits: 9000, fragments: 7, maxOwn: 1 },
+  upg_reroll:       { id: 'upg_reroll',       cat: 'upgrade',    credits: 2400, fragments: 0, maxOwn: 2 },
+  upg_shield:       { id: 'upg_shield',       cat: 'upgrade',    credits: 3600, fragments: 2, maxOwn: 1 },
+  upg_blood_disc:   { id: 'upg_blood_disc',   cat: 'upgrade',    credits: 4000, fragments: 2, maxOwn: 1 },
+  upg_extra_lives:  { id: 'upg_extra_lives',  cat: 'upgrade',    credits: 3600, fragments: 1, maxOwn: 3 },
+  upg_credit_boost: { id: 'upg_credit_boost', cat: 'upgrade',    credits: 4400, fragments: 1, maxOwn: 3 },
+  upg_parry_slot:   { id: 'upg_parry_slot',   cat: 'upgrade',    credits: 5200, fragments: 3, maxOwn: 1 },
+  upg_relic_bag:    { id: 'upg_relic_bag',    cat: 'upgrade',    credits: 6800, fragments: 4, maxOwn: 1 },
+  cons_anti_wipe:   { id: 'cons_anti_wipe',   cat: 'consumable', credits: 1300, fragments: 0, maxOwn: 3 },
+  cons_d100_half:   { id: 'cons_d100_half',   cat: 'consumable', credits: 2000, fragments: 1, maxOwn: 3 },
+  cons_revive_cart: { id: 'cons_revive_cart', cat: 'consumable', credits: 2000, fragments: 0, maxOwn: 3 },
+  cons_containment: { id: 'cons_containment', cat: 'consumable', credits: 2900, fragments: 2, maxOwn: 2 },
+  cons_d100_ready:  { id: 'cons_d100_ready',  cat: 'consumable', credits: 2200, fragments: 1, maxOwn: 3 }
 };
 
 function sanitizeEconomy(raw) {
@@ -219,7 +219,7 @@ function applyTitleUnlocks(ec, score, round, usedShopShield) {
     ec.unlockedTitles.push('ArautoVoid'); changed = true;
   }
   const supremeBossKills = (ec.durandalKills || 0) + (ec.tychoKills || 0) + (ec.voidEntityKills || 0);
-  if (supremeBossKills >= 50 && !ec.unlockedTitles.includes('InfinitoMaisUm')) {
+  if (supremeBossKills >= 100 && !ec.unlockedTitles.includes('InfinitoMaisUm')) {
     ec.unlockedTitles.push('InfinitoMaisUm'); changed = true;
   }
   return changed;

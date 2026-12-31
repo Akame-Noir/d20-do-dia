@@ -249,6 +249,66 @@
         ctx.fillStyle = '#00f0ff';
         ctx.fillRect(size * 0.5 - 16, size * 0.745, 32, 5);
       }
+    } else if (skin === 'neon_abyss' || skin === 'title_void') {
+      const isVoidT = (skin === 'title_void');
+      const grad = ctx.createRadialGradient(size * 0.5, size * 0.5, 10, size * 0.5, size * 0.5, size * 0.68);
+      grad.addColorStop(0, isVoidT ? '#2e064a' : '#3b0764');
+      grad.addColorStop(1, '#040208');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = isVoidT ? '#ff1e42' : '#c6ff00';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.08);
+      ctx.lineTo(size * 0.90, size * 0.86);
+      ctx.lineTo(size * 0.10, size * 0.86);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = isVoidT ? '#fda4af' : '#e9d5ff';
+      ctx.font = '800 98px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.58);
+    } else if (skin === 'gold_deicida' || skin === 'title_deicida' || skin === 'title_infinito') {
+      const isInf = (skin === 'title_infinito');
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, isInf ? '#3b0764' : (skin === 'title_deicida' ? '#1c0508' : '#2a1604'));
+      grad.addColorStop(0.5, isInf ? '#7e22ce' : '#5c1414');
+      grad.addColorStop(1, '#090608');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.08);
+      ctx.lineTo(size * 0.90, size * 0.86);
+      ctx.lineTo(size * 0.10, size * 0.86);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '800 98px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.58);
+    } else if (skin === 'title_cryo') {
+      const grad = ctx.createRadialGradient(size * 0.5, size * 0.5, 10, size * 0.5, size * 0.5, size * 0.68);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(1, '#071a2b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = '#c6ff00';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.08);
+      ctx.lineTo(size * 0.90, size * 0.86);
+      ctx.lineTo(size * 0.10, size * 0.86);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 98px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), size * 0.5, size * 0.58);
     } else {
       // Default UESC Matte Graphic Realism
       ctx.fillStyle = alt ? palette.faceAlt : palette.face;

@@ -10,7 +10,7 @@
     { id: 'obsidian', name: 'OBSIDIANA & OURO', req: 150, desc: 'Obsidiana polida com filetes duplos em ouro escovado.' },
     { id: 'glitch', name: 'SINGULARIDADE GLITCH', req: 300, desc: 'Cromo iridescente com arestas prismáticas animadas.' }
   ];
-  const VALID_SKINS = { default: true, carbon: true, cryo: true, obsidian: true, glitch: true };
+  const VALID_SKINS = { default: true, carbon: true, cryo: true, obsidian: true, glitch: true, durandal: true, cryo_archive: true, neon_abyss: true, gold_deicida: true, title_deicida: true, title_cryo: true, title_void: true, title_infinito: true };
   let skinPreviewTimer = null;
 
   const defaultState = {
@@ -1418,7 +1418,7 @@
   }
 
   function getEffectiveSkin() {
-    if (state.diceSkin === 'durandal' || state.diceSkin === 'cryo_archive') return state.diceSkin;
+    if (state.diceSkin === 'durandal' || state.diceSkin === 'cryo_archive' || state.diceSkin === 'neon_abyss' || state.diceSkin === 'gold_deicida' || state.diceSkin === 'title_deicida' || state.diceSkin === 'title_cryo' || state.diceSkin === 'title_void' || state.diceSkin === 'title_infinito') return state.diceSkin;
     const found = DICE_SKINS.find(function (s) { return s.id === state.diceSkin; });
     if (!found || !isSkinUnlocked(found)) return 'default';
     return found.id;
@@ -1508,7 +1508,11 @@
     if (rollHeaderBlock) rollHeaderBlock.classList.toggle('rogue-mode', rollMode === 'roguelike');
     if (rogueTopHeaderBar) rogueTopHeaderBar.style.display = (rollMode === 'roguelike') ? 'grid' : 'none';
     const durandalHomeBannerEl = document.getElementById('durandalHomeBanner');
-    if (durandalHomeBannerEl) durandalHomeBannerEl.style.display = (rollMode === 'daily' || rollMode === 'free') ? '' : 'none';
+    if (durandalHomeBannerEl) {
+      const showHomeBanner = (rollMode === 'daily' || rollMode === 'free');
+      durandalHomeBannerEl.style.display = showHomeBanner ? '' : 'none';
+      durandalHomeBannerEl.classList.toggle('is-hidden', !showHomeBanner);
+    }
     if (rollMode !== 'roguelike') setDynamicBgm({ mode: 'ambient' });
     const preRollBox = document.getElementById('preRollBox');
     const resultCard = document.getElementById('resultCard');
@@ -1529,6 +1533,7 @@
       if (roguePanel) roguePanel.style.display = 'none';
       if (arenaWrap) arenaWrap.style.display = 'none';
       if (profilePanel) profilePanel.style.display = 'grid';
+      renderSkins();
       if (window.D20Roguelike && window.D20Roguelike.renderProfile) {
         window.D20Roguelike.renderProfile(true);
       }
@@ -3337,6 +3342,10 @@
         state.diceSkin = skinKey || 'default';
         saveState();
         if (diceEngine && diceEngine.setSkin) diceEngine.setSkin(getEffectiveSkin());
+        renderSkins();
+      },
+      getActiveSkin: function () {
+        return getEffectiveSkin();
       },
       playDurandalWipe3D: function (intercepted, autoRestoreMs) {
         if (diceEngine && diceEngine.playDurandalWipe3D) diceEngine.playDurandalWipe3D(intercepted, autoRestoreMs);
@@ -3376,6 +3385,14 @@
   const shopGoProfileBtn = document.getElementById('shopGoProfileBtn');
   if (shopGoProfileBtn) {
     shopGoProfileBtn.addEventListener('click', () => {
+      const profTabBtn = document.querySelector('.mode-btn[data-mode="profile"]');
+      if (profTabBtn) profTabBtn.click();
+    });
+  }
+  const styleGoProfileSkinsBtn = document.getElementById('styleGoProfileSkinsBtn');
+  if (styleGoProfileSkinsBtn) {
+    styleGoProfileSkinsBtn.addEventListener('click', () => {
+      switchTab('roll');
       const profTabBtn = document.querySelector('.mode-btn[data-mode="profile"]');
       if (profTabBtn) profTabBtn.click();
     });

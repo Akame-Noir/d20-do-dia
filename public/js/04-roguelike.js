@@ -136,7 +136,27 @@
     { face: 30, id: 'controlled_collapse', name: 'COLAPSO CONTROLADO', rarity: 'LENDÁRIA', cat: 'CAOS', icon: 'boom',
       effect: 'D100 REDUZ -1 WIPE DO CHEFE', desc: 'Usar D100 contra um chefe também descarrega -1 carga de Wipe Final dele.' },
     { face: 'P7', id: 'd100_singularity_forge', name: 'FORJA DE SINGULARIDADE', rarity: 'PRISMÁTICA', cat: 'DADOS', d100Only: true, summary: 'EXCLUSIVA D100: +1 D20 + 1 D12 + 2 D6 · CALIBRAGEM +4 · +1.0x', icon: 'quantum', desc: 'Arsenal completo: lança +1 D20, +1 D12 e +2 D6 extras em toda rodada, aplica +4 de calibragem fixa em todos os D20 (máx 20) e +1.0x permanente.' },
-    { face: 'P8', id: 'd100_orbital_exec', name: 'EXECUÇÃO ORBITAL', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: +2.0x · +1 ESCUDO · +60% DANO & IGNORA TRAVAS DO BOSS', icon: 'target', desc: 'Arma anti-Compilador: +2.0x permanente, +1 Escudo, +60% de dano contra Chefes e ignora totalmente a Barreira do Turno 1 e as Travas de Segmento do Compilador!' }
+    { face: 'P8', id: 'd100_orbital_exec', name: 'EXECUÇÃO ORBITAL', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: +2.0x · +1 ESCUDO · +60% DANO & IGNORA TRAVAS DO BOSS', icon: 'target', desc: 'Arma anti-Compilador: +2.0x permanente, +1 Escudo, +60% de dano contra Chefes e ignora totalmente a Barreira do Turno 1 e as Travas de Segmento do Compilador!' },
+
+    // 6 New Mode-Wide Cards (v5.3.0 — Faces 31-36)
+    { face: 31, id: 'quantum_recoil', name: 'RECOIL QUÂNTICO', rarity: 'ÉPICA', cat: 'DADOS', summary: '+1 D12 & +1 D6 EXTRAS · SOMA ≥ 30 CURA +1 VIDA', icon: 'swarmDice', desc: 'Lança +1 D12 e +1 D6 simultâneos toda rodada. Se a soma pura dos dados atingir 30 ou mais, recupera +1 Vida.' },
+    { face: 32, id: 'armor_breaker', name: 'QUEBRADOR DE ÉGIDE', rarity: 'LENDÁRIA', cat: 'CAOS', summary: '+0.9x BASE · QUEBRA +1 ARMADURA INVULNERÁVEL EXTRA', icon: 'target', desc: "Perfura blindagens invulneráveis de Tycho, Ômega e W'rkncacnter com +1 carga extra de quebra por golpe válido e soma +0.9x permanente." },
+    { face: 33, id: 'abyssal_surge', name: 'SURTO ABISSAL', rarity: 'ÉPICA', cat: 'VOID', summary: '+0.25x NA RODADA POR CHEFE ABATIDO NA RUN', icon: 'chaos', desc: 'Absorve a energia de cada chefe derrotado na run (acumula sem limite no Modo Infinito): +0.25x por chefe abatido.' },
+    { face: 34, id: 'neon_overdrive', name: 'OVERDRIVE NEON', rarity: 'RARA', cat: 'MULT', summary: '+0.6x BASE · 30% DE CHANCE DE ×2.0 NA RODADA', icon: 'bolt', desc: 'Adiciona +0.6x permanente ao multiplicador base e concede 30% de chance em toda rodada de dobrar (×2.0) a pontuação.' },
+    { face: 35, id: 'chrono_shield', name: 'ESCUDO CRONAL', rarity: 'ÉPICA', cat: 'SAVE', summary: '+1 ESCUDO AGORA · +1 ESCUDO A CADA 5 RODADAS', icon: 'shield', desc: 'Concede +1 Escudo Anti-Wipe imediato e regenera automaticamente +1 Escudo a cada 5 rodadas sobrevividas.' },
+    { face: 36, id: 'chaos_catalyst', name: 'CATALISADOR DE CAOS', rarity: 'LENDÁRIA', cat: 'CAOS', summary: '+1 D20 EXTRA · CADA DADO ≥ 15 DÁ +0.35x', icon: 'quantum', desc: 'Lança +1 D20 simultâneo toda rodada e cada dado da mesa que cair 15 ou mais soma +0.35x ao multiplicador da rodada.' },
+
+    // 4 New Exclusive Boss Relics (v5.3.0 — B5-B8)
+    { face: 'B5', id: 'tycho_aegis_core', name: 'NÚCLEO INQUISITORIAL', rarity: 'LENDÁRIA', cat: 'SAVE', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +2 ESCUDOS · +1.2x · -2 DANO DE CHEFES', icon: 'shield', desc: 'Relíquia do Núcleo Tycho: +2 Escudos Anti-Wipe, +1.2x permanente e reduz em -2 Vidas todo dano recebido de ataques de Chefes.' },
+    { face: 'B6', id: 'void_heart', name: 'CORAÇÃO DO VOID', rarity: 'LENDÁRIA', cat: 'VOID', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +1 D20 + 1 D12 · +1.8x · CRÍT 18+ CURA +2V', icon: 'heart', desc: 'Essência do abismo: lança +1 D20 e +1 D12 extras, +1.8x permanente e qualquer crítico natural (18+) recupera +2 Vidas.' },
+    { face: 'B7', id: 'omega_protocol', name: 'PROTOCOLO ÔMEGA', rarity: 'LENDÁRIA', cat: 'MULT', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +2.0x · +50% DANO EM CHEFES · QUEBRA +1 ARMADURA', icon: 'crown', desc: 'Sub-rotina de guerra Ômega: +2.0x permanente, +50% de dano contra todos os Chefes e +1 carga extra ao quebrar Armadura Invulnerável.' },
+    { face: 'B8', id: 'shadow_mantle', name: 'MANTO DO VULTO', rarity: 'LENDÁRIA', cat: 'CAOS', bossOnly: true, summary: 'RELÍQUIA DE CHEFE: +4 VIDAS · +1 REVIVE · 35% ESQUIVA DE CHEFES', icon: 'glitch', desc: 'Fragmento do Vulto Preto: +4 Vidas, +1 carga de Revive e 35% de chance de esquivar completamente ataques de Chefes.' },
+
+    // 4 New D100 / Infinity Prismatic Cards (v5.3.0 — P9-P12)
+    { face: 'P9', id: 'd100_infinity_breaker', name: 'QUEBRADOR DO INFINITO', rarity: 'PRISMÁTICA', cat: 'VOID', d100Only: true, summary: 'EXCLUSIVA D100: +3.0x · +2 D20 EXTRAS · DESTRÓI ARMADURA EM 1 HIT', icon: 'boom', desc: 'Forjada para o Modo Infinito: +3.0x permanente, +2 D20 simultâneos e qualquer golpe válido estilhaça 100% da Armadura Invulnerável do chefe.' },
+    { face: 'P10', id: 'd100_eclipse_engine', name: 'MOTOR DO ECLIPSE', rarity: 'PRISMÁTICA', cat: 'MULT', d100Only: true, summary: 'EXCLUSIVA D100: MULT ATUAL ×1.6 · +0.5x PERM POR CHEFE ABATIDO', icon: 'trend', desc: 'Multiplica seu multiplicador atual por ×1.6 na hora e adiciona +0.5x permanente toda vez que você derrotar qualquer chefe.' },
+    { face: 'P11', id: 'd100_eternal_bastion', name: 'BASTIÃO ETERNO', rarity: 'PRISMÁTICA', cat: 'SAVE', d100Only: true, summary: 'EXCLUSIVA D100: +8 VIDAS · +8 TETO SEGURO · ESCUDO CHEIO · -3 DANO BOSS', icon: 'shield', desc: 'Defesa absoluta para o Infinito: +8 Vidas, +8 no limite seguro de sobrecarga, Escudo 3/3 e reduz em -3 Vidas todos os ataques de Chefes.' },
+    { face: 'P12', id: 'd100_void_cataclysm', name: 'CATACLISMO DO VOID', rarity: 'PRISMÁTICA', cat: 'CAOS', d100Only: true, summary: 'EXCLUSIVA D100: +2 D20 + 2 D12 + 2 D6 · QUALQUER 16+ = ×2.2', icon: 'chaos', desc: 'Arsenal apocalíptico: lança +2 D20, +2 D12 e +2 D6 extras em toda rodada e qualquer dado ≥ 16 aplica ×2.2 na pontuação!' }
   ];
 
   const CARD_BY_FACE = {};
@@ -252,7 +272,7 @@
 
   // Sector Pressure (every 12 rounds) + Sector Mitigation Cards + High-Life Overload Drain
   function getLifeSafeCap() {
-    return Math.max(4, LIFE_SAFE_CAP + countCard('cryo_filter') * 3 + countCard('d100_immortal') * 6 - countCard('glass_protocol') * 2);
+    return Math.max(4, LIFE_SAFE_CAP + countCard('cryo_filter') * 3 + countCard('d100_immortal') * 6 + countCard('d100_eternal_bastion') * 8 - countCard('glass_protocol') * 2);
   }
 
   const MARATHON_ZONES = [
@@ -390,10 +410,10 @@
 
   function getTotalDicePerRoll() {
     const infUncapped = !!(run && run.infinityChaosMode);
-    const hasD100Dice = countCard('d100_dice_storm') > 0 || countCard('d100_singularity_forge') > 0;
-    const rawD20 = countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code') + countCard('d100_dice_storm') * 2 + countCard('d100_singularity_forge');
-    const rawD12 = countCard('phantom_d12') + countCard('d100_dice_storm') + countCard('d100_singularity_forge');
-    const rawD6 = countCard('mida_d6') * 2 + countCard('singularity') + countCard('d100_singularity_forge') * 2;
+    const hasD100Dice = countCard('d100_dice_storm') > 0 || countCard('d100_singularity_forge') > 0 || countCard('d100_infinity_breaker') > 0 || countCard('d100_void_cataclysm') > 0;
+    const rawD20 = countCard('double_shot') + countCard('quantum_swarm') * 2 + countCard('crit_rain') + countCard('singularity') + countCard('titan_overload') + countCard('compiler_code') + countCard('chaos_catalyst') + countCard('void_heart') + countCard('d100_dice_storm') * 2 + countCard('d100_singularity_forge') + countCard('d100_infinity_breaker') * 2 + countCard('d100_void_cataclysm') * 2;
+    const rawD12 = countCard('phantom_d12') + countCard('quantum_recoil') + countCard('void_heart') + countCard('d100_dice_storm') + countCard('d100_singularity_forge') + countCard('d100_void_cataclysm') * 2;
+    const rawD6 = countCard('mida_d6') * 2 + countCard('singularity') + countCard('quantum_recoil') + countCard('d100_singularity_forge') * 2 + countCard('d100_void_cataclysm') * 2;
     if (infUncapped) {
       return { d20: 1 + rawD20, d12: rawD12, d6: rawD6, uncapped: true };
     }
@@ -752,13 +772,16 @@
       blendedDps = Math.round(estTurnDmg * 0.60 + clampedRecent * 0.40);
     }
 
-    // Escalonamento progressivo adaptativo à build + progressão da rodada (nenhum chefe morre rápido demais)
-    const chaosBoost = run.infinityChaosMode ? (1.0 + Math.max(0, nextRound - 360) * 0.008) : 1.0;
-    const roundScale = nextRound > 180 ? (1.0 + (nextRound - 180) * 0.0028) : 1.0;
+    // Escalonamento progressivo adaptativo à build + escalada exponencial real no Modo Infinito
+    const infTier = run.infinityChaosMode ? Math.max(1, (run.infinityBossTier || 0) + 1) : 0;
+    const chaosBoost = run.infinityChaosMode
+      ? ((1.0 + infTier * 0.25) * Math.pow(1.07, Math.min(40, infTier)) * (1.0 + Math.max(0, nextRound - 360) * 0.012))
+      : 1.0;
+    const roundScale = nextRound > 180 ? (1.0 + (nextRound - 180) * 0.0032) : 1.0;
     const targetTurns = isDurandal
-      ? (6.8 + Math.min(3.5, Math.max(0, nextSec - 30) * 0.12))
-      : (4.0 + (nextSec / 30) * 2.4);
-    const minFloor = isDurandal ? Math.round(14000 * roundScale) : Math.max(1600, nextSec * 440);
+      ? (6.8 + Math.min(4.5, Math.max(0, nextSec - 30) * 0.14) + Math.min(5.0, infTier * 0.35))
+      : (4.0 + (nextSec / 30) * 2.4 + Math.min(3.5, infTier * 0.25));
+    const minFloor = isDurandal ? Math.round(14000 * roundScale * chaosBoost) : Math.max(1600, Math.round(nextSec * 440 * chaosBoost));
     return Math.max(minFloor, Math.round(blendedDps * targetTurns * roundScale * chaosBoost));
   }
 
@@ -828,12 +851,19 @@
         lastIntent: '',
         parryArmed: false,
         rerollArmed: false,
-        armorShield: isVoidEntity ? 2 : (isTycho ? 2 : (isOmega ? 2 : 0)),
-        armorShieldMax: isVoidEntity ? 2 : (isTycho ? 2 : (isOmega ? 2 : 0)),
-        armorLabel: isVoidEntity ? 'VÉU DO HORIZONTE' : (isTycho ? 'FIREWALL INQUISITORIAL' : (isOmega ? 'ÉGIDE RAMPANTE' : '')),
-        bossRerollsLeft: isOmega ? 3 : (isDurandal ? 2 : 1),
+        armorShield: (isVoidEntity ? 2 : (isTycho ? 2 : (isOmega ? 2 : 0))) + (run.infinityChaosMode ? (1 + Math.floor(((run.infinityBossTier || 0) + 1) / 3)) : 0),
+        armorShieldMax: (isVoidEntity ? 2 : (isTycho ? 2 : (isOmega ? 2 : 0))) + (run.infinityChaosMode ? (1 + Math.floor(((run.infinityBossTier || 0) + 1) / 3)) : 0),
+        armorLabel: isVoidEntity ? 'VÉU DO HORIZONTE' : (isTycho ? 'FIREWALL INQUISITORIAL' : (isOmega ? 'ÉGIDE RAMPANTE' : (run.infinityChaosMode ? 'BLINDAGEM DO CAOS' : ''))),
+        chaosTier: run.infinityChaosMode ? ((run.infinityBossTier || 0) + 1) : 0,
+        chaosDmgBonus: run.infinityChaosMode ? Math.floor(((run.infinityBossTier || 0) + 2) / 2) : 0,
+        chaosRegenPct: run.infinityChaosMode ? Math.min(0.08, 0.015 + Math.floor(((run.infinityBossTier || 0) + 1) / 2) * 0.01) : 0,
+        bossRerollsLeft: (isOmega ? 3 : (isDurandal ? 2 : 1)) + (run.infinityChaosMode ? Math.min(4, Math.floor(((run.infinityBossTier || 0) + 1) / 3)) : 0),
         noTurnLimit: true
       };
+      if (sb.chaosTier > 0) {
+        sb.badge = '∞ CAOS NV.' + sb.chaosTier + ' // ' + sb.badge;
+        sb.rule = '∞ CAOS NV.' + sb.chaosTier + ' (+' + sb.chaosDmgBonus + 'V DANO · REGEN +' + Math.round(sb.chaosRegenPct * 100) + '% · ARMADURA ' + sb.armorShieldMax + ') · ' + sb.rule;
+      }
       sb.intent = pickSuperBossIntent(sb);
       run.boss = sb;
       if (bridge && bridge.playBossAlarm) bridge.playBossAlarm('compiler');
@@ -1759,6 +1789,43 @@
       events.push({ icon: 'mirror', text: 'CANHÃO DE VIDRO (0 ESCUDOS): ×2.5!', kind: 'chaos' });
     }
 
+    // v5.3.0 New Mode-Wide & Prismatic Card Triggers
+    if (countCard('quantum_recoil') > 0 && baseSum >= 30) {
+      run.lives += 1;
+      events.push({ icon: 'swarmDice', text: 'RECOIL QUÂNTICO (SOMA ' + baseSum + '): +1 VIDA!', kind: 'good' });
+    }
+    if (countCard('abyssal_surge') > 0 && (run.bossesDefeated || 0) > 0) {
+      const addAb = Number((0.25 * (run.bossesDefeated || 0) * countCard('abyssal_surge')).toFixed(2));
+      roundMult += addAb;
+      events.push({ icon: 'chaos', text: 'SURTO ABISSAL (' + (run.bossesDefeated || 0) + ' CHEFES): +' + addAb + 'x!', kind: 'buff' });
+    }
+    if (countCard('neon_overdrive') > 0 && Math.random() < 0.30) {
+      roundMult *= 2.0;
+      events.push({ icon: 'bolt', text: 'OVERDRIVE NEON ATIVADO: ×2.0 NA RODADA!', kind: 'good' });
+    }
+    if (countCard('chrono_shield') > 0 && run.round % 5 === 0) {
+      if (addShields(1) > 0) events.push({ icon: 'shield', text: 'ESCUDO CRONAL (5ª ROD): +1 ESCUDO REGENERADO!', kind: 'save' });
+    }
+    if (countCard('chaos_catalyst') > 0) {
+      const hiDice = diceList.filter(function (d) { return d.value >= 15; }).length;
+      if (hiDice > 0) {
+        const addCat = Number((0.35 * hiDice * countCard('chaos_catalyst')).toFixed(2));
+        roundMult += addCat;
+        events.push({ icon: 'quantum', text: 'CATALISADOR DE CAOS (' + hiDice + ' DADOS ≥15): +' + addCat + 'x!', kind: 'buff' });
+      }
+    }
+    if (countCard('void_heart') > 0 && highCritCount > 0) {
+      run.lives += 2;
+      events.push({ icon: 'heart', text: 'CORAÇÃO DO VOID (CRÍTICO 18+): +2 VIDAS!', kind: 'good' });
+    }
+    if (countCard('d100_void_cataclysm') > 0) {
+      const has16 = diceList.some(function (d) { return d.value >= 16; });
+      if (has16) {
+        roundMult *= 2.2;
+        events.push({ icon: 'chaos', text: 'CATACLISMO DO VOID (FACE ≥16): ×2.2 NA RODADA!', kind: 'good' });
+      }
+    }
+
     // Sector Clear Bonus every 8 rounds!
     const sectorCleared = (run.round % SECTOR_ROUNDS === 0);
     if (sectorCleared) {
@@ -1772,7 +1839,7 @@
     const activeBoss = run.boss;
     const hasContainmentKey = countCard('containment_key') > 0 || countCard('d100_immortal') > 0;
     const hasOrbitalExec = countCard('d100_orbital_exec') > 0;
-    const bossDmgScale = 1 + countCard('watcher_core') * 0.35 + countCard('d100_orbital_exec') * 0.60;
+    const bossDmgScale = 1 + countCard('watcher_core') * 0.35 + countCard('d100_orbital_exec') * 0.60 + countCard('omega_protocol') * 0.50;
     if (activeBoss && countCard('d100_infinite_engine') > 0) {
       roundMult *= 2;
       events.push({ icon: 'trend', text: 'MOTOR INFINITO (CHEFES): PONTUAÇÃO ×2.0!', kind: 'good' });
@@ -1886,6 +1953,18 @@
     if (pointsGained > (run.maxSingleRoll || 0)) run.maxSingleRoll = pointsGained;
 
     if (activeBoss && activeBoss.kind === 'superboss') {
+      const bossDmgReduction = countCard('tycho_aegis_core') * 2 + countCard('d100_eternal_bastion') * 3;
+      const hasShadowMantle = countCard('shadow_mantle') > 0;
+      const chaosExtraDmg = activeBoss.chaosDmgBonus || 0;
+      function applyBossLifeHit(baseLoss) {
+        if (hasShadowMantle && Math.random() < 0.35) {
+          events.push({ icon: 'glitch', text: '🌑 MANTO DO VULTO: ESQUIVOU DO GOLPE DO CHEFE (0 DANO)!', kind: 'save' });
+          return 0;
+        }
+        const net = Math.max(1, (baseLoss + chaosExtraDmg) - bossDmgReduction);
+        run.lives = Math.max(0, run.lives - net);
+        return net;
+      }
       const intent = activeBoss.intent || 'attack';
       let dmg = Math.round(pointsGained * bossDmgScale);
       const hasTychoFrag = countCard('tycho_fragment') > 0;
@@ -1966,8 +2045,8 @@
         } else if (!hasContainmentKey || activeBoss.isDurandal) {
           const isP2 = activeBoss.isDurandal && activeBoss.phase === 2;
           const pierced = hasContainmentKey && activeBoss.isDurandal;
-          const refDmg = pierced ? (isP2 ? 3 : 2) : (isP2 ? 6 : (activeBoss.isDurandal ? 5 : 3));
-          run.lives = Math.max(0, run.lives - refDmg);
+          let refDmg = pierced ? (isP2 ? 3 : 2) : (isP2 ? 6 : (activeBoss.isDurandal ? 5 : 3));
+          const finalRef = applyBossLifeHit(refDmg); refDmg = finalRef;
           events.push({ icon: 'chaos', text: (pierced ? 'PARRY ORBITAL PERFUROU CHAVE DE CONTENÇÃO: -' : 'PARRY ORBITAL DO CHEFE REFLETIU -') + refDmg + ' VIDAS!', kind: 'danger' });
         }
       } else if (intent === 'dual_d20') {
@@ -1985,8 +2064,8 @@
         } else if (!hasContainmentKey || activeBoss.isDurandal) {
           const isP2 = activeBoss.isDurandal && activeBoss.phase === 2;
           const pierced = hasContainmentKey && activeBoss.isDurandal;
-          const dLoss = pierced ? (isP2 ? 4 : 2) : (isP2 ? 7 : (activeBoss.isDurandal ? 6 : 3));
-          run.lives = Math.max(0, run.lives - dLoss);
+          let dLoss = pierced ? (isP2 ? 4 : 2) : (isP2 ? 7 : (activeBoss.isDurandal ? 6 : 3));
+          dLoss = applyBossLifeHit(dLoss);
           let extraWipeTxt = '';
           if (isP2) {
             const wMax = activeBoss.wipeMax || 2;
@@ -2005,7 +2084,7 @@
           dmg = Math.round(dmg * 1.25);
           events.push({ icon: 'target', text: '⚡ FEIXE INQUISITORIAL [' + er + '] DEFLETIDO! +25% DANO!', kind: 'good' });
         } else {
-          run.lives = Math.max(0, run.lives - 6);
+          applyBossLifeHit(6);
           if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
           events.push({ icon: 'chaos', text: '⚡ FEIXE INQUISITORIAL [' + er + '] ATINGIU: -6 VIDAS & -1 ESCUDO!', kind: 'danger' });
         }
@@ -2020,7 +2099,7 @@
           dmg = Math.round(dmg * 1.25);
           events.push({ icon: 'target', text: '🕳 SINGULARIDADE ABISSAL [' + er1 + ' & ' + er2 + '] RESISTIDA! +25% DANO!', kind: 'good' });
         } else {
-          run.lives = Math.max(0, run.lives - 7);
+          applyBossLifeHit(7);
           const wMax = activeBoss.wipeMax || 2;
           activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
           events.push({ icon: 'chaos', text: '🕳 SINGULARIDADE ABISSAL [' + er1 + ' & ' + er2 + '] SUGOU -7 VIDAS & +1 WIPE (' + activeBoss.wipeCharge + '/' + wMax + ')!', kind: 'danger' });
@@ -2037,7 +2116,7 @@
           dmg = Math.round(dmg * 1.20);
           events.push({ icon: 'target', text: '🌑 ECLIPSE ONIPOTENTE [' + er1 + ' & ' + er2 + '] BLOQUEADO! CONTRA-ATAQUE +20%!', kind: 'good' });
         } else {
-          run.lives = Math.max(0, run.lives - 8);
+          applyBossLifeHit(8);
           if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
           const wMax = activeBoss.wipeMax || 2;
           activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
@@ -2056,7 +2135,7 @@
           dmg = Math.round(dmg * 1.3);
           events.push({ icon: 'target', text: '☄ COLAPSO RAMPANTE BLOQUEADO [' + er1 + ' & ' + er2 + ']! CONTRA-ATAQUE +30% DANO!', kind: 'good' });
         } else {
-          run.lives = Math.max(0, run.lives - 7);
+          applyBossLifeHit(7);
           if (run.shields > 0) run.shields = Math.max(0, run.shields - 1);
           const wMax = activeBoss.wipeMax || 2;
           activeBoss.wipeCharge = Math.min(wMax, (activeBoss.wipeCharge || 0) + 1);
@@ -2101,8 +2180,8 @@
         if (!wonAtk && (!hasContainmentKey || activeBoss.isDurandal)) {
           const isP2 = activeBoss.isDurandal && activeBoss.phase === 2;
           const pierced = hasContainmentKey && activeBoss.isDurandal;
-          const aLoss = pierced ? (isP2 ? 3 : 2) : (isP2 ? 6 : (activeBoss.isDurandal ? 5 : 2));
-          run.lives = Math.max(0, run.lives - aLoss);
+          let aLoss = pierced ? (isP2 ? 3 : 2) : (isP2 ? 6 : (activeBoss.isDurandal ? 5 : 2));
+          aLoss = applyBossLifeHit(aLoss);
           events.push({ icon: 'chaos', text: 'ATAQUE D20 [' + er + '] ' + (pierced ? 'PERFUROU CHAVE DE CONTENÇÃO: -' : 'DO CHEFE: -') + aLoss + ' VIDAS!', kind: 'danger' });
         }
       }
@@ -2110,11 +2189,12 @@
       if (!compilerAnnihilated) {
         // Limitador anti-1-hit adaptativo (Vulto Preto F3 tem blindagem suprema de 20%/28% por turno)
         const isVoidP3 = !!(activeBoss.isVoidEntity && (activeBoss.phase || 1) >= 3);
-        const capPct = isVoidP3
+        const infCapTighten = activeBoss.chaosTier > 0 ? Math.min(0.10, activeBoss.chaosTier * 0.01) : 0;
+        const capPct = Math.max(0.16, (isVoidP3
           ? (d100Active ? 0.28 : 0.20)
           : (activeBoss.isDurandal
               ? (d100Active ? 0.42 : 0.32)
-              : ((d100Active || hasOrbitalExec) ? 0.48 : 0.38));
+              : ((d100Active || hasOrbitalExec) ? 0.48 : 0.38))) - infCapTighten);
         const turnDmgCap = Math.max(1, Math.round(activeBoss.maxHp * capPct));
         if (dmg > turnDmgCap) {
           dmg = turnDmgCap;
@@ -2128,8 +2208,15 @@
             breakAmt = 1;
           } else if (activeBoss.isTycho && (mainVal >= 17 || usedParry || hasGravAnchor)) {
             breakAmt = 1;
-          } else if (activeBoss.isDurandalOmega && (mainVal >= 18 || usedParry)) {
+          } else if ((activeBoss.isDurandalOmega || activeBoss.chaosTier > 0) && (mainVal >= 17 || usedParry)) {
             breakAmt = 1;
+          }
+          if (breakAmt > 0) {
+            if (countCard('d100_infinity_breaker') > 0) {
+              breakAmt = activeBoss.armorShield;
+            } else {
+              breakAmt += countCard('armor_breaker') + countCard('omega_protocol');
+            }
           }
           if (breakAmt > 0) {
             activeBoss.armorShield = Math.max(0, activeBoss.armorShield - breakAmt);
@@ -2148,11 +2235,12 @@
           activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
           events.push({ icon: 'boom', text: 'DANO EM ' + activeBoss.name + ': -' + dmg.toLocaleString('pt-BR') + ' HP!', kind: 'good' });
         }
-        // Fase 3 Vulto Preto: Regeneração Abissal (+6% HP) se não houver Crítico 18+ ou D100
-        if (isVoidP3 && activeBoss.hp > 0 && !isHighCrit && !d100Active) {
-          const regen = Math.max(1, Math.round(activeBoss.maxHp * 0.06));
+        // Fase 3 Vulto Preto ou Chefes do Modo Infinito: Regeneração se não houver Crítico 18+ ou D100
+        const effRegenPct = isVoidP3 ? Math.max(0.06, activeBoss.chaosRegenPct || 0) : (activeBoss.chaosRegenPct || 0);
+        if (effRegenPct > 0 && activeBoss.hp > 0 && !isHighCrit && !d100Active) {
+          const regen = Math.max(1, Math.round(activeBoss.maxHp * effRegenPct));
           activeBoss.hp = Math.min(activeBoss.maxHp, activeBoss.hp + regen);
-          events.push({ icon: 'chaos', text: '🌑 VULTO PRETO REGENEROU +' + regen.toLocaleString('pt-BR') + ' HP (+6% — USE CRÍTICO 18+ OU D100 PARA IMPEDIR)!', kind: 'danger' });
+          events.push({ icon: 'chaos', text: (isVoidP3 ? '🌑 VULTO PRETO' : ('∞ ' + activeBoss.name)) + ' REGENEROU +' + regen.toLocaleString('pt-BR') + ' HP (+' + Math.round(effRegenPct * 100) + '% — USE CRÍTICO 18+ OU D100)!', kind: 'danger' });
         }
         if (activeBoss.hp <= 0) {
           const curPh = activeBoss.phase || 1;
@@ -2242,6 +2330,12 @@
           const wasDurandal = !!activeBoss.isDurandal;
           run.bossesDefeated = (run.bossesDefeated || 0) + 1;
           run.superBossesDefeated = (run.superBossesDefeated || 0) + 1;
+          if (run.infinityChaosMode) run.infinityBossTier = (run.infinityBossTier || 0) + 1;
+          if (countCard('d100_eclipse_engine') > 0) {
+            const eGain = Number((0.5 * countCard('d100_eclipse_engine')).toFixed(2));
+            run.mult = Number((run.mult + eGain).toFixed(2));
+            events.push({ icon: 'trend', text: 'MOTOR DO ECLIPSE (CHEFE ABATIDO): +' + eGain + 'x PERMANENTE!', kind: 'good' });
+          }
           run.d100Charge = 1;
           bossRelicReward = true;
           run.boss = null;
@@ -2251,7 +2345,7 @@
               run.voidEntityKillsRun = (run.voidEntityKillsRun || 0) + 1;
               economyState.voidEntityKills = (economyState.voidEntityKills || 0) + 1;
               if (economyState.unlockedTitles.indexOf('ArautoVoid') === -1) economyState.unlockedTitles.push('ArautoVoid');
-              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 50 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
+              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
               saveEconomyLocal();
               events.push({ icon: 'crown', text: '👁 W\'RKNCACNTER BANIDO! +1.000 ₵ · +8 ◈ · TÍTULO [ARAUTO DO VOID] DESBLOQUEADO!', kind: 'good' });
               if (bridge && bridge.showToast) bridge.showToast('👁 ENTIDADE DO VOID DERROTADA! TÍTULO ARAUTO DO VOID!');
@@ -2260,7 +2354,7 @@
             } else if (activeBoss.isTycho) {
               run.tychoKillsRun = (run.tychoKillsRun || 0) + 1;
               economyState.tychoKills = (economyState.tychoKills || 0) + 1;
-              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 50 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
+              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
               saveEconomyLocal();
               events.push({ icon: 'crown', text: '⚔ TYCHO DESTRUÍDO! +250 ₵ · +3 ◈ · PORTAL PARA THE VOID ABERTO!', kind: 'good' });
               if (bridge && bridge.showToast) bridge.showToast('⚔ TYCHO DERROTADO! BEM-VINDO AO VOID (200+)!');
@@ -2639,6 +2733,29 @@
     } else if (cardId === 'd100_orbital_exec') {
       run.mult = Number((run.mult + 2.0).toFixed(2));
       addShields(1);
+    } else if (cardId === 'armor_breaker') {
+      run.mult = Number((run.mult + 0.9).toFixed(2));
+    } else if (cardId === 'neon_overdrive') {
+      run.mult = Number((run.mult + 0.6).toFixed(2));
+    } else if (cardId === 'chrono_shield') {
+      addShields(1);
+    } else if (cardId === 'tycho_aegis_core') {
+      addShields(2);
+      run.mult = Number((run.mult + 1.2).toFixed(2));
+    } else if (cardId === 'void_heart') {
+      run.mult = Number((run.mult + 1.8).toFixed(2));
+    } else if (cardId === 'omega_protocol') {
+      run.mult = Number((run.mult + 2.0).toFixed(2));
+    } else if (cardId === 'shadow_mantle') {
+      run.lives += 4;
+      run.emergencyCharges += 1;
+    } else if (cardId === 'd100_infinity_breaker') {
+      run.mult = Number((run.mult + 3.0).toFixed(2));
+    } else if (cardId === 'd100_eclipse_engine') {
+      run.mult = Number((run.mult * 1.6).toFixed(2));
+    } else if (cardId === 'd100_eternal_bastion') {
+      run.lives += 8;
+      addShields(MAX_SHIELDS);
     }
 
     run.pendingDraft = null;
@@ -3137,22 +3254,33 @@
 
   // ==================== v4.0.0 ECONOMY, SHOP & CRYORUNNER TITLE ====================
   const SHOP_ITEMS_UI = [
-    { id: 'skin_durandal',     cat: 'SKIN 3D',     name: 'D20 DURANDAL',        desc: 'Preto halftone + halo 7-segmentos verde-ácido.',      credits: 2200, fragments: 4, maxOwn: 1, skinKey: 'durandal' },
-    { id: 'skin_cryo',         cat: 'SKIN 3D',     name: 'D20 CRYO ARCHIVE',    desc: 'Prisma congelado translúcido ciano do Setor 30.',     credits: 2800, fragments: 6, maxOwn: 1, skinKey: 'cryo_archive' },
-    { id: 'skin_neon_abyss',   cat: 'SKIN 3D',     name: 'D20 NEON ABISMO',     desc: 'Dado D20 roxo profundo com arestas lima neon.',       credits: 2400, fragments: 2, maxOwn: 1, skinKey: 'neon_abyss' },
-    { id: 'skin_gold_deicida', cat: 'SKIN 3D',     name: 'D20 OURO DEICIDA',    desc: 'Edição dourada e carmesim com brilho de prestígio.',  credits: 4500, fragments: 7, maxOwn: 1, skinKey: 'gold_deicida' },
-    { id: 'upg_reroll',        cat: 'UPGRADE',     name: 'NÚCLEO DE PARTIDA',   desc: 'Comece toda run com +1 Reroll extra (máx. 2).',       credits: 1200, fragments: 0, maxOwn: 2 },
-    { id: 'upg_shield',        cat: 'UPGRADE',     name: 'BOLSO TÁTICO',        desc: 'Comece toda run com +1 Escudo Anti-Wipe.',            credits: 1800, fragments: 2, maxOwn: 1 },
-    { id: 'upg_blood_disc',    cat: 'UPGRADE',     name: 'DESCONTO SANGUE',     desc: '-1 Vida na 1ª compra do Terminal de Sangue.',         credits: 2000, fragments: 2, maxOwn: 1 },
-    { id: 'upg_extra_lives',   cat: 'UPGRADE',     name: 'NÚCLEO DE VIDAS',     desc: 'Comece toda run com +2 Vidas extras (máx. 3×).',      credits: 1800, fragments: 1, maxOwn: 3 },
-    { id: 'upg_credit_boost',  cat: 'UPGRADE',     name: 'OVERCLOCK CRÉDITOS',  desc: '+20% de Créditos (₵) ganhos por run (máx. 3×).',      credits: 2200, fragments: 1, maxOwn: 3 },
-    { id: 'upg_parry_slot',    cat: 'UPGRADE',     name: 'SLOT DE PARRY',       desc: 'Comece chefes com +1 carga de Parry extra.',          credits: 2600, fragments: 3, maxOwn: 1 },
-    { id: 'upg_relic_bag',     cat: 'UPGRADE',     name: 'BOLSA DE RELÍQUIAS',  desc: '+15% chance de cartas Raras/Épicas no draft.',        credits: 3400, fragments: 4, maxOwn: 1 },
-    { id: 'cons_anti_wipe',    cat: 'CONSUMÍVEL',  name: 'SELO ANTI-WIPE',      desc: 'Anula automaticamente o 1º wipe da próxima run.',     credits: 650,  fragments: 0, maxOwn: 3 },
-    { id: 'cons_d100_half',    cat: 'CONSUMÍVEL',  name: 'CÁPSULA D100 50%',    desc: 'Inicia a próxima run com D100 já em 50% carga.',      credits: 1000, fragments: 1, maxOwn: 3 },
-    { id: 'cons_revive_cart',  cat: 'CONSUMÍVEL',  name: 'CARTUCHO REVIVE',     desc: 'Garante +1 Último Suspiro na próxima run.',           credits: 1000, fragments: 0, maxOwn: 3 },
-    { id: 'cons_containment',  cat: 'CONSUMÍVEL',  name: 'CHAVE PORTÁTIL',      desc: 'Começa a próxima run com Chave de Contenção.',        credits: 1450, fragments: 2, maxOwn: 2 },
-    { id: 'cons_d100_ready',   cat: 'CONSUMÍVEL',  name: 'RECARGA D100 FULL',   desc: 'Começa a próxima run com 1 D100 já carregado.',       credits: 1100, fragments: 1, maxOwn: 3 }
+    { id: 'skin_durandal',     cat: 'SKIN 3D',     name: 'D20 DURANDAL',        desc: 'Preto halftone + halo 7-segmentos verde-ácido.',      credits: 4400, fragments: 4, maxOwn: 1, skinKey: 'durandal' },
+    { id: 'skin_cryo',         cat: 'SKIN 3D',     name: 'D20 CRYO ARCHIVE',    desc: 'Prisma congelado translúcido ciano do Setor 30.',     credits: 5600, fragments: 6, maxOwn: 1, skinKey: 'cryo_archive' },
+    { id: 'skin_neon_abyss',   cat: 'SKIN 3D',     name: 'D20 NEON ABISMO',     desc: 'Dado D20 roxo profundo com arestas lima neon.',       credits: 4800, fragments: 2, maxOwn: 1, skinKey: 'neon_abyss' },
+    { id: 'skin_gold_deicida', cat: 'SKIN 3D',     name: 'D20 OURO DEICIDA',    desc: 'Edição dourada e carmesim com brilho de prestígio.',  credits: 9000, fragments: 7, maxOwn: 1, skinKey: 'gold_deicida' },
+    { id: 'upg_reroll',        cat: 'UPGRADE',     name: 'NÚCLEO DE PARTIDA',   desc: 'Comece toda run com +1 Reroll extra (máx. 2).',       credits: 2400, fragments: 0, maxOwn: 2 },
+    { id: 'upg_shield',        cat: 'UPGRADE',     name: 'BOLSO TÁTICO',        desc: 'Comece toda run com +1 Escudo Anti-Wipe.',            credits: 3600, fragments: 2, maxOwn: 1 },
+    { id: 'upg_blood_disc',    cat: 'UPGRADE',     name: 'DESCONTO SANGUE',     desc: '-1 Vida na 1ª compra do Terminal de Sangue.',         credits: 4000, fragments: 2, maxOwn: 1 },
+    { id: 'upg_extra_lives',   cat: 'UPGRADE',     name: 'NÚCLEO DE VIDAS',     desc: 'Comece toda run com +2 Vidas extras (máx. 3×).',      credits: 3600, fragments: 1, maxOwn: 3 },
+    { id: 'upg_credit_boost',  cat: 'UPGRADE',     name: 'OVERCLOCK CRÉDITOS',  desc: '+20% de Créditos (₵) ganhos por run (máx. 3×).',      credits: 4400, fragments: 1, maxOwn: 3 },
+    { id: 'upg_parry_slot',    cat: 'UPGRADE',     name: 'SLOT DE PARRY',       desc: 'Comece chefes com +1 carga de Parry extra.',          credits: 5200, fragments: 3, maxOwn: 1 },
+    { id: 'upg_relic_bag',     cat: 'UPGRADE',     name: 'BOLSA DE RELÍQUIAS',  desc: '+15% chance de cartas Raras/Épicas no draft.',        credits: 6800, fragments: 4, maxOwn: 1 },
+    { id: 'cons_anti_wipe',    cat: 'CONSUMÍVEL',  name: 'SELO ANTI-WIPE',      desc: 'Anula automaticamente o 1º wipe da próxima run.',     credits: 1300, fragments: 0, maxOwn: 3 },
+    { id: 'cons_d100_half',    cat: 'CONSUMÍVEL',  name: 'CÁPSULA D100 50%',    desc: 'Inicia a próxima run com D100 já em 50% carga.',      credits: 2000, fragments: 1, maxOwn: 3 },
+    { id: 'cons_revive_cart',  cat: 'CONSUMÍVEL',  name: 'CARTUCHO REVIVE',     desc: 'Garante +1 Último Suspiro na próxima run.',           credits: 2000, fragments: 0, maxOwn: 3 },
+    { id: 'cons_containment',  cat: 'CONSUMÍVEL',  name: 'CHAVE PORTÁTIL',      desc: 'Começa a próxima run com Chave de Contenção.',        credits: 2900, fragments: 2, maxOwn: 2 },
+    { id: 'cons_d100_ready',   cat: 'CONSUMÍVEL',  name: 'RECARGA D100 FULL',   desc: 'Começa a próxima run com 1 D100 já carregado.',       credits: 2200, fragments: 1, maxOwn: 3 }
+  ];
+
+  const PROFILE_SPECIAL_SKINS = [
+    { skinKey: 'title_deicida',  name: 'D20 //:DEICIDA',     source: 'TÍTULO //:DEICIDA',             desc: 'Obsidiana carmesim com gravação dourada exclusiva de título.', reqTitles: ['//:DEICIDA'] },
+    { skinKey: 'title_cryo',     name: 'D20 CRYO RUNNER',    source: 'TÍTULO CRYO RUNNER',            desc: 'Prisma criogênico ciano com arestas verde-ácido.',             reqTitles: ['CryoRunner'] },
+    { skinKey: 'title_void',     name: 'D20 ARAUTO DO VOID', source: 'TÍTULO ARAUTO / PRIMOGÊNITO',   desc: 'Vazio púrpura abissal com contorno carmesim neon.',            reqTitles: ['ArautoVoid', 'PrimogenitoVoid'] },
+    { skinKey: 'title_infinito', name: 'D20 INFINITO +1',    source: 'TÍTULO INFINITO +1',            desc: 'Prisma cósmico dourado-violeta dos 100 chefes supremos.',       reqTitles: ['InfinitoMaisUm'] },
+    { skinKey: 'durandal',       name: 'D20 DURANDAL',       source: 'LOJA DE CRÉDITOS',              desc: 'Preto halftone + halo 7-segmentos verde-ácido.',               shopItemId: 'skin_durandal' },
+    { skinKey: 'cryo_archive',   name: 'D20 CRYO ARCHIVE',   source: 'LOJA DE CRÉDITOS',              desc: 'Prisma congelado translúcido ciano do Setor 30.',              shopItemId: 'skin_cryo' },
+    { skinKey: 'neon_abyss',     name: 'D20 NEON ABISMO',    source: 'LOJA DE CRÉDITOS',              desc: 'Roxo profundo com arestas lima neon.',                         shopItemId: 'skin_neon_abyss' },
+    { skinKey: 'gold_deicida',   name: 'D20 OURO DEICIDA',   source: 'LOJA DE CRÉDITOS',              desc: 'Edição dourada e carmesim com brilho de prestígio.',           shopItemId: 'skin_gold_deicida' }
   ];
 
   let economyState = { credits: 0, fragments: 0, owned: {}, unlockedTitles: [], equippedTitle: '', equippedSkin: '', durandalKills: 0, echoDurandalKills: 0, tychoKills: 0, voidEntityKills: 0, maxRunScore: 0, maxRunRound: 0 };
@@ -3176,7 +3304,7 @@
       economyState.unlockedTitles.push('CryoRunner');
     }
     economyState.durandalKills = (economyState.durandalKills || 0) + 1;
-    if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 50 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) {
+    if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) {
       economyState.unlockedTitles.push('InfinitoMaisUm');
     }
     saveEconomyLocal();
@@ -3302,11 +3430,11 @@
       id: 'InfinitoMaisUm',
       label: 'INFINITO +1',
       badgeHtml: '<span class="title-badge-infinito">INFINITO +1</span>',
-      rarity: 'LENDA DO INFINITO · 50 CHEFES SUPREMOS',
-      desc: "Ouse entrar no infinito e derrote 50 chefes supremos (Durandal, Tycho ou W'rkncacnter).",
+      rarity: 'LENDA DO INFINITO · 100 CHEFES SUPREMOS',
+      desc: "Ouse entrar no infinito e derrote 100 chefes supremos (Durandal, Tycho ou W'rkncacnter).",
       progress: function (ec) {
         const tot = (ec.durandalKills || 0) + (ec.tychoKills || 0) + (ec.voidEntityKills || 0);
-        return 'Chefes supremos (Durandal/Tycho/VOID): ' + Math.min(50, tot) + ' / 50';
+        return 'Chefes supremos (Durandal/Tycho/VOID): ' + Math.min(100, tot) + ' / 100';
       }
     }
   ];
@@ -3435,6 +3563,48 @@
         equipTitle(btn.getAttribute('data-equip-title'));
       });
     });
+
+    const spGrid = document.getElementById('profileSpecialSkinsGrid');
+    const spCount = document.getElementById('profileSpecialSkinsCount');
+    if (spGrid) {
+      const curSkin = (bridge && bridge.getActiveSkin && bridge.getActiveSkin()) || economyState.equippedSkin || 'default';
+      let spUnlockedTotal = 0;
+      spGrid.innerHTML = PROFILE_SPECIAL_SKINS.map(function (sk) {
+        const isUnlocked = sk.reqTitles
+          ? sk.reqTitles.some(function (tid) { return unlocked.indexOf(tid) !== -1; })
+          : Boolean(economyState.owned && Number(economyState.owned[sk.shopItemId] || 0) > 0);
+        if (isUnlocked) spUnlockedTotal++;
+        const isEq = isUnlocked && curSkin === sk.skinKey;
+        const btnHtml = isUnlocked
+          ? '<button type="button" class="skin-btn' + (isEq ? ' primary' : '') + '" data-profile-equip-skin="' + sk.skinKey + '">' + (isEq ? 'EQUIPADA' : 'EQUIPAR') + '</button>'
+          : '<button type="button" class="skin-btn" disabled>🔒 ' + (sk.shopItemId ? 'LOJA DE CRÉDITOS' : 'DESBLOQUEIE O TÍTULO') + '</button>';
+        return '<div class="skin-card' + (isEq ? ' active' : '') + (!isUnlocked ? ' locked' : '') + '">' +
+          '<div class="skin-top">' +
+            '<div class="skin-orb skin-orb-' + sk.skinKey + '">20</div>' +
+            '<div class="skin-info">' +
+              '<div class="skin-name">' + sk.name + '</div>' +
+              '<div class="skin-req">' + sk.source + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="skin-desc">' + sk.desc + '</div>' +
+          btnHtml +
+        '</div>';
+      }).join('');
+      if (spCount) spCount.textContent = spUnlockedTotal + ' / ' + PROFILE_SPECIAL_SKINS.length + ' DESBLOQUEADAS';
+      spGrid.querySelectorAll('[data-profile-equip-skin]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          const sk = btn.getAttribute('data-profile-equip-skin');
+          economyState.equippedSkin = sk;
+          saveEconomyLocal();
+          if (bridge && bridge.setShopSkin) bridge.setShopSkin(sk);
+          if (bridge && bridge.apiRequest && !(bridge.isPreview && bridge.isPreview()) && (bridge.getNick && bridge.getNick())) {
+            await bridge.apiRequest('/api/roguelike/shop/equip', 'POST', { skin: sk });
+          }
+          renderProfileUI(false);
+          if (bridge && bridge.showToast) bridge.showToast('SKIN DE D20 EQUIPADA NO PERFIL!');
+        });
+      });
+    }
   }
 
   async function toggleCryoRunnerTitle() {
