@@ -190,6 +190,7 @@ function sanitizeEconomy(raw) {
     echoDurandalKills: Math.max(0, Math.floor(Number(obj.echoDurandalKills || 0))),
     tychoKills: Math.max(0, Math.floor(Number(obj.tychoKills || 0))),
     voidEntityKills: Math.max(0, Math.floor(Number(obj.voidEntityKills || 0))),
+    infinitySupremeKills: Math.max(0, Math.floor(Number(obj.infinitySupremeKills || 0))),
     maxRunScore: Math.max(0, Math.floor(Number(obj.maxRunScore || 0))),
     maxRunRound: Math.max(0, Math.floor(Number(obj.maxRunRound || 0)))
   };
@@ -218,8 +219,8 @@ function applyTitleUnlocks(ec, score, round, usedShopShield) {
   if ((ec.voidEntityKills || 0) >= 1 && !ec.unlockedTitles.includes('ArautoVoid')) {
     ec.unlockedTitles.push('ArautoVoid'); changed = true;
   }
-  const supremeBossKills = (ec.durandalKills || 0) + (ec.tychoKills || 0) + (ec.voidEntityKills || 0);
-  if (supremeBossKills >= 100 && !ec.unlockedTitles.includes('InfinitoMaisUm')) {
+  const infinitySupremeKills = Number(ec.infinitySupremeKills || 0);
+  if (infinitySupremeKills >= 100 && !ec.unlockedTitles.includes('InfinitoMaisUm')) {
     ec.unlockedTitles.push('InfinitoMaisUm'); changed = true;
   }
   return changed;
@@ -1101,6 +1102,7 @@ async function handleApi(request, env, url) {
     const echoDurKillsRun = Math.max(0, Number(snapObj.echoDurandalKillsRun || 0));
     const tychoKillsRun = Math.max(0, Number(snapObj.tychoKillsRun || 0));
     const voidKillsRun = Math.max(0, Number(snapObj.voidEntityKillsRun || 0));
+    const infinitySupremeKillsRun = Math.max(0, Number(snapObj.infinitySupremeKillsRun || 0));
     const usedShopShieldFlag = !!snapObj.usedShopShield;
     const durDefeatedNow = realDurKillsRun > 0;
 
@@ -1138,6 +1140,10 @@ async function handleApi(request, env, url) {
           ecChanged = true;
         }
       }
+      if (infinitySupremeKillsRun > 0 && ((ec0.infinitySupremeKills || 0) + infinitySupremeKillsRun) >= 100 && !ec0.unlockedTitles.includes('InfinitoMaisUm')) {
+        ec0.unlockedTitles.push('InfinitoMaisUm');
+        ecChanged = true;
+      }
       if (ecChanged) {
         await env.DB.prepare('UPDATE users SET economy_json = ?, updated_at = ? WHERE id = ?')
           .bind(JSON.stringify(ec0), now, session.uid).run();
@@ -1163,6 +1169,7 @@ async function handleApi(request, env, url) {
           if (echoDurKillsRun > 0) { ec.echoDurandalKills = Math.max(ec.echoDurandalKills, 0) + echoDurKillsRun; }
           if (tychoKillsRun > 0) { ec.tychoKills = Math.max(ec.tychoKills || 0, 0) + tychoKillsRun; }
           if (voidKillsRun > 0) { ec.voidEntityKills = Math.max(ec.voidEntityKills || 0, 0) + voidKillsRun; }
+          if (infinitySupremeKillsRun > 0) { ec.infinitySupremeKills = Math.max(ec.infinitySupremeKills || 0, 0) + infinitySupremeKillsRun; }
           applyTitleUnlocks(ec, score, round, usedShopShieldFlag);
           if (worldFirstClaimed) {
             rw.claimedWorldFirst = true;

@@ -1,3 +1,7 @@
+## v5.3.1
+- **Título `INFINITO +1` Restrito ao Modo Infinito:** Criado contador exclusivo `infinitySupremeKills` (front-end + Worker D1) para que os 100 chefes supremos (Durandal, Tycho ou W'rkncacnter) só contem depois que o jogador entrar no Modo Infinito (pós-W'rkncacnter).
+- **Artes Dinâmicas do Painel Lateral por Chefe & Fase:** Substituída a arte fixa do Durandal no card tático lateral por artes SVG exclusivas, paletas, telemetria e citações corretas para cada chefe e fase (**Tycho F1/F2**, **W'rkncacnter F1/F2/F3 Vulto Preto**, **Eco de Durandal**, **Durandal Ômega**, **Durandal F1/F2** e **Super Chefes**), além de corrigir o contador visual `WIPE FINAL: X/2` vs `X/3`.
+
 ## v5.3.0
 - **14 Novas Cartas para Todos os Modos (78 cartas no total):** 6 novas cartas de draft/VOID (`Recoil Quântico`, `Quebrador de Égide`, `Surto Abissal`, `Overdrive Neon`, `Escudo Cronal`, `Catalisador de Caos`), 4 novas Relíquias de Chefe (`Núcleo Inquisitorial`, `Coração do VOID`, `Protocolo Ômega`, `Manto do Vulto`) e 4 novas Prismáticas D100/Infinito (`Quebrador do Infinito`, `Motor do Eclipse`, `Bastião Eterno`, `Cataclismo do VOID`).
 - **Escalada Real dos Chefes no Modo Infinito (`∞ CAOS NV. X`):** Cada chefe derrotado no Infinito eleva exponencialmente o HP, soma +1 carga extra de Armadura Invulnerável a cada 3 níveis, aumenta o dano dos golpes (`+1V` a cada 2 níveis), ativa Regeneração do Infinito (`+2%` a `+8%` HP sem Crítico 18+/D100) e aperta gradualmente o teto de dano por turno.

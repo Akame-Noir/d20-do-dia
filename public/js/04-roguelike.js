@@ -2347,8 +2347,12 @@
             if (activeBoss.isVoidEntity) {
               run.voidEntityKillsRun = (run.voidEntityKillsRun || 0) + 1;
               economyState.voidEntityKills = (economyState.voidEntityKills || 0) + 1;
+              if (run.infinityChaosMode) {
+                run.infinitySupremeKillsRun = (run.infinitySupremeKillsRun || 0) + 1;
+                economyState.infinitySupremeKills = (economyState.infinitySupremeKills || 0) + 1;
+              }
               if (economyState.unlockedTitles.indexOf('ArautoVoid') === -1) economyState.unlockedTitles.push('ArautoVoid');
-              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
+              if ((economyState.infinitySupremeKills || 0) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
               saveEconomyLocal();
               events.push({ icon: 'crown', text: '👁 W\'RKNCACNTER BANIDO! +1.000 ₵ · +8 ◈ · TÍTULO [ARAUTO DO VOID] DESBLOQUEADO!', kind: 'good' });
               if (bridge && bridge.showToast) bridge.showToast('👁 ENTIDADE DO VOID DERROTADA! TÍTULO ARAUTO DO VOID!');
@@ -2357,7 +2361,11 @@
             } else if (activeBoss.isTycho) {
               run.tychoKillsRun = (run.tychoKillsRun || 0) + 1;
               economyState.tychoKills = (economyState.tychoKills || 0) + 1;
-              if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
+              if (run.infinityChaosMode) {
+                run.infinitySupremeKillsRun = (run.infinitySupremeKillsRun || 0) + 1;
+                economyState.infinitySupremeKills = (economyState.infinitySupremeKills || 0) + 1;
+              }
+              if ((economyState.infinitySupremeKills || 0) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) economyState.unlockedTitles.push('InfinitoMaisUm');
               saveEconomyLocal();
               events.push({ icon: 'crown', text: '⚔ TYCHO DESTRUÍDO! +250 ₵ · +3 ◈ · PORTAL PARA THE VOID ABERTO!', kind: 'good' });
               if (bridge && bridge.showToast) bridge.showToast('⚔ TYCHO DERROTADO! BEM-VINDO AO VOID (200+)!');
@@ -2368,6 +2376,10 @@
             } else {
               run.durandalDefeated = true;
               run.realDurandalKillsRun = (run.realDurandalKillsRun || 0) + 1;
+              if (run.infinityChaosMode) {
+                run.infinitySupremeKillsRun = (run.infinitySupremeKillsRun || 0) + 1;
+                economyState.infinitySupremeKills = (economyState.infinitySupremeKills || 0) + 1;
+              }
               unlockCryoRunnerTitleLocally();
               events.push({ icon: 'crown', text: activeBoss.isDurandalOmega
                 ? '🏆 DURANDAL ÔMEGA DERROTADO! +400 ₵ · +3 ◈ · MODO ABISMO CONTINUA!'
@@ -3098,6 +3110,7 @@
       echoDurandalKillsRun: Number(run.echoDurandalKillsRun || 0),
       tychoKillsRun: Number(run.tychoKillsRun || 0),
       voidEntityKillsRun: Number(run.voidEntityKillsRun || 0),
+      infinitySupremeKillsRun: Number(run.infinitySupremeKillsRun || 0),
       usedShopShield: !!run.usedShopShield,
       maxSingleRoll: Number(run.maxSingleRoll || 0),
       cards: cardsClean,
@@ -3307,7 +3320,7 @@
       economyState.unlockedTitles.push('CryoRunner');
     }
     economyState.durandalKills = (economyState.durandalKills || 0) + 1;
-    if (((economyState.durandalKills || 0) + (economyState.tychoKills || 0) + (economyState.voidEntityKills || 0)) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) {
+    if ((economyState.infinitySupremeKills || 0) >= 100 && economyState.unlockedTitles.indexOf('InfinitoMaisUm') === -1) {
       economyState.unlockedTitles.push('InfinitoMaisUm');
     }
     saveEconomyLocal();
@@ -3433,11 +3446,11 @@
       id: 'InfinitoMaisUm',
       label: 'INFINITO +1',
       badgeHtml: '<span class="title-badge-infinito">INFINITO +1</span>',
-      rarity: 'LENDA DO INFINITO · 100 CHEFES SUPREMOS',
-      desc: "Ouse entrar no infinito e derrote 100 chefes supremos (Durandal, Tycho ou W'rkncacnter).",
+      rarity: 'LENDA DO INFINITO · 100 CHEFES NO MODO INFINITO',
+      desc: "Entre no Modo Infinito (pós-W'rkncacnter) e derrote 100 chefes supremos (Durandal, Tycho ou W'rkncacnter) lá dentro.",
       progress: function (ec) {
-        const tot = (ec.durandalKills || 0) + (ec.tychoKills || 0) + (ec.voidEntityKills || 0);
-        return 'Chefes supremos (Durandal/Tycho/VOID): ' + Math.min(100, tot) + ' / 100';
+        const tot = Number(ec.infinitySupremeKills || 0);
+        return 'Chefes supremos no Infinito: ' + Math.min(100, tot) + ' / 100';
       }
     }
   ];
@@ -3879,6 +3892,200 @@
     }
   }
 
+  function renderBossCornerArt(el, boss) {
+    if (!el || !boss) return;
+    const ph = Number(boss.phase || 1);
+    const chaosLv = Number(boss.chaosTier || 0);
+    const key = [
+      boss.isVoidEntity ? 'void' : (boss.isTycho ? 'tycho' : (boss.isEchoDurandal ? 'echo' : (boss.isDurandalOmega ? 'omega' : (boss.isDurandal ? 'durandal' : 'super')))),
+      ph,
+      boss.name || '',
+      chaosLv
+    ].join('|');
+    if (el.getAttribute('data-art-key') === key) return;
+    el.setAttribute('data-art-key', key);
+
+    const escXml = function (s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    const chaosTag = chaosLv > 0 ? ('∞ CAOS NV.' + chaosLv) : ('SECTOR: ' + (boss.sector || 30));
+
+    let bg1 = '#0b1407', bg2 = '#070a0d', bg3 = '#071926';
+    let pri = '#c6ff00', sec = '#38bdf8', glow = '#c6ff00';
+    let l1 = 'SYS://DURANDAL.AI', l2 = 'RAMPANCY: 99.8%', l3 = chaosTag, l4 = 'VAULT_07: OPEN';
+    let r1 = '0xFF_SINGULARITY', r2 = 'THREAT: OMEGA', r3 = 'TURNS: INFINITE', r4 = 'WIPE: ARMED';
+    let quote = 'DURANDAL // "ESCAPE WILL MAKE ME GOD"';
+    let emblem = '';
+
+    if (boss.isVoidEntity) {
+      if (ph >= 3) {
+        bg1 = '#08010d'; bg2 = '#020105'; bg3 = '#18020c';
+        pri = '#ff1e42'; sec = '#a855f7'; glow = '#ff1e42';
+        l1 = 'SYS://VOID_WRAITH'; l2 = 'PHASE: 3/3 FINAL'; l3 = 'SKILLS: ALL_ACTIVE'; l4 = 'REALITY: 0.0%';
+        r1 = '0x00_NULL_ECLIPSE'; r2 = 'THREAT: ABSOLUTE'; r3 = 'CAP: 20%/TURN'; r4 = 'REGEN: +6%/TURN';
+        quote = "W'RKNCACNTER F3 // &quot;VULTO PRETO · COLAPSO TOTAL&quot;";
+        emblem =
+          '<circle cx="160" cy="48" r="34" fill="#000000" stroke="#ff1e42" stroke-width="1.4" stroke-dasharray="6 4"/>' +
+          '<circle cx="160" cy="48" r="26" fill="#030106" stroke="#a855f7" stroke-width="1.2"/>' +
+          '<path d="M136,86 C132,66 138,44 146,32 L134,22 L149,24 L154,12 L160,22 L166,12 L171,24 L186,22 L174,32 C182,44 188,66 184,86 C174,78 168,84 160,76 C152,84 146,78 136,86 Z" fill="#020104" stroke="#ff1e42" stroke-width="1.6"/>' +
+          '<polygon points="160,25 162.5,33 160,38 157.5,33" fill="#ff2e55"/>' +
+          '<polygon points="148,37 156,39 152,43" fill="#ffe4e6"/>' +
+          '<polygon points="172,37 164,39 168,43" fill="#ffe4e6"/>' +
+          '<path d="M114,50 Q130,36 142,48 M178,48 Q190,36 206,50 M120,70 Q135,60 144,68 M176,68 Q185,60 200,70" fill="none" stroke="#a855f7" stroke-width="1.3" stroke-opacity="0.8"/>';
+      } else if (ph === 2) {
+        bg1 = '#1c0528'; bg2 = '#0a0312'; bg3 = '#280518';
+        pri = '#ec4899'; sec = '#a855f7'; glow = '#ff2e55';
+        l1 = 'SYS://ANTIMATTER'; l2 = 'PHASE: 2/3 RIFT'; l3 = 'HORIZON: ALWAYS'; l4 = 'DRAIN: -2V/TURN';
+        r1 = '0xVOID_BREACH'; r2 = 'THREAT: COSMIC'; r3 = chaosTag; r4 = 'SINGULARITY: ON';
+        quote = "W'RKNCACNTER F2 // &quot;FENDA DE ANTIMATÉRIA&quot;";
+        emblem =
+          '<ellipse cx="160" cy="48" rx="46" ry="15" transform="rotate(-18 160 48)" fill="none" stroke="#ff2e55" stroke-width="2" stroke-opacity="0.85"/>' +
+          '<ellipse cx="160" cy="48" rx="38" ry="11" transform="rotate(18 160 48)" fill="none" stroke="#a855f7" stroke-width="1.5"/>' +
+          '<polygon points="160,18 182,36 176,66 160,78 144,66 138,36" fill="#090212" stroke="#ec4899" stroke-width="1.8"/>' +
+          '<circle cx="160" cy="47" r="10" fill="#1a0324" stroke="#ff2e55" stroke-width="1.5"/>' +
+          '<ellipse cx="160" cy="47" rx="3" ry="8" fill="#ff2e55"/>' +
+          '<circle cx="148" cy="36" r="3" fill="#f472b6"/><circle cx="172" cy="36" r="3" fill="#f472b6"/><circle cx="151" cy="59" r="2.8" fill="#c084fc"/><circle cx="169" cy="59" r="2.8" fill="#c084fc"/>';
+      } else {
+        bg1 = '#150626'; bg2 = '#070312'; bg3 = '#130724';
+        pri = '#a855f7'; sec = '#38bdf8'; glow = '#a855f7';
+        l1 = 'SYS://VOID_ENTITY'; l2 = 'PHASE: 1/3 AWAKE'; l3 = 'ZONE: THE VOID'; l4 = 'HORIZON: 2-6 CRIT';
+        r1 = '0xVOID_SINGULAR'; r2 = 'THREAT: ELDRITCH'; r3 = chaosTag; r4 = 'VEIL: ACTIVE';
+        quote = "W'RKNCACNTER // &quot;HORIZONTE DE EVENTOS&quot;";
+        emblem =
+          '<ellipse cx="160" cy="49" rx="44" ry="13" transform="rotate(-14 160 49)" fill="none" stroke="#a855f7" stroke-width="1.8"/>' +
+          '<ellipse cx="160" cy="49" rx="32" ry="9" transform="rotate(-14 160 49)" fill="none" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="5 3"/>' +
+          '<circle cx="160" cy="49" r="18" fill="#04010a" stroke="#c084fc" stroke-width="1.8"/>' +
+          '<circle cx="160" cy="49" r="7" fill="#a855f7" fill-opacity="0.35" stroke="#e9d5ff" stroke-width="1.2"/>' +
+          '<ellipse cx="160" cy="49" rx="2.4" ry="6" fill="#f0abfc"/>';
+      }
+    } else if (boss.isTycho) {
+      if (ph >= 2) {
+        bg1 = '#2a0610'; bg2 = '#0b0408'; bg3 = '#081b28';
+        pri = '#ff2e55'; sec = '#38bdf8'; glow = '#ff2e55';
+        l1 = 'SYS://TYCHO.OVR'; l2 = 'PHASE: 2/2 RAGE'; l3 = 'SENTENCE: -30%'; l4 = 'SHIELD: CORRODE';
+        r1 = '0xTYCHO_PLASMA'; r2 = 'THREAT: LETHAL'; r3 = chaosTag; r4 = 'BEAM: ARMED';
+        quote = 'TYCHO F2 // &quot;SOBRECARGA INQUISITORIAL&quot;';
+        emblem =
+          '<line x1="106" y1="24" x2="146" y2="48" stroke="#ff2e55" stroke-width="2.4"/>' +
+          '<line x1="214" y1="24" x2="174" y2="48" stroke="#ff2e55" stroke-width="2.4"/>' +
+          '<polygon points="160,14 196,34 186,78 160,86 134,78 124,34" fill="#0c060a" stroke="#ff2e55" stroke-width="1.8"/>' +
+          '<polygon points="124,34 102,46 116,74 134,64" fill="#18060c" stroke="#38bdf8" stroke-width="1.4"/>' +
+          '<polygon points="196,34 218,46 204,74 186,64" fill="#18060c" stroke="#38bdf8" stroke-width="1.4"/>' +
+          '<circle cx="160" cy="49" r="11" fill="#ff2e55" fill-opacity="0.28" stroke="#38bdf8" stroke-width="1.6"/>' +
+          '<polygon points="150,28 160,33 170,28 160,31" fill="#ff2e55"/>';
+      } else {
+        bg1 = '#210711'; bg2 = '#09060b'; bg3 = '#071724';
+        pri = '#ff3b5c'; sec = '#38bdf8'; glow = '#ff3b5c';
+        l1 = 'SYS://TYCHO.AI'; l2 = 'PHASE: 1/2 JUDGE'; l3 = 'SECTOR: 33 TYCHO'; l4 = 'FIREWALL: ACTIVE';
+        r1 = '0xINQUISITOR'; r2 = 'THREAT: CRITICAL'; r3 = chaosTag; r4 = 'SENTENCE: -20%';
+        quote = 'TYCHO // &quot;SENTENÇA DE INQUISIÇÃO&quot;';
+        emblem =
+          '<circle cx="160" cy="48" r="32" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="4 4"/>' +
+          '<polygon points="160,15 188,32 182,76 160,84 138,76 132,32" fill="#09070d" stroke="#ff3b5c" stroke-width="1.7"/>' +
+          '<path d="M132,34 L110,44 L122,68 L138,62 M188,34 L210,44 L198,68 L182,62" fill="#0c0a12" stroke="#38bdf8" stroke-width="1.4"/>' +
+          '<polygon points="160,36 170,48 160,60 150,48" fill="#ff3b5c" fill-opacity="0.32" stroke="#ff3b5c" stroke-width="1.5"/>' +
+          '<line x1="150" y1="27" x2="170" y2="27" stroke="#38bdf8" stroke-width="2"/>';
+      }
+    } else if (boss.isEchoDurandal) {
+      bg1 = '#051c0c'; bg2 = '#040c07'; bg3 = '#061a12';
+      pri = '#22c55e'; sec = '#4ade80'; glow = '#22c55e';
+      l1 = 'SYS://ECHO.BIN'; l2 = 'SIGNAL: PHANTOM'; l3 = 'CODE: GREEN_LOOP'; l4 = 'EXTERMINADOR: NO';
+      r1 = '0xECHO_CLONE'; r2 = 'THREAT: ANOMALY'; r3 = chaosTag; r4 = 'DROP: +120C/+2F';
+      quote = 'ECO DE DURANDAL // &quot;ANOMALIA DE CÓDIGO VERDE&quot;';
+      emblem =
+        '<g stroke="#22c55e" fill="none" stroke-opacity="0.85">' +
+        '<rect x="122" y="18" width="76" height="62" stroke-dasharray="6 3" stroke-width="1.2"/>' +
+        '<path d="M130,80 L142,42 L160,30 L178,42 L190,80" stroke-width="1.8" stroke-dasharray="8 2"/>' +
+        '<line x1="112" y1="36" x2="208" y2="36" stroke="#4ade80" stroke-opacity="0.45" stroke-width="1"/>' +
+        '<line x1="118" y1="54" x2="202" y2="54" stroke="#4ade80" stroke-opacity="0.45" stroke-width="1"/>' +
+        '<circle cx="160" cy="48" r="9" fill="#052e16" stroke="#4ade80" stroke-width="1.6"/>' +
+        '</g>';
+    } else if (boss.isDurandalOmega) {
+      bg1 = '#261005'; bg2 = '#0c0507'; bg3 = '#240510';
+      pri = '#f59e0b'; sec = '#ff2e55'; glow = '#f59e0b';
+      l1 = 'SYS://OMEGA.EXE'; l2 = 'PROTOCOL: ABYSS'; l3 = 'ROUND: 300+'; l4 = 'AEGIS: ARMED';
+      r1 = '0xOMEGA_GOD'; r2 = 'THREAT: EXTREME'; r3 = 'PHASE: ' + ph + '/2'; r4 = 'WIPE: 2-CHARGE';
+      quote = ph >= 2 ? 'DURANDAL ÔMEGA F2 // &quot;COLAPSO DO ABISMO&quot;' : 'DURANDAL ÔMEGA // &quot;PROTOCOLO ABISMO&quot;';
+      emblem =
+        '<circle cx="160" cy="44" r="30" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="9 4"/>' +
+        '<path d="M116,84 L132,44 L160,24 L188,44 L204,84 L184,84 L176,62 L144,62 L136,84 Z" fill="#100605" stroke="#f59e0b" stroke-width="1.8"/>' +
+        '<line x1="106" y1="68" x2="214" y2="26" stroke="#ff2e55" stroke-width="2.4"/>' +
+        '<line x1="214" y1="68" x2="106" y2="26" stroke="#f59e0b" stroke-width="1.8"/>' +
+        '<circle cx="160" cy="42" r="7" fill="#ff2e55" stroke="#fde047" stroke-width="1.5"/>';
+    } else if (boss.isDurandal) {
+      if (ph >= 2) {
+        bg1 = '#26060d'; bg2 = '#0a0408'; bg3 = '#1a0f04';
+        pri = '#ff2e55'; sec = '#c6ff00'; glow = '#ff2e55';
+        l1 = 'SYS://DURANDAL.P2'; l2 = 'RAMPANCY: 999%'; l3 = 'PHASE: 2/2 RAGE'; l4 = 'COLLAPSE: ACTIVE';
+        r1 = '0xFF_ASCENSION'; r2 = 'THREAT: GODLIKE'; r3 = chaosTag; r4 = 'WIPE: 2-CHARGE';
+        quote = 'DURANDAL F2 // &quot;ASCENSÃO RAMPANTE&quot;';
+      }
+      emblem =
+        '<g fill="' + pri + '">' +
+        '<rect x="131" y="24" width="7" height="5" transform="rotate(-55 134 26)"/>' +
+        '<rect x="138" y="15" width="7" height="5" transform="rotate(-35 141 17)"/>' +
+        '<rect x="148" y="9" width="7" height="5" transform="rotate(-15 151 11)"/>' +
+        '<rect x="157" y="7" width="7" height="5"/>' +
+        '<rect x="166" y="9" width="7" height="5" transform="rotate(15 169 11)"/>' +
+        '<rect x="176" y="15" width="7" height="5" transform="rotate(35 179 17)"/>' +
+        '<rect x="183" y="24" width="7" height="5" transform="rotate(55 186 26)"/>' +
+        '</g>' +
+        '<ellipse cx="160" cy="26" rx="5.5" ry="7.5" fill="#06080a" stroke="' + pri + '" stroke-width="1.6"/>' +
+        '<line x1="158" y1="24" x2="162" y2="24" stroke="' + pri + '" stroke-width="1.4"/>' +
+        '<path d="M108,88 C114,68 122,56 130,50 L118,40 L124,33 L139,39 L147,34 L160,36 L174,38 L194,48 C203,56 208,70 212,88 L196,88 L191,72 L177,74 L173,88 L147,88 L144,72 L129,74 L124,88 Z" fill="#050708" stroke="' + pri + '" stroke-width="1.5"/>' +
+        '<line x1="102" y1="62" x2="220" y2="34" stroke="' + pri + '" stroke-width="2.2"/>' +
+        '<polygon points="224,33 214,31 216,39" fill="' + pri + '"/>';
+    } else {
+      // Super Chefes dos setores 3-27
+      bg1 = '#211306'; bg2 = '#0a0806'; bg3 = '#1e080c';
+      pri = '#f59e0b'; sec = '#ff3b5c'; glow = '#f59e0b';
+      l1 = 'SYS://UESC_GUARD'; l2 = 'CLASS: SUPERBOSS'; l3 = 'SECTOR: ' + (boss.sector || '?'); l4 = 'RELIC: +1 DROP';
+      r1 = '0xSENTINEL_MAX'; r2 = 'THREAT: HIGH'; r3 = 'TURNS: INFINITE'; r4 = 'WIPE: ARMED';
+      quote = escXml((boss.name || 'SUPER CHEFE') + ' // "CONTENÇÃO ORBITAL"');
+      emblem =
+        '<polygon points="160,16 192,36 184,78 160,84 136,78 128,36" fill="#0d0806" stroke="#f59e0b" stroke-width="1.8"/>' +
+        '<polygon points="160,26 178,42 160,68 142,42" fill="#240b0e" stroke="#ff3b5c" stroke-width="1.4"/>' +
+        '<circle cx="160" cy="46" r="6" fill="#f59e0b"/>';
+    }
+
+    el.innerHTML =
+      '<svg viewBox="0 0 320 112" width="100%">' +
+        '<defs>' +
+          '<linearGradient id="bossArtBg" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="' + bg1 + '"/>' +
+            '<stop offset="55%" stop-color="' + bg2 + '"/>' +
+            '<stop offset="100%" stop-color="' + bg3 + '"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="bossArtGlow" cx="50%" cy="40%" r="48%">' +
+            '<stop offset="0%" stop-color="' + glow + '" stop-opacity="0.34"/>' +
+            '<stop offset="65%" stop-color="' + sec + '" stop-opacity="0.08"/>' +
+            '<stop offset="100%" stop-color="#000000" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<pattern id="bossArtDots" width="6" height="6" patternUnits="userSpaceOnUse">' +
+            '<circle cx="2" cy="2" r="0.85" fill="' + pri + '" fill-opacity="0.16"/>' +
+          '</pattern>' +
+        '</defs>' +
+        '<rect width="320" height="112" fill="url(#bossArtBg)"/>' +
+        '<rect width="320" height="112" fill="url(#bossArtDots)"/>' +
+        '<rect width="320" height="112" fill="url(#bossArtGlow)"/>' +
+        '<rect x="92" y="8" width="136" height="82" fill="' + pri + '" fill-opacity="0.09" stroke="' + pri + '" stroke-opacity="0.55" stroke-width="1"/>' +
+        '<g fill="' + pri + '" fill-opacity="0.58" font-family="JetBrains Mono, monospace" font-size="6">' +
+          '<text x="10" y="20">' + escXml(l1) + '</text>' +
+          '<text x="10" y="31">' + escXml(l2) + '</text>' +
+          '<text x="10" y="42">' + escXml(l3) + '</text>' +
+          '<text x="10" y="53">' + escXml(l4) + '</text>' +
+          '<text x="234" y="20">' + escXml(r1) + '</text>' +
+          '<text x="234" y="31">' + escXml(r2) + '</text>' +
+          '<text x="234" y="42">' + escXml(r3) + '</text>' +
+          '<text x="234" y="53">' + escXml(r4) + '</text>' +
+        '</g>' +
+        emblem +
+        '<rect x="0" y="91" width="320" height="21" fill="rgba(5,8,14,0.92)"/>' +
+        '<line x1="0" y1="91" x2="320" y2="91" stroke="' + sec + '" stroke-opacity="0.65" stroke-width="1"/>' +
+        '<text x="160" y="105" text-anchor="middle" fill="' + pri + '" font-family="JetBrains Mono, monospace" font-size="8.6" font-weight="700" letter-spacing="1.2">' + quote + '</text>' +
+      '</svg>';
+  }
+
   function render() {
     const livesEl = document.getElementById('rogueLivesVal');
     if (!livesEl) return;
@@ -4023,7 +4230,11 @@
         const tacticsEl = document.getElementById('rogueBossTactics');
         const durArt = document.getElementById('rogueDurandalArt');
         const wipeRow = document.getElementById('rogueBossWipeRow');
-        if (durArt) durArt.style.display = (run.boss.kind === 'superboss' && run.boss.isDurandal) ? 'block' : 'none';
+        if (durArt) {
+          const showArt = (run.boss.kind === 'superboss');
+          durArt.style.display = showArt ? 'block' : 'none';
+          if (showArt) renderBossCornerArt(durArt, run.boss);
+        }
         if (wipeRow) wipeRow.style.display = (run.boss.kind === 'superboss') ? 'flex' : 'none';
         if (run.boss.kind === 'superboss') {
           subEl.textContent = 'SEM LIMITE DE TURNOS · ∞';
@@ -4038,9 +4249,12 @@
           const wLbl = document.getElementById('rogueBossWipeLbl');
           const wSegs = document.getElementById('rogueBossWipeSegs');
           const wc = Number(run.boss.wipeCharge || 0);
-          if (wLbl) wLbl.textContent = 'WIPE FINAL: ' + wc + '/3';
+          const wMax = Math.max(2, Number(run.boss.wipeMax || 3));
+          if (wLbl) wLbl.textContent = 'WIPE FINAL: ' + wc + '/' + wMax;
           if (wSegs) {
-            wSegs.innerHTML = [1, 2, 3].map(function (i) { return '<i' + (wc >= i ? ' class="filled"' : '') + '></i>'; }).join('');
+            const arrW = [];
+            for (let wi = 1; wi <= wMax; wi++) arrW.push('<i' + (wc >= wi ? ' class="filled"' : '') + '></i>');
+            wSegs.innerHTML = arrW.join('');
           }
           if (tacticsEl) tacticsEl.style.display = 'flex';
         } else if (run.boss.kind === 'compiler') {
